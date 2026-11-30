@@ -27,7 +27,7 @@ window.BTS_EVENTS = [
   { id: "summer-lym", name: "Lymington Weekend", short: "Lymington", start: "2027-06-26", end: "2027-06-27", venue: "Royal Lymington YC (TBC)", rigs: [4, 6], type: "bts-camp", status: "provisional", isNew: "2026-11-19", prog: "#stop-lym", note: "Summer programme · 2 days · £90 a day (£180). Venue to be confirmed." },
   { id: "summer-wpnsa", name: "Weymouth Summer Camp", short: "WPNSA", start: "2027-07-02", end: "2027-07-05", venue: "WPNSA", rigs: [4, 6], type: "bts-camp", isNew: "2026-11-19", prog: "#stop-wpnsa", note: "Summer programme · 4 days · £90 a day (£360). Harbour or bay, the conditions everyone already knows." },
   { id: "summer-july", name: "July Poole Camp", short: "July camp", start: "2027-07-16", end: "2027-07-21", venue: "Poole Yacht Club", rigs: [4, 6], type: "bts-camp", isNew: "2026-11-19", prog: "#stop-july", note: "Summer programme · 6 days · £90 a day (£540)" },
-  { id: "bts-pre-nats", name: "Pre-Nationals Camp", short: "Pre-Nats", start: "2027-08-03", end: "2027-08-06", venue: "Largs SC", rigs: [4, 6], type: "bts-camp", isNew: "2026-11-19", prog: "#stop-largs", note: "Summer programme · 4 days at the Nationals venue · £90 a day (£360). Nationals registration is the next day, 7 Aug." },
+  { id: "bts-pre-nats", name: "Pre-Nationals Camp", short: "Pre-Nats", start: "2027-08-04", end: "2027-08-07", venue: "Largs SC", rigs: [4, 6], type: "bts-camp", isNew: "2026-11-19", prog: "#stop-largs", note: "Summer programme · 4 days at the Nationals venue · £90 a day (£360). The last day, 7 Aug, is Nationals registration day." },
   { id: "volos-support", name: "ILCA 6 Youth Worlds support, Volos", short: "Volos", start: "2027-08-18", end: "2027-08-29", venue: "Volos, Greece", rigs: [6], type: "bts-camp", isNew: "2026-11-19", prog: "#stop-volos", note: "5 days of pre-training in Volos, a rest day, then coaching support through all 6 race days of the ILCA 6 Youth Worlds · £1,450. A residential and a bulk charter-boat discount are lined up; travel, entry and charter are separate." },
 
   /* ---- ILCA UK training ---- */
@@ -53,7 +53,7 @@ window.BTS_EVENTS = [
   /* ---- Championships ---- */
   { id: "nationals", name: "ILCA UK Open & National Championships", short: "Nationals", start: "2027-08-07", end: "2027-08-13", venue: "Largs SC", rigs: [4, 6, 7], type: "championship", url: "https://portal.ilca.uk/events", note: "7 Aug is registration day." },
   /* reg: true = registration day marker (hatched gold bar, "Reg" label) so it stands out from racing days */
-  { id: "nats-reg", name: "Nationals registration day", short: "Reg", start: "2027-08-07", end: "2027-08-07", venue: "Largs SC", rigs: [4, 6, 7], type: "championship", reg: true, url: "https://portal.ilca.uk/events", note: "Registration day for the ILCA UK Nationals at Largs. Our Pre-Nationals camp runs the four days before." },
+  { id: "nats-reg", name: "Nationals registration day", short: "Reg", start: "2027-08-07", end: "2027-08-07", venue: "Largs SC", rigs: [4, 6, 7], type: "championship", reg: true, url: "https://portal.ilca.uk/events", note: "Registration day for the ILCA UK Nationals at Largs. Our Pre-Nationals camp runs 4–7 Aug, finishing on registration day." },
   { id: "inlands", name: "ILCA UK Inland Championships", short: "Inlands", start: "2027-11-06", end: "2027-11-07", venue: "Rutland SC", rigs: [4, 6, 7], type: "championship", url: "https://portal.ilca.uk/events" },
 
   /* ---- International ---- */
