@@ -1,0 +1,58 @@
+{
+ "": {
+  "img": "/assets/og/home.jpg",
+  "alt": "Beyond the Shift: Training camps, a season calendar and free guides from James Foster and Kai Wolgram."
+ },
+ "advice/": {
+  "img": "/assets/og/advice.jpg",
+  "alt": "ILCA advice: Starting out, moving up, selection and venues. Written by coaches who still race."
+ },
+ "advice/commonwealth-youth-games/": {
+  "img": "/assets/og/commonwealth-youth-games.jpg",
+  "alt": "Commonwealth Youth Games: Malta 2027: Who can sail, which Home Country, and how to apply by 4 January 2027."
+ },
+ "advice/new-to-ilca/": {
+  "img": "/assets/og/new-to-ilca.jpg",
+  "alt": "New to ILCAs: Which rig, buying a boat, boatwork, towing, and UK training and racing."
+ },
+ "advice/road-to-volos/": {
+  "img": "/assets/og/road-to-volos.jpg",
+  "alt": "The road to Volos: February to August 2027, built towards the ILCA 6 Youth Worlds. Every camp books online."
+ },
+ "calendar/": {
+  "img": "/assets/og/calendar.jpg",
+  "alt": "The UK ILCA calendar: National Opens, championships, internationals, selection deadlines and our camps. One page."
+ },
+ "camps/christmas-camp-2026/": {
+  "img": "/assets/og/christmas-camp-2026.jpg",
+  "alt": "Christmas Camp: 19–23 December 2026 · ILCA 4 & 6 · coached by James Foster and Kai Wolgram."
+ },
+ "camps/february-camp-2027/": {
+  "img": "/assets/og/february-camp-2027.jpg",
+  "alt": "February Training Camp: 15–19 February 2027 · ILCA 4 & 6 · coached by James Foster and Kai Wolgram."
+ },
+ "camps/new-year-camp-1-2026/": {
+  "img": "/assets/og/new-year-camp-1-2026.jpg",
+  "alt": "New Year's Camp #1: 27–30 December 2026 · ILCA 4 & 6 · coached by James Foster and Kai Wolgram."
+ },
+ "camps/new-year-camp-2-2026/": {
+  "img": "/assets/og/new-year-camp-2-2026.jpg",
+  "alt": "New Year's Camp #2: 31 December 2026–3 January 2027 · ILCA 4 & 6 · coached by James Foster and Kai Wolgram."
+ },
+ "camps/winter-series-10-2027/": {
+  "img": "/assets/og/winter-series-10-2027.jpg",
+  "alt": "Winter Training Series #10: 20–21 February 2027 · ILCA 4 & 6 · coached by James Foster and Kai Wolgram."
+ },
+ "camps/winter-series-9-2027/": {
+  "img": "/assets/og/winter-series-9-2027.jpg",
+  "alt": "Winter Training Series #9: 13–14 February 2027 · ILCA 4 & 6 · coached by James Foster and Kai Wolgram."
+ },
+ "venues/": {
+  "img": "/assets/og/venues.jpg",
+  "alt": "Know the venue: What each wind direction does, tide and swell, launching, and a weekend guide for parents."
+ },
+ "venues/weymouth/": {
+  "img": "/assets/og/weymouth.jpg",
+  "alt": "Weymouth & Portland: Which side pays in each breeze, tide and swell, launching, and a guide for parents."
+ }
+}
