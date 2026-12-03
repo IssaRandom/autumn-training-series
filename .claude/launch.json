@@ -80,6 +80,19 @@
       "autoPort": false
     },
     {
+      "name": "site-7",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8777",
+        "--directory",
+        "autumn-training-series"
+      ],
+      "port": 8777,
+      "autoPort": false
+    },
+    {
       "name": "copy-editor",
       "runtimeExecutable": "python",
       "runtimeArgs": [
@@ -87,6 +100,32 @@
         "8781"
       ],
       "port": 8781,
+      "autoPort": false
+    },
+    {
+      "name": "summer27",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8797",
+        "--directory",
+        "C:/Users/James/Documents/BTS Website/bts-summer27/autumn-training-series"
+      ],
+      "port": 8797,
+      "autoPort": false
+    },
+    {
+      "name": "social",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8799",
+        "--directory",
+        "social"
+      ],
+      "port": 8799,
       "autoPort": false
     }
   ]

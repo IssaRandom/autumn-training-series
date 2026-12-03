@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volos Worlds Story</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Instagram reel / story sequence, 1080 x 1920, scaled to fit the window. One seekable timeline (~80 s, END in the script):
+   1  Poster: Volos drone clip, glass panels, coaches, booking button (the original poster, kept as poster.html)
+   2  The road to Volos: the poster drops onto a road, we drive it, the camera tilts up to a map of the 8 stops
+   3  How we'll run the Worlds: zoom into the Volos pin, circle reveal, 12 day tiles, race days spit out 12 race dots
+   4  Who's racing: the race dots burst into 40 sailor dots (1 dot = 10 sailors), then sort into fleets on two course areas
+   5  Conditions: a gust blows the dots away, the wind arrow swings to SE, the knots bar fills
+   6  Getting a place: the knots bar stretches into a road, a puck drives the four entry dates
+   7  End card: the road shrinks into the button, same two coaches
+   Keys: Space pause, arrows seek (Shift = 0.1 s), 1-7 jump to a scene, R restart, H time readout. Click restarts.
+   URL: ?scene=3 starts at scene 3, ?t=18.2 freezes at 18.2 s (for stills), ?static = the poster frozen, ?loop loops. */
+@property --lg-a { syntax: "<angle>"; inherits: true; initial-value: 135deg; }
+:root {
+  --navy-950: #03132e; --navy-900: #061a3a; --navy-800: #0b2a59;
+  --blue-600: #2463eb; --blue-500: #3977f6; --blue-300: #8fb5ff;
+  --muted-dk: #b4c5e0; --red: #d92d3f; --amber: #ffb547; --heat: #ff7a3d;
+  --font: "Montserrat", Inter, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --lg-spring: cubic-bezier(.3, 1.6, .5, 1);
+  --lg-shadow: inset 0 2px 1px rgba(255,255,255,.45), inset 0 -2px 2px rgba(255,255,255,.1), inset 0 0 28px rgba(255,255,255,.06), 0 18px 48px rgba(0,8,30,.42), 0 2px 6px rgba(0,8,30,.3);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--navy-950); overflow: hidden; }
+body { font-family: var(--font); color: #fff; -webkit-font-smoothing: antialiased; }
+.frame { position: fixed; inset: 0; overflow: hidden; }
+.stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--navy-950); transform-origin: 0 0;
+  animation: rim 9s linear infinite; }
+@keyframes rim { to { --lg-a: 495deg; } }
+.h { opacity: 0; }   /* hidden until the timeline brings it in */
+.abs { position: absolute; }
+
+/* ---------- liquid glass ---------- */
+.glass { position: relative; isolation: isolate; background: rgba(12, 30, 66, .3);
+  -webkit-backdrop-filter: blur(22px) saturate(185%) brightness(1.06); backdrop-filter: blur(22px) saturate(185%) brightness(1.06);
+  box-shadow: var(--lg-shadow); }
+.glass.abs { position: absolute; }
+.glass::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 2px; pointer-events: none;
+  background: linear-gradient(var(--lg-a), rgba(255,255,255,.85), rgba(255,255,255,.1) 30%, rgba(255,255,255,0) 52%, rgba(255,255,255,.14) 72%, rgba(255,255,255,.55));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.glass::after { content: ""; position: absolute; inset: 2px; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120% 70% at 30% 0%, rgba(255,255,255,.22), rgba(255,255,255,0) 62%); }
+
+/* =====================================================================
+   SCENE 1 · the poster (unchanged look)
+   ===================================================================== */
+.hero { position: absolute; z-index: 2; inset: 0 0 auto 0; height: 1110px; overflow: hidden; background: var(--navy-800);
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 70px) no-repeat, var(--wave) 0 100% / 1080px 72px repeat-x;
+          mask: linear-gradient(#000 0 0) top / 100% calc(100% - 70px) no-repeat, var(--wave) 0 100% / 1080px 72px repeat-x;
+  animation: roll 7s linear infinite;
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1080 72' preserveAspectRatio='none'%3E%3Cpath d='M0 0H1080V36C990 64 900 64 810 36S630 8 540 36 360 64 270 36 90 8 0 36Z'/%3E%3C/svg%3E"); }
+@keyframes roll { from { -webkit-mask-position: 50% 0, 0 100%; mask-position: 50% 0, 0 100%; } to { -webkit-mask-position: 50% 0, 1080px 100%; mask-position: 50% 0, 1080px 100%; } }
+.hero .yt { position: absolute; left: 50%; top: 50%; width: 1980px; height: 1114px; transform: translate(-50%, -50%) scale(1.3); pointer-events: none;
+  opacity: 0; transition: opacity .6s ease; }
+.hero .yt.on { opacity: 1; }
+.hero .yt iframe { width: 100%; height: 100%; border: 0; }
+.hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(3,19,46,.55) 0%, rgba(3,19,46,0) 16%, rgba(3,19,46,0) 30%, rgba(3,19,46,.5) 52%, rgba(3,19,46,.25) 72%, rgba(3,19,46,.55) 100%); }
+
+.topbar { position: absolute; top: 54px; left: 54px; right: 54px; display: flex; justify-content: space-between; align-items: center; z-index: 30; }
+.cap { display: flex; align-items: center; gap: 12px; height: 76px; padding: 0 28px; border-radius: 999px; }
+.logo { font: 800 44px/1 var(--font-display); text-transform: uppercase; letter-spacing: .01em; }
+.logo b { color: var(--blue-300); }
+.loc { font: 800 22px/1 var(--font); letter-spacing: .16em; text-transform: uppercase; }
+.loc i { width: 13px; height: 13px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 0 rgba(217,45,63,.6); animation: ping 1.8s ease-out infinite; }
+@keyframes ping { 70% { box-shadow: 0 0 0 14px rgba(217,45,63,0); } 100% { box-shadow: 0 0 0 0 rgba(217,45,63,0); } }
+.credit { position: absolute; z-index: 3; top: 990px; right: 64px; font: 600 17px/1 var(--font); color: rgba(255,255,255,.8); text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+
+.title { position: absolute; left: 64px; right: 64px; top: 300px; z-index: 3; }
+.pill { display: inline-flex; align-items: center; height: 64px; padding: 0 26px; border-radius: 999px; font: 800 24px/1 var(--font); letter-spacing: .14em; text-transform: uppercase; }
+h1 { margin: 26px 0 0; font: 800 196px/.84 var(--font-display); text-transform: uppercase; letter-spacing: -.005em; text-shadow: 0 8px 40px rgba(3,19,46,.6); }
+h1 span { display: block; }
+h1 .accent { color: var(--blue-300); }
+.tagline { margin: 28px 0 0; font: italic 400 46px/1.15 Georgia, serif; color: #fff; text-shadow: 0 2px 16px rgba(3,19,46,.8); }
+
+.facts { position: absolute; left: 54px; right: 54px; top: 820px; z-index: 3; height: 150px; border-radius: 34px;
+  display: grid; grid-template-columns: 1.2fr 1fr .9fr; align-items: center; }
+.fact { padding: 0 30px; }
+.fact + .fact { border-left: 2px solid rgba(255,255,255,.18); }
+.k { font: 700 21px/1 var(--font); letter-spacing: .18em; text-transform: uppercase; color: var(--muted-dk); }
+.fact .v { margin-top: 14px; font: 800 48px/1 var(--font); letter-spacing: -.02em; white-space: nowrap; }
+
+.lower { position: absolute; left: 0; right: 0; top: 1030px; bottom: 0; overflow: hidden; }
+.lower img.bg { position: absolute; width: 1500px; left: 120px; top: -260px; -webkit-mask: linear-gradient(90deg, transparent, #000 30%); mask: linear-gradient(90deg, transparent, #000 30%); }
+.lower::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(3,19,46,.92) 0%, rgba(3,19,46,.55) 42%, rgba(3,19,46,.05) 70%),
+              linear-gradient(180deg, rgba(3,19,46,.35) 0%, rgba(3,19,46,0) 25%, rgba(3,19,46,0) 45%, rgba(3,19,46,.85) 72%, var(--navy-950) 100%); }
+.wave2 { position: absolute; left: 0; top: 1018px; width: 2160px; height: 80px; z-index: 1; opacity: .55; animation: roll2 9s linear infinite; }
+@keyframes roll2 { to { transform: translateX(-1080px); } }
+
+.stats { position: absolute; left: 54px; top: 1120px; width: 560px; z-index: 3; display: grid; gap: 18px; }
+.stat { display: flex; align-items: center; gap: 24px; height: 118px; padding: 0 28px; border-radius: 30px; }
+.stat .n { flex: none; width: 128px; font: 800 96px/1 var(--font-display); color: var(--blue-300); text-align: center; }
+.stat .t { font: 600 29px/1.2 var(--font); color: #eef3fb; }
+.stat .t b { display: block; font-weight: 800; color: #fff; }
+
+.chips { position: absolute; right: 54px; top: 1196px; z-index: 3; display: grid; justify-items: end; gap: 14px; }
+.chip { display: inline-flex; align-items: center; height: 58px; padding: 0 24px; border-radius: 999px; font: 700 24px/1 var(--font); }
+.chip b { color: var(--blue-300); margin-right: 10px; font-size: 30px; }
+
+/* every-day checklist (replaces the 1:6 row) */
+.every { position: absolute; left: 54px; right: 54px; top: 1392px; z-index: 3; height: 140px; border-radius: 30px; padding: 22px 34px; }
+.every .k { color: var(--blue-300); }
+.every ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 12px 26px; }
+.every li { position: relative; padding-left: 40px; font: 700 27px/1.15 var(--font); white-space: nowrap; }
+.every li::before { content: ""; position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--blue-500) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 18px no-repeat; }
+.coaches { position: absolute; left: 54px; right: 54px; top: 1545px; z-index: 3; height: 162px; border-radius: 34px; display: flex; align-items: center; padding: 0 30px; gap: 22px; }
+.coaches .faces { display: flex; flex: none; }
+.coaches .faces img { width: 118px; height: 118px; border-radius: 50%; object-fit: cover; border: 4px solid rgba(255,255,255,.9); background: #fff; }
+.coaches .faces img + img { margin-left: -24px; }
+.coaches .who .k { color: var(--blue-300); }
+.coaches .who .n { margin-top: 10px; font: 800 54px/.95 var(--font-display); text-transform: uppercase; white-space: nowrap; }
+.coaches .who .r { margin-top: 10px; font: 600 23px/1.2 var(--font); color: var(--muted-dk); }
+
+.cta { position: absolute; left: 54px; right: 54px; top: 1738px; z-index: 3; height: 124px; border-radius: 999px; overflow: hidden;
+  display: flex; align-items: center; justify-content: space-between; padding: 0 16px 0 46px;
+  background: linear-gradient(100deg, #3a7bff 0%, var(--blue-600) 55%, #1b4fd0 100%);
+  box-shadow: inset 0 2px 1px rgba(255,255,255,.5), inset 0 -3px 6px rgba(0,0,0,.15), 0 20px 50px rgba(36,99,235,.55); }
+.cta::before { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; transform: skewX(-20deg);
+  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.45), rgba(255,255,255,0)); animation: sheen 3.6s ease-in-out infinite 3s; }
+@keyframes sheen { 0% { left: -40%; } 45%, 100% { left: 130%; } }
+.cta .l1 { font: 800 50px/1 var(--font); letter-spacing: -.01em; }
+.cta .l2 { margin-top: 10px; font: 600 24px/1 var(--font); color: rgba(255,255,255,.88); }
+.cta .arrow { flex: none; width: 92px; height: 92px; border-radius: 50%; background: #fff; display: grid; place-items: center; animation: nudge 1.6s var(--lg-spring) infinite 2.8s; }
+.cta .arrow svg { width: 44px; height: 44px; }
+@keyframes nudge { 0%, 60%, 100% { transform: none; } 30% { transform: translateX(10px); } }
+
+.a { opacity: 0; transform: translateY(40px); }
+.pop { opacity: 0; }
+
+/* =====================================================================
+   SCENE 2 · the road
+   ===================================================================== */
+.road { position: absolute; inset: 0; z-index: 4; overflow: hidden; perspective: 1600px; perspective-origin: 540px 1140px;
+  clip-path: inset(100% 0 0 0);
+  background: radial-gradient(70% 30% at 50% 44%, rgba(57,119,246,.55), rgba(57,119,246,0) 70%), linear-gradient(180deg, #04122b 0%, #0b2a59 34%, #1b4aa0 46%, #0b2a59 60%, #061a3a 100%); }
+.cam { position: absolute; left: 0; top: 0; width: 1080px; height: 6600px; transform-origin: 0 0; will-change: transform; }
+.plane { position: absolute; inset: 0; }
+.ground { position: absolute; left: -2400px; right: -2400px; top: -400px; bottom: 0;
+  background:
+    radial-gradient(60% 6% at 30% 70%, rgba(57,119,246,.14), transparent 70%),
+    radial-gradient(60% 6% at 75% 40%, rgba(57,119,246,.12), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(143,181,255,.07) 0 2px, transparent 2px 120px),
+    repeating-linear-gradient(90deg, rgba(143,181,255,.07) 0 2px, transparent 2px 120px),
+    linear-gradient(180deg, #071d42, #061a3a); }
+.plane svg { position: absolute; left: 0; top: 0; overflow: visible; }
+#rEdge { fill: none; stroke: rgba(255,255,255,.9); stroke-width: 132; stroke-linecap: round; }
+#rTar  { fill: none; stroke: #0c1f3f; stroke-width: 118; stroke-linecap: round; }
+#rDash { fill: none; stroke: rgba(255,255,255,.75); stroke-width: 7; stroke-dasharray: 34 30; }
+#rGlow { fill: none; stroke: var(--blue-500); stroke-width: 20; stroke-linecap: round; filter: drop-shadow(0 0 14px rgba(57,119,246,.9)); }
+#rCore { fill: none; stroke: #dbe7ff; stroke-width: 6; stroke-linecap: round; }
+.puck { position: absolute; left: 0; top: 0; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 10px rgba(57,119,246,.45), 0 0 40px 12px rgba(143,181,255,.8); }
+.puck::after { content: ""; position: absolute; inset: -10px; border-radius: 50%; border: 3px solid rgba(255,255,255,.7); animation: pk 1.2s ease-out infinite; }
+@keyframes pk { to { transform: scale(2.4); opacity: 0; } }
+.fog { position: absolute; left: 0; right: 0; top: 600px; height: 420px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(27,74,160,0) 0%, rgba(27,74,160,.95) 40%, rgba(11,42,89,0) 100%); }
+
+.pin { position: absolute; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--navy-900); border: 4px solid rgba(143,181,255,.55); font: 800 38px/1 var(--font-display); color: var(--blue-300); }
+.pin .on { position: absolute; inset: -4px; border-radius: 50%; background: var(--blue-600); border: 4px solid #fff; display: grid; place-items: center; color: #fff; opacity: 0;
+  box-shadow: 0 0 30px rgba(57,119,246,.9); }
+.pin.sq, .pin.sq .on { border-radius: 18px; }
+.pin.sq { font-size: 30px; }
+.pin.goal { width: 120px; height: 120px; margin: -60px 0 0 -60px; border-color: rgba(255,120,130,.7); color: #ffb3ba; font-size: 34px; }
+.pin.goal .on { background: var(--red); box-shadow: 0 0 50px rgba(217,45,63,.9); }
+.pin.goal::before, .pin.goal::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 4px solid rgba(217,45,63,.8); animation: pk 1.8s ease-out infinite; }
+.pin.goal::after { animation-delay: .9s; }
+.plab { position: absolute; width: 400px; margin-top: -58px; }
+.plab.r { margin-left: 70px; }
+.plab.l { margin-left: -470px; text-align: right; }
+.plab .d { font: 800 26px/1 var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--blue-300); }
+.plab .v { margin-top: 8px; font: 800 64px/.9 var(--font-display); text-transform: uppercase; text-shadow: 0 4px 20px rgba(3,19,46,.8); }
+.plab.goal { margin-top: -150px; width: 600px; margin-left: -300px; text-align: center; }
+.plab.goal .v { font-size: 96px; color: #fff; }
+.plab.goal .d { color: #ffb3ba; }
+
+.rtitle { position: absolute; left: 0; right: 0; top: 270px; text-align: center; z-index: 2; }
+.rtitle h2 { margin: 22px 0 0; font: 800 210px/.82 var(--font-display); text-transform: uppercase; text-shadow: 0 10px 50px rgba(3,19,46,.7); }
+.rtitle h2 span { display: block; }
+.rtitle h2 .accent { color: var(--blue-300); }
+.rtitle .sub { margin-top: 26px; font: 700 34px/1 var(--font); letter-spacing: .04em; color: #e6eeff; text-shadow: 0 2px 14px rgba(3,19,46,.9); }
+
+.trip { position: absolute; z-index: 3; left: 54px; right: 54px; top: 158px; height: 112px; border-radius: 30px; display: grid; grid-template-columns: 1fr 1.25fr 1fr; align-items: center; }
+.trip > div { padding: 0 28px; }
+.trip > div + div { border-left: 2px solid rgba(255,255,255,.16); }
+.trip .k { font-size: 18px; }
+.trip .v { margin-top: 10px; font: 800 52px/1 var(--font-display); text-transform: uppercase; white-space: nowrap; }
+.trip .v small { font-size: 32px; color: var(--muted-dk); }
+.trip .mid { text-align: center; }
+.trip .mid .v { color: var(--blue-300); }
+.trip .end { text-align: right; }
+
+.hud { position: absolute; z-index: 3; left: 54px; right: 54px; top: 1330px; height: 470px; border-radius: 40px; display: flex; align-items: center; gap: 36px; padding: 30px; }
+.hud .ph { position: relative; flex: none; width: 410px; height: 410px; border-radius: 28px; overflow: hidden; }
+.hud .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hud .ph span { position: absolute; left: 12px; right: 12px; bottom: 10px; font: 600 14px/1.2 var(--font); color: rgba(255,255,255,.85); text-shadow: 0 1px 4px rgba(0,0,0,.9); }
+.hud .tx { min-width: 0; padding-top: 6px; }
+.hud .kick { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font: 800 25px/1 var(--font); letter-spacing: .16em; text-transform: uppercase; color: var(--blue-300); }
+.tag { display: inline-flex; align-items: center; height: 38px; padding: 0 14px; border-radius: 999px; background: var(--blue-600); color: #fff; font: 800 20px/1 var(--font); letter-spacing: .1em; }
+.tag.tbc { background: rgba(255,255,255,.16); }
+.tag.red { background: var(--red); }
+.hud h3 { margin: 20px 0 0; font: 800 104px/.86 var(--font-display); text-transform: uppercase; }
+.hud .when { margin-top: 20px; font: 800 40px/1.1 var(--font); letter-spacing: -.01em; }
+.hud .when i { display: block; margin-top: 6px; font-style: normal; color: var(--blue-300); }
+.hud p { margin: 14px 0 0; font: 500 26px/1.3 var(--font); color: #dbe5f5; }
+
+/* =====================================================================
+   SCENES 3-6 · how we'll run the Worlds (one layer, revealed by a circle from the Volos pin)
+   ===================================================================== */
+.info { position: absolute; inset: 0; z-index: 6; overflow: hidden; clip-path: circle(0px at 540px 820px); }
+.ibg { position: absolute; inset: -60px; width: calc(100% + 120px); height: calc(100% + 120px); object-fit: cover; object-position: 50% 60%; }
+.ishade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(3,19,46,.82) 0%, rgba(3,19,46,.55) 30%, rgba(3,19,46,.78) 55%, rgba(3,19,46,.96) 100%); }
+.idim { position: absolute; inset: 0; background: rgba(3,19,46,.55); opacity: 0; }
+.iwarm { position: absolute; inset: 0; opacity: 0; background: radial-gradient(70% 45% at 80% 22%, rgba(255,122,61,.55), rgba(255,122,61,0) 70%), linear-gradient(180deg, rgba(120,30,10,.25), rgba(3,19,46,0) 60%); }
+.icredit { position: absolute; right: 54px; top: 158px; font: 600 15px/1 var(--font); color: rgba(255,255,255,.7); }
+
+.ihead { position: absolute; left: 64px; right: 64px; top: 290px; }
+.ihead h2 { margin: 22px 0 0; font: 800 170px/.86 var(--font-display); text-transform: uppercase; text-shadow: 0 8px 40px rgba(3,19,46,.6); }
+.ihead h2 span { display: block; }
+.ihead h2 .accent { color: var(--blue-300); }
+.ihead h2 .hot { text-shadow: none; filter: drop-shadow(0 6px 30px rgba(255,122,61,.45)); background: linear-gradient(90deg, var(--amber), var(--heat) 55%, var(--red)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ihead .sub { margin-top: 22px; font: 600 32px/1.3 var(--font); color: #e3ebf8; }
+.ihead .sub b { color: #fff; }
+
+/* scene 3 · day tiles */
+.tile { position: absolute; width: 148px; height: 190px; border-radius: 26px; text-align: center; padding-top: 20px; }
+.tile .wd { font: 800 20px/1 var(--font); letter-spacing: .16em; color: var(--muted-dk); }
+.tile .dn { margin-top: 10px; font: 800 96px/.9 var(--font-display); }
+.tile .mo { margin-top: 6px; font: 800 18px/1 var(--font); letter-spacing: .16em; color: var(--muted-dk); }
+.tile .fill { position: absolute; inset: 0; border-radius: inherit; z-index: -1; opacity: 0; }
+.ph-lab { position: absolute; height: 46px; display: flex; align-items: center; gap: 12px; font: 800 22px/1 var(--font); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.ph-lab i { display: block; width: 16px; height: 16px; border-radius: 50%; flex: none; }
+.ph-lab .bar { position: absolute; left: 0; right: 0; top: -10px; height: 6px; border-radius: 3px; transform-origin: 0 50%; }
+.count { position: absolute; left: 64px; top: 1400px; display: flex; align-items: center; gap: 32px; }
+.count .num { font: 800 230px/.8 var(--font-display); color: #fff; min-width: 210px; }
+.count .t { font: 700 40px/1.15 var(--font); }
+.count .t small { display: block; margin-top: 10px; font: 600 28px/1.3 var(--font); color: var(--muted-dk); }
+.fine { position: absolute; left: 64px; right: 64px; font: 500 21px/1.35 var(--font); color: rgba(220,230,248,.75); }
+
+.dot { position: absolute; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: #fff; opacity: 0; z-index: 4;
+  box-shadow: 0 0 18px rgba(143,181,255,.55); }
+
+/* scene 4 · fleets */
+.ring { position: absolute; width: 440px; height: 440px; margin: -220px 0 0 -220px; border-radius: 50%; border: 3px dashed rgba(143,181,255,.5); background: rgba(57,119,246,.08); }
+.ring-lab { position: absolute; width: 440px; margin-left: -220px; text-align: center; font: 800 26px/1 var(--font); letter-spacing: .18em; text-transform: uppercase; color: var(--blue-300); }
+.legend { position: absolute; left: 64px; right: 64px; display: flex; gap: 34px; flex-wrap: wrap; font: 700 28px/1.2 var(--font); }
+.legend span { display: inline-flex; align-items: center; gap: 12px; }
+.legend i { width: 26px; height: 26px; border-radius: 50%; display: block; }
+
+/* scene 5 · conditions */
+.sun { position: absolute; left: 700px; top: 330px; width: 300px; height: 300px; border-radius: 50%;
+  background: radial-gradient(circle, #fff3c4 0%, var(--amber) 38%, rgba(255,122,61,.6) 62%, rgba(255,122,61,0) 72%); filter: blur(1px); }
+.compass { position: absolute; left: 330px; top: 760px; width: 420px; height: 420px; }
+.compass svg { width: 100%; height: 100%; overflow: visible; }
+.kbar { position: absolute; z-index: 9; left: 90px; top: 1300px; width: 900px; height: 18px; border-radius: 9px; background: rgba(255,255,255,.16); overflow: hidden; opacity: 0; }
+.kbar .kf { position: absolute; top: 0; bottom: 0; left: 315px; width: 405px; border-radius: 9px; transform-origin: 0 50%; transform: scaleX(0);
+  background: linear-gradient(90deg, var(--blue-300), var(--blue-500) 35%, var(--amber) 75%, var(--heat)); }
+.kbar .dash { position: absolute; left: 0; right: 0; top: 50%; height: 8px; margin-top: -4px; opacity: 0;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.85) 0 40px, transparent 40px 76px); }
+.kbar .edge { position: absolute; left: 0; right: 0; height: 6px; background: rgba(255,255,255,.9); opacity: 0; }
+.kbar .edge.t { top: 8px; } .kbar .edge.b { bottom: 8px; }
+.kticks { position: absolute; left: 90px; top: 1336px; width: 900px; height: 30px; font: 700 20px/1 var(--font); color: var(--muted-dk); }
+.kticks span { position: absolute; transform: translateX(-50%); }
+.klab { position: absolute; top: 1240px; font: 800 28px/1 var(--font); white-space: nowrap; }
+.note { position: absolute; left: 54px; right: 54px; border-radius: 30px; padding: 28px 34px; font: 600 29px/1.32 var(--font); color: #eef3fb; }
+.note b { color: #fff; }
+.note .k { display: block; margin-bottom: 12px; color: var(--blue-300); }
+
+/* scene 6 · dates on a road */
+.ms { position: absolute; width: 250px; margin-left: -125px; text-align: center; }
+.ms .dt { font: 800 70px/.9 var(--font-display); text-transform: uppercase; }
+.ms .lb { font: 700 25px/1.2 var(--font); color: #e3ebf8; }
+.mpin { position: absolute; top: 1059px; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: var(--navy-900); border: 4px solid rgba(143,181,255,.6); z-index: 10; }
+.mpin .on { position: absolute; inset: -4px; border-radius: 50%; background: var(--blue-500); border: 4px solid #fff; opacity: 0; box-shadow: 0 0 24px rgba(57,119,246,.9); }
+.mpin.red .on { background: var(--red); box-shadow: 0 0 24px rgba(217,45,63,.9); }
+.puck2 { position: absolute; z-index: 11; top: 1059px; left: 0; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: #fff; opacity: 0;
+  box-shadow: 0 0 0 9px rgba(57,119,246,.45), 0 0 40px 12px rgba(143,181,255,.8); }
+
+/* =====================================================================
+   SCENE 7 · end card
+   ===================================================================== */
+.s7 { position: absolute; inset: 0; z-index: 7; opacity: 0; overflow: hidden; }
+.s7 .bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 40% 40%; }
+.s7 .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(3,19,46,.88) 0%, rgba(3,19,46,.6) 38%, rgba(3,19,46,.55) 50%, rgba(3,19,46,.92) 72%, var(--navy-950) 100%); }
+.faces2 { position: absolute; left: 64px; top: 905px; display: flex; }
+.faces2 img { width: 230px; height: 230px; border-radius: 50%; object-fit: cover; border: 6px solid rgba(255,255,255,.95); background: #fff; box-shadow: 0 20px 50px rgba(0,8,30,.5); }
+.faces2 img + img { margin-left: -46px; }
+.names { position: absolute; left: 64px; right: 64px; top: 1170px; }
+.names .n { font: 800 74px/.92 var(--font-display); text-transform: uppercase; }
+.names .r { margin-top: 14px; font: 600 28px/1.3 var(--font); color: var(--muted-dk); }
+.chips2 { position: absolute; left: 54px; right: 54px; top: 1360px; display: flex; gap: 16px; }
+.chips2 .chip { height: 74px; padding: 0 28px; font-size: 28px; }
+.chips2 .chip b { font: 800 46px/1 var(--font-display); margin-right: 12px; }
+.cta.end { z-index: 10; opacity: 0; }
+.cta.end .l1 { font-size: 46px; }
+
+.clock { position: fixed; z-index: 99; left: 10px; bottom: 10px; padding: 6px 10px; border-radius: 8px; background: rgba(0,0,0,.6); font: 600 13px/1.2 ui-monospace, monospace; color: #fff; display: none; }
+.clock.on { display: block; }
+</style>
+</head>
+<body>
+<div class="frame">
+<div class="stage" id="stage">
+
+  <!-- ================= SCENE 1 · poster ================= -->
+  <div class="lower" id="s1lower"><img class="bg" src="img/hero.jpg" alt="ILCA sailor hiking through spray"></div>
+  <svg class="wave2" id="s1wave" viewBox="0 0 2160 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#3977f6" d="M0 40C90 68 180 68 270 40S450 12 540 40 720 68 810 40 990 12 1080 40 1260 68 1350 40 1530 12 1620 40 1800 68 1890 40 2070 12 2160 40V0H0Z"/></svg>
+
+  <div class="hero" id="s1hero"><div class="yt" id="ytwrap"><div id="yt"></div></div></div>
+  <div class="credit a" id="s1credit" style="--d:1.4">Drone: Polychronis Film</div>
+
+  <div class="topbar">
+    <div class="cap glass pop" style="--d:.1"><div class="logo">Beyond the <b>Shift</b></div></div>
+    <div class="cap glass loc pop" style="--d:.2"><i></i>Volos, Greece</div>
+  </div>
+
+  <div class="title" id="s1title">
+    <div class="pill glass pop" style="--d:.35">Event coaching · August 2027</div>
+    <h1><span class="a" style="--d:.5">ILCA 6 Youth</span><span class="a accent" style="--d:.65">Worlds</span></h1>
+    <p class="tagline a" style="--d:.85">Train in Volos. Race the Worlds.</p>
+  </div>
+
+  <div class="facts glass pop" id="s1facts" style="--d:1.05">
+    <div class="fact"><div class="k">Dates</div><div class="v">18–29 Aug</div></div>
+    <div class="fact"><div class="k">Venue</div><div class="v">Volos</div></div>
+    <div class="fact"><div class="k">Price</div><div class="v price">£1,450</div></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat glass pop" style="--d:1.35"><div class="n">5</div><div class="t"><b>Days training</b>in Volos first</div></div>
+    <div class="stat glass pop" style="--d:1.5"><div class="n">6</div><div class="t"><b>Race days</b>fully coached</div></div>
+  </div>
+
+  <div class="every glass pop" id="s1every" style="--d:1.65">
+    <div class="k">Every day in Volos</div>
+    <ul>
+      <li>Briefings &amp; debriefs</li>
+      <li>1-to-1 race reviews</li>
+      <li>Food, water &amp; tows on the RIB</li>
+      <li>Rules &amp; protest support</li>
+    </ul>
+  </div>
+
+  <div class="chips">
+    <div class="chip glass pop" style="--d:1.5"><b>+</b>Residential option</div>
+    <div class="chip glass pop" style="--d:1.6"><b>+</b>Charter ILCAs €975</div>
+  </div>
+
+  <div class="coaches glass pop" id="s1coaches" style="--d:2.05">
+    <div class="faces"><img src="img/kai-wolgram.jpg" alt="Kai Wolgram"><img src="img/james-foster-portrait.jpg" alt="James Foster" style="object-position:50% 30%"></div>
+    <div class="who"><div class="k">Coached by</div><div class="n">Kai Wolgram &amp; James Foster</div><div class="r">British Sailing Squad ILCA 7 sailors</div></div>
+  </div>
+
+  <div class="cta pop" id="s1cta" style="--d:2.3">
+    <div><div class="l1">Book your place</div><div class="l2">beyondtheshift.co.uk/book</div></div>
+    <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="#2463eb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+  </div>
+
+  <!-- ================= SCENE 2 · the road ================= -->
+  <div class="road" id="road">
+    <div class="cam" id="cam">
+      <div class="ground"></div>
+      <div class="plane" id="plane">
+        <svg id="rsvg" width="1080" height="6600" viewBox="0 0 1080 6600" aria-hidden="true">
+          <path id="rEdge"/><path id="rTar"/><path id="rDash"/><path id="rGlow"/><path id="rCore"/>
+        </svg>
+        <!-- pins + labels are added by the script -->
+        <div class="puck" id="puck"></div>
+      </div>
+    </div>
+    <div class="fog" id="fog"></div>
+    <div class="rtitle" id="rtitle">
+      <div class="pill glass h" id="rpill">Feb → Aug 2027</div>
+      <h2><span class="h">The road</span><span class="h accent">to Volos</span></h2>
+      <div class="sub h">8 stops · 6 venues · one goal</div>
+    </div>
+    <div class="trip glass h" id="trip">
+      <div><div class="k">Stop</div><div class="v" id="tStop">1<small>/8</small></div></div>
+      <div class="mid"><div class="k">2027</div><div class="v" id="tMon">Feb</div></div>
+      <div class="end"><div class="k">Coached days</div><div class="v" id="tDays">5</div></div>
+    </div>
+    <!-- HUD cards are added by the script -->
+  </div>
+
+  <!-- ================= SCENES 3-6 · how we'll run the Worlds ================= -->
+  <div class="info" id="info">
+    <img class="ibg" id="ibg" src="img/volos-gulf.webp" alt="">
+    <div class="ishade"></div>
+    <div class="idim" id="idim"></div>
+    <div class="iwarm" id="iwarm"></div>
+    <div class="icredit h" id="icredit">Photo: HG32, CC BY-SA 3.0</div>
+
+    <!-- scene 3 -->
+    <div class="ihead" id="h3">
+      <div class="pill glass h">How we'll run Volos</div>
+      <h2><span class="h accent">12 days</span><span class="h">in Volos</span></h2>
+    </div>
+    <div id="tiles"></div>
+    <div class="count h" id="count3"><div class="num" id="n3">0</div><div class="t">races scheduled<small>Two a day across six race days,<br>weather permitting</small></div></div>
+    <div class="fine h" id="fine3" style="top:1640px">Qualifying series, then finals series. Source: the Notice of Race.</div>
+
+    <!-- scene 4 -->
+    <div class="ihead" id="h4">
+      <div class="pill glass h">Who's racing</div>
+      <h2><span class="h">Up to</span><span class="h accent">400 sailors</span></h2>
+      <div class="sub h"><b>260</b> youth men · <b>140</b> youth women. Entry by application.</div>
+    </div>
+    <div class="legend h" id="leg4a" style="top:760px"><span><i style="background:var(--blue-300)"></i>Boys</span><span><i style="background:var(--amber)"></i>Girls</span><span style="color:var(--muted-dk)">1 dot ≈ 10 sailors</span></div>
+    <div class="ring h" style="left:300px;top:1110px"></div>
+    <div class="ring h" style="left:780px;top:1110px"></div>
+    <div class="ring-lab h" style="left:300px;top:1355px">Boys course</div>
+    <div class="ring-lab h" style="left:780px;top:1355px">Girls course</div>
+    <div class="legend h" id="leg4b" style="top:1430px"><span><i style="background:var(--blue-300)"></i>Boys: 4 fleets</span><span><i style="background:var(--amber)"></i>Girls: 2 fleets</span></div>
+    <div class="fine h" id="fine4" style="top:1500px">Our best guess from experience. The exact set-up comes with the Sailing Instructions, which often change in the days before the event. That's normal.</div>
+
+    <!-- scene 5 -->
+    <div class="sun h" id="sun"></div>
+    <div class="ihead" id="h5">
+      <div class="pill glass h">Conditions</div>
+      <h2><span class="h">Expect</span><span class="h hot">heat</span></h2>
+    </div>
+    <div class="compass h" id="compass">
+      <svg viewBox="-210 -210 420 420" aria-hidden="true">
+        <circle r="196" fill="rgba(3,19,46,.45)" stroke="rgba(255,255,255,.25)" stroke-width="3"/>
+        <circle id="cRing" r="196" fill="none" stroke="#8fb5ff" stroke-width="6" stroke-linecap="round" transform="rotate(-90)" stroke-dasharray="1232" stroke-dashoffset="1232"/>
+        <g stroke="rgba(255,255,255,.5)" stroke-width="3">
+          <line y1="-176" y2="-160"/><line y1="176" y2="160"/><line x1="-176" x2="-160"/><line x1="176" x2="160"/>
+          <line x1="124" y1="124" x2="113" y2="113"/><line x1="-124" y1="124" x2="-113" y2="113"/><line x1="124" y1="-124" x2="113" y2="-113"/><line x1="-124" y1="-124" x2="-113" y2="-113"/>
+        </g>
+        <g font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="46" fill="#fff" text-anchor="middle" dominant-baseline="central">
+          <text y="-128">N</text><text y="128">S</text><text x="128">E</text><text x="-128">W</text>
+          <text x="166" y="166" font-size="38" fill="#ffb547">SE</text>
+        </g>
+        <clipPath id="cClip"><circle r="190"/></clipPath>
+        <g clip-path="url(#cClip)"><g id="wStreaks" transform="rotate(-45)" stroke="#cfe0ff" stroke-width="5" stroke-linecap="round">
+          <line class="ws" x1="-120" x2="-120" y1="0" y2="-70" opacity="0"/><line class="ws" x1="-70" x2="-70" y1="0" y2="-90" opacity="0"/>
+          <line class="ws" x1="-25" x2="-25" y1="0" y2="-60" opacity="0"/><line class="ws" x1="30" x2="30" y1="0" y2="-80" opacity="0"/>
+          <line class="ws" x1="75" x2="75" y1="0" y2="-65" opacity="0"/><line class="ws" x1="120" x2="120" y1="0" y2="-85" opacity="0"/>
+        </g></g>
+        <g id="cArrow" style="opacity:0">
+          <g id="cSock">
+            <path d="M-34 -22 L34 -22 L31 -52 L-31 -52 Z" fill="#ff6a1a"/>
+            <path d="M-31 -52 L31 -52 L27 -82 L-27 -82 Z" fill="#fff"/>
+            <path d="M-27 -82 L27 -82 L23 -112 L-23 -112 Z" fill="#ff6a1a"/>
+            <path d="M-23 -112 L23 -112 L19 -142 L-19 -142 Z" fill="#fff"/>
+            <path d="M-19 -142 L19 -142 L15 -168 L-15 -168 Z" fill="#ff6a1a"/>
+            <ellipse cy="-22" rx="36" ry="9" fill="none" stroke="#fff" stroke-width="5"/>
+          </g>
+          <line y1="-22" y2="0" stroke="#fff" stroke-width="6"/>
+          <circle r="14" fill="#2463eb" stroke="#fff" stroke-width="4"/>
+        </g>
+      </svg>
+    </div>
+    <div class="klab h" id="kl1" style="left:405px">7–10 kn</div>
+    <div class="klab h" id="kl2" style="left:690px;color:var(--amber)">up to 14–16</div>
+    <div class="kticks h" id="kticks"><span style="left:0">0</span><span style="left:225px">5</span><span style="left:450px">10</span><span style="left:675px">15</span><span style="left:900px">20 kn</span></div>
+    <div class="note glass h" id="n5a" style="top:1405px"><span class="k">Sea breeze from the south-east</span>When the same club ran the ILCA 4 Youth Worlds in 2023, racing was mostly 7–10 knots, up to 14–16.</div>
+    <div class="note glass h" id="n5b" style="top:1600px"><b>Hydration, food and the routine between races</b> matter as much as boat speed. That's what our RIB support is for.</div>
+
+    <!-- scene 6 -->
+    <div class="ihead" id="h6">
+      <div class="pill glass h">Getting a place</div>
+      <h2><span class="h">The dates</span><span class="h accent">that matter</span></h2>
+      <div class="sub h">Apply through ILCA. Places go out in ranking order.</div>
+    </div>
+    <div class="note glass h" id="n6a" style="top:1300px"><span class="k">Moving up from the ILCA 4?</span>You need an <b>ILCA 6 national ranking</b> before 23 April. Sail one of the March National Opens at WPNSA.</div>
+    <div class="note glass h" id="n6b" style="top:1545px"><span class="k">Offered a place?</span>You'll usually have only a couple of days to pay the entry. Keep an eye on your emails.</div>
+  </div>
+
+  <!-- the knots bar: becomes the scene-6 road, then the end button -->
+  <div class="kbar" id="kbar"><div class="kf" id="kf"></div><div class="edge t"></div><div class="edge b"></div><div class="dash" id="kdash"></div></div>
+  <div id="mstones" style="position:absolute;inset:0;z-index:10;pointer-events:none"></div>
+  <div class="puck2" id="puck2"></div>
+
+  <!-- ================= SCENE 7 · end card ================= -->
+  <div class="s7" id="s7">
+    <img class="bg" id="s7bg" src="img/hike.jpg" alt="">
+    <div class="shade"></div>
+    <div class="ihead" id="h7">
+      <div class="pill glass h">February → Volos</div>
+      <h2><span class="h">Same two</span><span class="h">coaches.</span><span class="h accent">Every camp.</span></h2>
+    </div>
+    <div class="faces2 h" id="faces2"><img src="img/kai-wolgram.jpg" alt="Kai Wolgram"><img src="img/james-foster-portrait.jpg" alt="James Foster" style="object-position:50% 30%"></div>
+    <div class="names"><div class="n h">Kai Wolgram &amp; James Foster</div><div class="r h">British Sailing Squad · coaching every stop</div></div>
+    <div class="chips2"><div class="chip glass h"><b>8</b>stops</div><div class="chip glass h"><b>6</b>venues</div><div class="chip glass h"><b>44</b>coached days</div></div>
+  </div>
+  <div class="cta end" id="cta7">
+    <div><div class="l1 h">Read the road to Volos</div><div class="l2 h">beyondtheshift.co.uk/advice/road-to-volos</div></div>
+    <div class="arrow h"><svg viewBox="0 0 24 24" fill="none" stroke="#2463eb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+  </div>
+
+</div>
+<div class="clock" id="clock"></div>
+</div>
+
+<script>
+/* ---------- fit the 1080x1920 stage to the window ---------- */
+const stage = document.getElementById('stage');
+function fit() { const f = document.querySelector('.frame'), W = f.clientWidth, H = f.clientHeight, s = Math.min(W / 1080, H / 1920); stage.style.transform = 'translate(' + (W - 1080 * s) / 2 + 'px,' + (H - 1920 * s) / 2 + 'px) scale(' + s + ')'; }
+addEventListener('resize', fit); fit();
+
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k;
+const io = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, eIn = k => k * k * k, eOut = k => 1 - Math.pow(1 - k, 3);
+
+/* ---------- timeline: every animation is a paused Web Animation seeked to the master clock ---------- */
+const EASE = 'cubic-bezier(.16,1,.3,1)', SPRING = 'cubic-bezier(.3,1.6,.5,1)', IN = 'cubic-bezier(.55,0,.75,.2)', IO = 'cubic-bezier(.65,0,.35,1)';
+const T = [];
+let OFF = 0;   // scene offset added to every A() start (set before each scene block)
+function els(x) { return typeof x === 'string' ? $$(x) : (x instanceof Element ? [x] : [...x]); }
+function A(sel, kf, start, dur, ease = EASE, stagger = 0) {
+  els(sel).forEach((e, i) => { const a = e.animate(kf, { delay: (OFF + start + i * stagger) * 1000, duration: dur * 1000, fill: 'forwards', easing: ease }); a.pause(); T.push(a); });
+}
+const rise = (s, t, st = 0, y = 50) => A(s, [{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: 'none' }], t, .9, EASE, st);
+const pop = (s, t, st = 0) => A(s, [{ opacity: 0, transform: 'scale(.82)' }, { opacity: 1, transform: 'none' }], t, .9, SPRING, st);
+const fadeIn = (s, t, d = .6, st = 0) => A(s, [{ opacity: 0 }, { opacity: 1 }], t, d, 'linear', st);
+const out = (s, t, kf = { opacity: 0, transform: 'translateY(-70px)' }, d = .55, st = 0) => A(s, [kf], t, d, IN, st);
+
+/* scene start times (keys 1-7 jump here) */
+const SC0 = [0, 7.4, 24.6, 34.4, 41.4, 48.8, 56.8];   // first-cut scene starts; real ones add D1/E5/E6 (set after the scenes)
+let SC, END;
+const D1 = 11.4;             // how much longer the road is than the first cut (scenes 3+ shift by this)
+const E5 = 3.5, E6 = 4.5;    // extra hold on the heat scene and the dates scene
+
+/* =====================================================================
+   SCENE 1 · poster entrance, then it falls onto the road
+   ===================================================================== */
+$$('.stage .a, .stage .pop').forEach(e => {
+  const d = parseFloat(e.style.getPropertyValue('--d')) || 0;
+  if (e.classList.contains('a')) A(e, [{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], d + .3, .9);
+  else A(e, [{ opacity: 0, transform: 'scale(.82)' }, { opacity: 1, transform: 'none' }], d + .3, .9, SPRING);
+});
+out([...$$('.stats .stat'), ...$$('.chips .chip'), $('#s1every'), $('#s1coaches'), $('#s1cta')], 7.4, { opacity: 0, transform: 'translateY(300px) scale(.9)' }, .7, .05);
+out([$('#s1title .pill'), ...$$('#s1title h1 span'), $('#s1title .tagline'), $('#s1facts')], 7.45, { opacity: 0, transform: 'translateY(-140px)', filter: 'blur(14px)' }, .65, .04);
+A(['#s1hero', '#s1lower', '#s1wave', '#s1credit'].map(s => $(s)), [{ opacity: 0 }], 8.3, .6, 'linear');
+A('#road', [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)' }], 7.55, 1.1, 'cubic-bezier(.7,0,.2,1)');
+A('#road', [{ opacity: 0 }], 25.6 + D1, .1, 'linear');
+
+/* =====================================================================
+   SCENE 2 · the road: geometry, pins, HUD cards
+   ===================================================================== */
+const PH = 5800;
+const P = [[540, 5800], [540, 5150], [540, 4560], [290, 4150], [790, 3800], [290, 3450], [790, 3100], [290, 2750], [790, 2400], [290, 2050], [790, 1700], [290, 1350], [540, 950]];
+const FIRST = 3;   // P[3] is stop 1
+// smooth path with vertical tangents at every point, so the road snakes between the stops
+let d = `M540 6600 L${P[0][0]} ${P[0][1]}`;
+for (let i = 0; i < P.length - 1; i++) {
+  const a = P[i], b = P[i + 1], dy = (b[1] - a[1]) * .45;
+  d += ` C${a[0]} ${a[1] + dy} ${b[0]} ${b[1] - dy} ${b[0]} ${b[1]}`;
+}
+['rEdge', 'rTar', 'rDash', 'rGlow', 'rCore'].forEach(id => document.getElementById(id).setAttribute('d', d));
+const path = document.getElementById('rTar'), LEN = path.getTotalLength();
+// length along the road at each point
+const samples = []; for (let s = 0; s <= LEN; s += 3) { const p = path.getPointAtLength(s); samples.push([s, p.x, p.y]); }
+const lenAt = ([x, y]) => samples.reduce((m, q) => { const dd = (q[1] - x) ** 2 + (q[2] - y) ** 2; return dd < m[0] ? [dd, q[0]] : m; }, [1e12, 0])[1];
+const PL = P.map(lenAt);
+['rGlow', 'rCore'].forEach(id => { const e = document.getElementById(id); e.style.strokeDasharray = LEN + ' ' + LEN; e.style.strokeDashoffset = LEN; });
+
+const STOPS = [
+  { n: '1', mon: 'Feb', v: 'Poole', lab: '15–19 Feb', days: 5, img: 'poole.webp', cr: 'Photo: Direct Ferries', kick: 'Stop 1', tags: [], h: 'Poole', when: '15–19 Feb · <i>5 days</i>', p: 'Where the summer starts. Our checkpoint: what we see here shapes every stop after it.' },
+  { n: 'NO', mon: 'Mar–Apr', v: 'National Opens', lab: '13 Mar – 25 Apr', days: 0, img: 'portland.webp', cr: 'Photo: Portland Port', kick: 'Racing', tags: [], h: 'National Opens', when: 'Mar &amp; Apr · <i>WPNSA, Hayling</i>', p: 'Moving up for Volos? Sail one in an ILCA 6 to get your national ranking.', sq: 1 },
+  { n: '2', mon: 'May', v: 'Poole', lab: '29 May – 6 Jun', days: 9, img: 'poole-plane.webp', cr: 'Photo: James Foster', kick: 'Stop 2', tags: ['New'], h: 'Poole', when: '29 May – 6 Jun · <i>9 days</i>', p: 'Flat, shifty, tidal water in the harbour, or big swell out in the bay.' },
+  { n: '3', mon: 'Jun', v: 'Hayling Island', lab: '12–13 Jun', days: 2, img: 'hayling.webp', cr: 'Photo: The Portsmouth News', kick: 'Stop 3', tags: ['New', 'Venue TBC'], h: 'Hayling Island', when: '12–13 Jun · <i>2 days</i>', p: 'Long-period swell and some of the cleanest oscillations on the south coast.' },
+  { n: '4', mon: 'Jun', v: 'Lymington', lab: '26–27 Jun', days: 2, img: 'lymington.webp', cr: 'Photo: ITookSomePhotos, CC BY-SA 4.0', kick: 'Stop 4', tags: ['New', 'Venue TBC'], h: 'Lymington', when: '26–27 Jun · <i>2 days</i>', p: 'Tide against you downwind is a treadmill: long, unbroken downwind sessions.' },
+  { n: '5', mon: 'Jul', v: 'Weymouth', lab: '2–5 Jul', days: 4, img: 'portland.webp', cr: 'Photo: Portland Port', kick: 'Stop 5', tags: ['New'], h: 'Weymouth &amp; Portland', when: '2–5 Jul · <i>4 days</i>', p: 'Reliable breeze, harbour or bay: very few days off the water.' },
+  { n: '6', mon: 'Jul', v: 'Poole', lab: '16–21 Jul', days: 6, img: 'poole-fleet.webp', cr: 'Photo: James Foster', kick: 'Stop 6', tags: ['New'], h: 'Poole', when: '16–21 Jul · <i>6 days</i>', p: 'The last block at home before we head north.' },
+  { n: '7', mon: 'Aug', v: 'Largs', lab: '4–7 Aug · Pre-Nats', days: 4, img: 'largs.webp', cr: 'Photo: Raibeart MacAoidh, CC BY-SA 2.0', kick: 'Stop 7', tags: ['Pre-Nationals'], h: 'Largs', when: '4–7 Aug · <i>4 days</i>', p: 'Learn the venue first, then the Nationals there, 7–13 August.' },
+  { n: 'N', mon: 'Aug', v: 'Nationals', lab: '7–13 Aug · Largs', days: 0, img: 'largs.webp', cr: 'Photo: Raibeart MacAoidh, CC BY-SA 2.0', kick: 'Racing', tags: ['ILCA UK'], h: 'Nationals', when: '7–13 Aug · <i>Largs SC</i>', p: 'ILCA UK Open &amp; National Championships.', sq: 1 },
+  { n: '8', mon: 'Aug', v: 'Volos', lab: 'ILCA 6 Youth Worlds · 18–29 Aug', days: 12, img: 'volos.webp', cr: 'Photo: Hajotthu, CC BY-SA 3.0', kick: 'Stop 8 · the goal', tags: ['Worlds'], h: 'Volos', when: '18–29 Aug · <i>12 days</i>', p: 'Pre-regatta training from 18 August, then coached right through the championship.', goal: 1 }
+];
+const ARR0 = 12.6, GAP = 2.3, ARR = STOPS.map((_, k) => ARR0 + k * GAP);   // arrival time at each stop (2.3 s a card; 10 stops incl. the National Opens and the Nationals)
+const DIVE = 24.2 + D1, DIVE_LEN = 1.7;   // = ARR[9] + 2.3: hold on Volos, then dive into the pin
+if (Math.abs(DIVE - ARR[ARR.length - 1] - 2.3) > .01) console.error('retune D1: DIVE should be', ARR[ARR.length - 1] + 2.3);
+let cum = 0; STOPS.forEach(s => { cum += s.days; s.cum = cum; });
+
+const plane = $('#plane'), road = $('#road');
+STOPS.forEach((s, k) => {
+  const [x, y] = P[FIRST + k], side = x < 540 ? 'r' : 'l';
+  const pin = document.createElement('div');
+  pin.className = 'pin' + (s.sq ? ' sq' : '') + (s.goal ? ' goal' : '');
+  pin.style.cssText = `left:${x}px;top:${y}px`;
+  pin.innerHTML = `${s.goal ? 'GO' : s.n}<div class="on">${s.goal ? '★' : s.n}</div>`;
+  if (s.goal) pin.innerHTML = `<div class="on" style="font-size:54px">★</div>`;
+  plane.appendChild(pin);
+  const lab = document.createElement('div');
+  lab.className = 'plab h ' + (s.goal ? 'goal' : side);
+  lab.style.cssText = `left:${x}px;top:${y}px`;
+  lab.innerHTML = `<div class="d">${s.lab}</div><div class="v">${s.v}</div>`;
+  plane.appendChild(lab);
+  const t = ARR[k];
+  A(pin.querySelector('.on'), [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.25)', offset: .55 }, { opacity: 1, transform: 'none' }], t - .05, .6, EASE);
+  A(lab, [{ opacity: 0, transform: `translateX(${side === 'r' ? -30 : 30}px)` }, { opacity: 1, transform: 'none' }], t, .6);
+  if (s.goal) A(lab, [{ opacity: 0, transform: 'translateY(30px) scale(.9)' }, { opacity: 1, transform: 'none' }], t, .8, SPRING);
+
+  const card = document.createElement('div');
+  card.className = 'hud glass h';
+  card.innerHTML = `<div class="ph"><img src="img/${s.img}" alt=""><span>${s.cr}</span></div>
+    <div class="tx"><div class="kick">${s.kick}${s.tags.map(g => ` <span class="tag${/TBC/.test(g) ? ' tbc' : g === 'Worlds' ? ' red' : ''}">${g}</span>`).join('')}</div>
+    <h3>${s.h}</h3><div class="when">${s.when.replace(' · ', '')}</div></div>`;
+  road.appendChild(card);
+  A(card, [{ opacity: 0, transform: 'translateX(120px) scale(.95)' }, { opacity: 1, transform: 'none' }], t - .2, .9, EASE);
+  A(card.querySelector('.ph img'), [{ transform: 'scale(1.2)' }, { transform: 'scale(1)' }], t - .35, GAP + .4, 'cubic-bezier(.25,.6,.35,1)');
+  const tOut = k < STOPS.length - 1 ? ARR[k + 1] - .65 : DIVE + .05;   // gone before the next one comes in
+  A(card, [{ opacity: 0, transform: 'translateX(-140px) scale(.95)' }], tOut, .42, IN);
+});
+// title over the horizon while we drive, then the trip computer
+rise('#rpill', 8.5); rise('#rtitle h2 span', 8.65, .14, 80); rise('#rtitle .sub', 9.1);
+A('#rtitle', [{ opacity: 0, transform: 'translateY(-260px) scale(1.25)', filter: 'blur(10px)' }], 10.9, .9, IN);
+A('#trip', [{ opacity: 0, transform: 'translateY(-40px)' }, { opacity: 1, transform: 'none' }], 12.2, .7);
+A('#trip', [{ opacity: 0, transform: 'translateY(-40px)' }], DIVE, .4, IN);
+ARR.forEach(t => A(['#tStop', '#tMon', '#tDays'].map(s => $(s)), [{ transform: 'scale(1.3)', color: '#fff' }, { transform: 'none' }], t, .5, EASE));
+
+// head position along the road over time
+// no full stops: the puck eases down to ~30% speed at each venue and keeps creeping, so nothing snaps
+const KEYS = [[7.9, PL[0]], [ARR0, PL[FIRST]]];
+for (let k = 1; k < STOPS.length; k++) KEYS.push([ARR[k], PL[FIRST + k]]);
+const glide = u => .3 * u + .7 * (1 - Math.cos(Math.PI * u)) / 2;
+function headLen(t) {
+  if (t <= KEYS[0][0]) return KEYS[0][1];
+  for (let i = 0; i < KEYS.length - 1; i++) {
+    const [t0, s0] = KEYS[i], [t1, s1] = KEYS[i + 1];
+    if (t <= t1) return lerp(s0, s1, i === 0 ? io(clamp((t - t0) / (t1 - t0))) : glide(clamp((t - t0) / (t1 - t0))));
+  }
+  return KEYS[KEYS.length - 1][1];
+}
+const cam = $('#cam'), puck = $('#puck'), fog = $('#fog'), rGlow = $('#rGlow'), rCore = $('#rCore');
+const tStop = $('#tStop'), tMon = $('#tMon'), tDays = $('#tDays');
+let lastK = -2;
+function road2(t) {
+  if (t < 7.4 || t > 25.8 + D1) return;
+  const e = io(clamp((t - 11.0) / 1.5));                 // 0 = driving, 1 = top-down map
+  const s = headLen(t), p = path.getPointAtLength(s);
+  let ang = 66 * (1 - e), Py = lerp(1430, 820, e), z = lerp(1.5, 1, e);
+  const zk = clamp((t - DIVE) / DIVE_LEN); z *= Math.pow(10, (1 - Math.cos(Math.PI * zk)) / 2);   // dive into the Volos pin, smooth in log-zoom
+  const Fx = 540 + (p.x - 540) * .22 * e, Fy = p.y;
+  cam.style.transform = `translate(540px,${Py}px) rotateX(${ang}deg) scale(${z}) translate(${-Fx}px,${-Fy}px)`;
+  puck.style.transform = `translate(${p.x}px,${p.y}px)`;
+  rGlow.style.strokeDashoffset = rCore.style.strokeDashoffset = LEN - s;
+  fog.style.opacity = 1 - e;
+  let k = -1; ARR.forEach((a, i) => { if (t >= a - .05) k = i; });
+  if (k !== lastK) {
+    lastK = k; const S = STOPS[Math.max(k, 0)];
+    tStop.innerHTML = S.sq ? 'Race' : `${S.n}<small>/8</small>`;
+    tMon.textContent = S.mon; tDays.textContent = k < 0 ? 0 : S.cum;
+  }
+}
+
+OFF = D1;
+/* =====================================================================
+   SCENE 3 · 12 days in Volos
+   ===================================================================== */
+A('#info', [{ clipPath: 'circle(0px at 540px 820px)' }, { clipPath: 'circle(2300px at 540px 820px)' }], 24.75, 1.25, 'cubic-bezier(.6,0,.2,1)');
+A('#ibg', [{ transform: 'scale(1.18)' }, { transform: 'scale(1.0)' }], 24.75, 10, 'cubic-bezier(.2,.6,.3,1)');
+fadeIn('#icredit', 25.6);
+pop('#h3 .pill', 25.3); rise('#h3 h2 span', 25.45, .15, 70);
+const WD = ['Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+// 5 days' training (18-22 Aug); registration & measurement (21-23) overlaps the last two, so it gets its own bar underneath
+const PHASES = [
+  { lab: '5 days training', c: '#8fb5ff', days: [0, 1, 2, 3, 4], fill: [0, 1, 2, 3, 4] },
+  { lab: 'Registration', c: '#b4c5e0', days: [3, 4, 5], fill: [5], dy: 54 },
+  { lab: 'Qualifying series', c: '#3977f6', days: [6, 7, 8], fill: [6, 7, 8] },
+  { lab: 'Finals series', c: '#d92d3f', days: [9, 10, 11], fill: [9, 10, 11] }];
+const tileXY = i => [56 + (i % 6) * 164, i < 6 ? 700 : 1030];
+const tiles = $('#tiles');
+for (let i = 0; i < 12; i++) {
+  const [x, y] = tileXY(i), el = document.createElement('div');
+  el.className = 'tile glass abs h'; el.style.cssText = `left:${x}px;top:${y}px`;
+  el.innerHTML = `<div class="fill"></div><div class="wd">${WD[i].toUpperCase()}</div><div class="dn">${18 + i}</div><div class="mo">AUG</div>`;
+  tiles.appendChild(el);
+}
+pop('#tiles .tile', 26.0, .065);
+PHASES.forEach((ph, k) => {
+  const t = 27.2 + k * .55, [x, y] = tileXY(ph.days[0]);
+  ph.fill.forEach(i => A($$('#tiles .tile')[i].querySelector('.fill'), [{ opacity: 0, background: ph.c }, { opacity: ph.c === '#b4c5e0' ? .35 : .85, background: ph.c }], t, .5, 'linear'));
+  const lab = document.createElement('div');
+  lab.className = 'ph-lab h'; lab.style.cssText = `left:${x}px;top:${y + 206 + (ph.dy || 0)}px;width:${ph.days.length * 164 - 16}px`;
+  lab.innerHTML = `<div class="bar" style="background:${ph.c}"></div><i style="background:${ph.c}"></i>${ph.lab}`;
+  tiles.appendChild(lab);
+  A(lab, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], t + .1, .6);
+  A(lab.querySelector('.bar'), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], t, .6);
+});
+// race days spit out two race dots each, which line up in a row
+const dots = [];
+for (let i = 0; i < 42; i++) { const e = document.createElement('div'); e.className = 'dot'; $('#info').appendChild(e); dots.push(e); }
+const rowXY = i => [540 - 5.5 * 66 + i * 66, 1322];
+const tr = (x, y, s = 1, extra = '') => `translate(${x}px,${y}px) scale(${s})${extra}`;
+for (let i = 0; i < 12; i++) {
+  const day = 6 + (i >> 1), [tx, ty] = tileXY(day), [rx, ry] = rowXY(i), t = 29.8 + i * .07;
+  A(dots[i], [{ opacity: 0, transform: tr(tx + 74 + (i % 2 ? 22 : -22), ty + 95, .3) }, { opacity: 1, transform: tr(tx + 74 + (i % 2 ? 22 : -22), ty + 60, .8), offset: .35 }, { opacity: 1, transform: tr(rx, ry, 1) }], t, .8, EASE);
+}
+A('#count3', [{ opacity: 0, transform: 'translateX(-40px)' }, { opacity: 1, transform: 'none' }], 29.9, .7);
+fadeIn('#fine3', 31.4);
+// out
+out(['#h3 .pill', ...$$('#h3 h2 span'), '#count3', '#fine3'].map(s => typeof s === 'string' ? $(s) : s), 34.1, { opacity: 0, transform: 'translateY(-60px)', filter: 'blur(8px)' }, .5, .04);
+A('#tiles .tile', [{ opacity: 0, transform: 'translateY(120px) scale(.8)' }], 34.15, .5, IN, .025);
+A('#tiles .ph-lab', [{ opacity: 0 }], 34.15, .35, 'linear');
+A('#idim', [{ opacity: 1 }], 34.2, .8, 'linear');
+
+/* =====================================================================
+   SCENE 4 · who's racing: 12 race dots burst into 40 sailor dots, then into fleets
+   ===================================================================== */
+const BOY = '#8fb5ff', GIRL = '#ffb547';
+const gridXY = i => [540 - 3 * 74 + (i % 7) * 74, 890 + Math.floor(i / 7) * 74];
+// fleets of 7 dots (1 dot ~ 10 sailors): boys course = 3 boys fleets; girls course = 1 boys fleet + 2 girls fleets.
+// 28 boys dots rather than 26, so the four boys fleets split equally
+const hex = [[0, 0], [36, 0], [18, 31], [-18, 31], [-36, 0], [-18, -31], [18, -31]];
+const FLEETS = [[300, 1110, -90, 7, 0], [300, 1110, 150, 7, 0], [300, 1110, 30, 7, 0], [780, 1110, -90, 7, 0], [780, 1110, 150, 7, 1], [780, 1110, 30, 7, 1]];
+const boyPos = [], girlPos = [];
+FLEETS.forEach(([cx, cy, ang, n, g]) => {
+  const fx = cx + Math.cos(ang * Math.PI / 180) * 105, fy = cy + Math.sin(ang * Math.PI / 180) * 105;
+  for (let j = 0; j < n; j++) (g ? girlPos : boyPos).push([fx + hex[j][0], fy + hex[j][1]]);
+});
+const rnd = (i, k = 1) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+for (let i = 0; i < 42; i++) {
+  const girl = i >= 28, col = girl ? GIRL : BOY, [gx, gy] = gridXY(i), [rx, ry] = rowXY(i % 12);
+  const fp = girl ? girlPos[i - 28] : boyPos[i], t = 34.55 + rnd(i) * .35;
+  if (i < 12) A(dots[i], [{ transform: tr(gx, gy, .78), background: col }], t, .8, SPRING);
+  else A(dots[i], [{ opacity: 0, transform: tr(rx, ry, .3), background: '#fff' }, { opacity: 1, transform: tr(gx, gy, .78), background: col }], t, .8, SPRING);
+  A(dots[i], [{ transform: tr(fp[0], fp[1], .78) }], 37.7 + rnd(i, 2) * .5, .9, IO);
+  // scene 5: a south-easterly gust blows them away to the north-west
+  const bx = fp[0] - 900 - rnd(i, 3) * 500, by = fp[1] - 900 - rnd(i, 4) * 500;
+  A(dots[i], [{ opacity: 1, transform: tr(fp[0], fp[1], .78) + ' rotate(45deg) scaleX(1)', offset: 0 }, { opacity: 1, transform: tr(fp[0] - 60, fp[1] - 60, .78) + ' rotate(45deg) scaleX(2.6)', offset: .25 }, { opacity: 0, transform: tr(bx, by, .6) + ' rotate(45deg) scaleX(4)' }], 41.05 + rnd(i, 5) * .45, .8, 'cubic-bezier(.5,0,.8,.4)');
+}
+pop('#h4 .pill', 34.8); rise('#h4 h2 span', 34.95, .15, 70); rise('#h4 .sub', 35.4); rise('#leg4a', 35.9);
+A('#info .ring', [{ opacity: 0, transform: 'scale(.6) rotate(-40deg)' }, { opacity: 1, transform: 'none' }], 37.5, .9, EASE, .12);
+rise('#info .ring-lab', 38.3, .1, 20); rise('#leg4b', 38.6); fadeIn('#fine4', 39.0);
+out(['#h4 .pill', ...$$('#h4 h2 span'), '#h4 .sub', '#leg4a', '#leg4b', '#fine4'].map(s => typeof s === 'string' ? $(s) : s), 40.9, { opacity: 0, transform: 'translate(-80px,-60px)', filter: 'blur(8px)' }, .5, .04);
+A('#info .ring, #info .ring-lab', [{ opacity: 0, transform: 'translate(-120px,-120px) scale(.9)' }], 41.1, .6, IN, .06);
+
+/* =====================================================================
+   SCENE 5 · conditions (still OFF = D1; its hold adds E5)
+   ===================================================================== */
+A('#iwarm', [{ opacity: 0 }, { opacity: 1 }], 41.3, 1.2, 'linear');
+pop('#h5 .pill', 41.9); rise('#h5 h2 span', 42.0, .15, 70);
+A('#sun', [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'none' }], 42.1, 1.4, EASE);
+A('#sun', [{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }], 43.5, 5 + E5, 'ease-in-out');
+pop('#compass', 42.5);
+A('#cRing', [{ strokeDashoffset: 1232 }, { strokeDashoffset: 0 }], 42.6, 1.0, IO);
+// windsock: streams downwind (to the NW), so it points away from where the SE sea breeze comes from; streaks blow SE -> NW
+A('#cArrow', [{ transform: 'rotate(-45deg)', opacity: 0 }, { transform: 'rotate(-45deg)', opacity: 1 }], 43.0, .3, 'linear');
+A('#cSock', [{ transform: 'scaleY(.05) scaleX(.6)' }, { transform: 'none' }], 43.1, 1.1, 'cubic-bezier(.3,1.35,.5,1)');
+{ const n = Math.round((4 + E5) / .5), kf = [];
+  for (let i = 0; i <= n; i++) kf.push({ transform: i % n === 0 ? 'none' : `rotate(${(i % 2 ? 4 : -3) * (1 - i / n * .4)}deg) scaleX(${i % 2 ? .94 : 1.04}) scaleY(${i % 2 ? 1.03 : .98})` });
+  A('#cArrow', [{ transform: 'rotate(-45deg)' }, { transform: 'rotate(-42deg)' }, { transform: 'rotate(-48deg)' }, { transform: 'rotate(-45deg)' }], 44.2, 4 + E5, 'ease-in-out');
+  A('#cSock', kf, 44.2, 4 + E5, 'ease-in-out'); }
+$$('#wStreaks .ws').forEach((l, i) => {
+  for (let t = 43.0 + i * .23; t < 48.0 + E5; t += 1.3) A(l, [{ transform: 'translateY(230px)', opacity: 0 }, { opacity: .75, offset: .25 }, { opacity: .75, offset: .7 }, { transform: 'translateY(-150px)', opacity: 0 }], t, 1.2, 'linear');
+});
+A('#kbar', [{ opacity: 0, transform: 'scaleX(0)' }, { opacity: 1, transform: 'none' }], 44.3, .7, EASE);
+fadeIn('#kticks', 44.6);
+A('#kf', [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], 44.8, 1.2, IO);
+rise('#kl1', 45.2, 0, 20); rise('#kl2', 45.7, 0, 20);
+rise('#n5a', 46.1); rise('#n5b', 47.0);
+out(['#h5 .pill', ...$$('#h5 h2 span'), '#compass', '#sun', '#kl1', '#kl2', '#kticks', '#n5a', '#n5b'].map(s => typeof s === 'string' ? $(s) : s), 48.3 + E5, { opacity: 0, transform: 'translateY(-50px)', filter: 'blur(8px)' }, .5, .03);
+A('#iwarm', [{ opacity: 0 }], 48.4 + E5, .8, 'linear');
+A('#kf', [{ opacity: 0 }], 48.5 + E5, .3, 'linear');
+
+OFF = D1 + E5;
+/* =====================================================================
+   SCENE 6 · the knots bar becomes a road with the four entry dates
+   ===================================================================== */
+A('#kbar', [{ left: '-20px', top: '1004px', width: '1120px', height: '110px', borderRadius: '0px', background: '#0c1f3f' }], 48.75, 1.1, 'cubic-bezier(.7,0,.2,1)');
+A('#kbar .edge', [{ opacity: 0 }, { opacity: 1 }], 49.6, .4, 'linear');
+A('#kdash', [{ opacity: 0 }, { opacity: 1 }], 49.7, .4, 'linear');
+A('#kdash', [{ backgroundPosition: '0 0' }, { backgroundPosition: '-1064px 0' }], 49.7, 7 + E6, 'linear');
+pop('#h6 .pill', 49.5); rise('#h6 h2 span', 49.65, .15, 70); rise('#h6 .sub', 50.1);
+const MS = [[150, '22 Feb', 'Applications<br>open'], [410, '23 Apr', 'Applications<br>close'], [670, '30 Apr', 'First entry<br>offers'], [930, '22 Jul', 'Entry<br>closes', 1]];
+const mst = $('#mstones'), MT = MS.map((_, k) => 51.2 + k * 1.2);
+MS.forEach(([x, dt, lb, red], k) => {
+  const pin = document.createElement('div'); pin.className = 'mpin h' + (red ? ' red' : ''); pin.style.left = x + 'px'; pin.innerHTML = '<div class="on"></div>';
+  const top = document.createElement('div'); top.className = 'ms h'; top.style.cssText = `left:${x}px;top:925px`; top.innerHTML = `<div class="dt"${red ? ' style="color:#ff8b96"' : ''}>${dt}</div>`;
+  const bot = document.createElement('div'); bot.className = 'ms h'; bot.style.cssText = `left:${x}px;top:1132px`; bot.innerHTML = `<div class="lb">${lb}</div>`;
+  mst.append(pin, top, bot);
+  pop(pin, 50.3 + k * .08);
+  A(pin.querySelector('.on'), [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.4)', offset: .5 }, { opacity: 1, transform: 'none' }], MT[k], .55);
+  A(top, [{ opacity: 0, transform: 'translateY(30px) scale(.9)' }, { opacity: 1, transform: 'none' }], MT[k], .7, SPRING);
+  rise(bot, MT[k] + .08, 0, -24);
+});
+rise('#n6a', 55.6); rise('#n6b', 56.4);
+const puck2 = $('#puck2');
+function puck6(t) {
+  t -= D1 + E5;   // scene-6 times below are written without the offset
+  if (t < 50.4 || t > 57.2 + E6) { puck2.style.opacity = 0; return; }
+  const xs = [-60, ...MS.map(m => m[0])], ts = [50.5, ...MT];
+  let x = xs[xs.length - 1] + eIn(clamp((t - 56.4 - E6) / .7)) * 300;
+  for (let i = 0; i < ts.length - 1; i++) if (t < ts[i + 1]) { x = lerp(xs[i], xs[i + 1], io(clamp((t - ts[i] - .15) / (ts[i + 1] - ts[i] - .15)))); break; }
+  if (t < ts[0]) x = xs[0];
+  puck2.style.opacity = clamp((t - 50.4) / .3) * (1 - clamp((t - 56.8 - E6) / .3));
+  puck2.style.transform = `translateX(${x}px)`;
+}
+out(['#h6 .pill', ...$$('#h6 h2 span'), '#h6 .sub', ...$$('#mstones > *'), '#n6a', '#n6b'].map(s => typeof s === 'string' ? $(s) : s), 56.5 + E6, { opacity: 0, transform: 'translateY(-50px)', filter: 'blur(8px)' }, .45, .015);
+
+OFF = D1 + E5 + E6;
+/* =====================================================================
+   SCENE 7 · end card: the road shrinks into the button
+   ===================================================================== */
+A('#kbar .edge, #kdash', [{ opacity: 0 }], 56.8, .3, 'linear');
+A('#kbar', [{ left: '54px', top: '1738px', width: '972px', height: '124px', borderRadius: '62px', background: '#2463eb' }], 56.8, 1.1, 'cubic-bezier(.7,0,.2,1)');
+A('#s7', [{ opacity: 0 }, { opacity: 1 }], 56.9, .8, 'linear');
+A('#s7bg', [{ transform: 'scale(1.15)' }, { transform: 'scale(1)' }], 56.9, 7, 'cubic-bezier(.2,.6,.3,1)');
+A('#cta7', [{ opacity: 0 }, { opacity: 1 }], 57.8, .3, 'linear');
+A('#kbar', [{ opacity: 0 }], 58.1, .2, 'linear');
+rise('#cta7 .l1', 57.9); rise('#cta7 .l2', 58.05); pop('#cta7 .arrow', 58.2);
+pop('#h7 .pill', 57.5); rise('#h7 h2 span', 57.65, .15, 70);
+pop('#faces2', 58.3); rise('.names .n', 58.55); rise('.names .r', 58.7); pop('.chips2 .chip', 59.0, .12);
+
+OFF = 0;
+SC = SC0.map((t, i) => t + (i >= 2 ? D1 : 0) + (i >= 5 ? E5 : 0) + (i >= 6 ? E6 : 0)); END = 64 + D1 + E5 + E6;
+/* ---------- per-frame procedural bits ---------- */
+const n3 = $('#n3');
+function render(t) {
+  T.forEach(a => { a.currentTime = t * 1000; });
+  road2(t);
+  n3.textContent = Math.round(12 * eOut(clamp((t - 29.9 - D1) / 1.4)));
+  puck6(t);
+  clock.textContent = t.toFixed(2) + ' s · scene ' + (SC.filter(s => t >= s).length);
+}
+
+/* ---------- master clock + controls ---------- */
+const clock = $('#clock'), q = new URLSearchParams(location.search);
+const LOOP = q.has('loop');
+let startAt = q.has('scene') ? SC[clamp(+q.get('scene'), 1, 7) - 1] : 0;
+let t0 = 0, paused = false, tHold = 0, running = false;
+if (q.has('t')) { paused = true; tHold = +q.get('t'); }
+if (q.has('static')) { paused = true; tHold = 4; }
+const now = () => paused ? tHold : (performance.now() - t0) / 1000;
+function seek(t) { t = clamp(t, 0, END); if (paused) tHold = t; else t0 = performance.now() - t * 1000; }
+function loop() {
+  let t = now();
+  if (t > END) { if (LOOP) { seek(startAt); t = startAt; } else t = END; }
+  render(t); requestAnimationFrame(loop);
+}
+function begin() { if (running) return; running = true; seek(paused ? tHold : startAt); loop(); }
+render(paused ? tHold : startAt);
+Promise.all([document.fonts.ready, ...$$('img').map(i => i.decode ? i.decode().catch(() => {}) : 0)]).then(() => setTimeout(begin, 250));
+setTimeout(begin, 4000);   // never wait forever
+addEventListener('click', () => { paused = false; seek(startAt); });
+addEventListener('keydown', e => {
+  const t = now();
+  if (e.key === ' ') { e.preventDefault(); if (paused) { paused = false; seek(tHold); } else { tHold = t; paused = true; } }
+  else if (e.key === 'ArrowRight') seek(t + (e.shiftKey ? .1 : 1));
+  else if (e.key === 'ArrowLeft') seek(t - (e.shiftKey ? .1 : 1));
+  else if (e.key === 'r' || e.key === 'R') { paused = false; seek(0); }
+  else if (e.key === 'h' || e.key === 'H') clock.classList.toggle('on');
+  else if (/^[1-7]$/.test(e.key)) seek(SC[+e.key - 1]);
+});
+
+/* ---------- liquid glass lens (same recipe as the site's vt.js): Chromium only ---------- */
+(() => {
+  const chromium = navigator.userAgentData && navigator.userAgentData.brands.some(b => /Chromium/.test(b.brand));
+  if (!chromium) return;
+  const NS = 'http://www.w3.org/2000/svg';
+  const defs = document.createElementNS(NS, 'svg');
+  defs.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+  document.body.appendChild(defs);
+  document.querySelectorAll('.glass').forEach((el, i) => {
+    const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return;
+    const r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, h / 2, w / 2);
+    const b = Math.min(h > 100 ? 26 : 16, h / 2 - 1), id = 'lens' + i;
+    const map = `<svg xmlns="${NS}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>` +
+      `<linearGradient id="x"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#f00"/></linearGradient>` +
+      `<linearGradient id="y" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#00f"/></linearGradient>` +
+      `<filter id="s"><feGaussianBlur stdDeviation="${(b / 2.4).toFixed(1)}"/></filter></defs>` +
+      `<rect width="${w}" height="${h}" fill="#000"/><rect width="${w}" height="${h}" rx="${r}" fill="url(#x)"/>` +
+      `<rect width="${w}" height="${h}" rx="${r}" fill="url(#y)" style="mix-blend-mode:screen"/>` +
+      `<rect x="${b}" y="${b}" width="${w - 2 * b}" height="${h - 2 * b}" rx="${Math.max(r - b, 0)}" fill="#808080" filter="url(#s)"/></svg>`;
+    const f = document.createElementNS(NS, 'filter');
+    f.id = id; ['x', 'y'].forEach(k => f.setAttribute(k, 0));
+    f.setAttribute('width', w); f.setAttribute('height', h);
+    f.setAttribute('filterUnits', 'userSpaceOnUse'); f.setAttribute('primitiveUnits', 'userSpaceOnUse');
+    f.setAttribute('color-interpolation-filters', 'sRGB');
+    f.innerHTML = `<feImage href="data:image/svg+xml,${encodeURIComponent(map)}" x="0" y="0" width="${w}" height="${h}" result="map" preserveAspectRatio="none"/>` +
+      `<feDisplacementMap in="SourceGraphic" in2="map" scale="${h > 100 ? -60 : -34}" xChannelSelector="R" yChannelSelector="B"/>`;
+    defs.appendChild(f);
+    el.style.backdropFilter = `url(#${id}) blur(14px) saturate(185%) brightness(1.06)`;
+  });
+})();
+
+/* ---------- drone clip (scene 1): Volos waterfront sweep, 1:16 to 1:44, looped and muted ---------- */
+const CLIP = { id: '414VR6PKzXg', start: 76, end: 104 };
+const wrap = document.getElementById('ytwrap');
+let player, showTimer, looping = false;
+function show() { clearTimeout(showTimer); showTimer = setTimeout(() => wrap.classList.add('on'), 900); }
+function hide() { clearTimeout(showTimer); wrap.classList.remove('on'); }
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player('yt', {
+    videoId: CLIP.id, host: 'https://www.youtube-nocookie.com',
+    playerVars: { autoplay: 1, mute: 1, controls: 0, start: CLIP.start, end: CLIP.end, playsinline: 1, rel: 0, iv_load_policy: 3, disablekb: 1, fs: 0, modestbranding: 1 },
+    events: {
+      onReady: e => { e.target.mute(); e.target.setPlaybackQuality('hd1080'); e.target.playVideo(); },
+      onStateChange: e => {
+        if (e.data === YT.PlayerState.PLAYING) { looping = false; show(); }
+        else if (e.data === YT.PlayerState.ENDED) { hide(); e.target.seekTo(CLIP.start, true); e.target.playVideo(); }
+        else hide();
+      }
+    }
+  });
+  setInterval(() => {
+    if (!player || !player.getCurrentTime || looping) return;
+    if (player.getCurrentTime() >= CLIP.end - 1.2) {
+      looping = true; hide();
+      setTimeout(() => { player.seekTo(CLIP.start, true); player.playVideo();
+        setTimeout(() => { looping = false; if (player.getPlayerState() === YT.PlayerState.PLAYING) show(); }, 400); }, 650);
+    }
+  }, 200);
+};
+const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+</script>
+</body>
+</html>

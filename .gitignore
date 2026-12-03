@@ -1,3 +1,14 @@
 
 # SEO audit screenshots (3.7 MB, kept locally)
 beyondtheshift.co.uk-audit/screenshots/
+
+# Private: families' contact details, outreach and strategy notes (the repo is public) — kept on James's PC only
+AUTUMN-FOLLOWUPS-*.md
+emails/
+.agents/
+bts-pipeline.html
+MARKETING-*.md
+# Sailor names in the rankings ladder data
+tools/rankings/site/
+# Large video renders and frame stills (kept locally)
+social/*/video/

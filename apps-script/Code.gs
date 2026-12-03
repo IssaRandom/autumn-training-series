@@ -32,6 +32,7 @@ const TABS = {
   Settings: ['key', 'value', 'notes'],
   Codes: ['email', 'code_hash', 'expires', 'attempts'],
   Sessions: ['token_hash', 'email', 'expires', 'created'],
+  Manual: ['parent_name', 'parent_email', 'parent_phone', 'sailor_first_name', 'sailor_surname', 'rig', 'camp_id', 'sent', 'references', 'notes'],
 };
 /* Payment rule (James, 11 Nov 2026): payment is due 7 days after booking or 7 days before the camp starts,
  * whichever is sooner. Booking inside the final 7 days adds the camp's late_fee (£20) and payment is due straight away. */
@@ -44,7 +45,7 @@ const BOOKINGS_SHEET_ID = '1cB40dfU56JunGSR18VKJZGjuG0RsuolWuCDS0fu516A';
 /* Tab names in the spreadsheet. They must not clash with Kai's existing tabs (he already has a "Bookings" tab). */
 const SHEET_NAMES = {
   Bookings: 'Online bookings', Camps: 'Online camps', Parents: 'Parents', Sailors: 'Sailors',
-  Settings: 'Booking settings', Codes: 'Sign-in codes', Sessions: 'Sign-in sessions',
+  Settings: 'Booking settings', Codes: 'Sign-in codes', Sessions: 'Sign-in sessions', Manual: 'Manual bookings',
 };
 const STATUSES = ['Awaiting payment', 'Paid', 'Confirmed', 'Waitlist', 'Cancelled'];
 const ACTIVE = s => s !== 'Cancelled';
@@ -362,8 +363,9 @@ function reference_(camp, sailor, bookings) {
 
 /* ---------------- Emails ---------------- */
 
-function sendBookingEmails_({ camp, parent, sailors, created }, s) {
+function sendBookingEmails_({ camp, parent, sailors, created }, s, testTo) {
   const bank = bank_(s);
+  const bankMissing = !bank.account_name || !bank.sort_code || !bank.account_number;
   const needsForm = created.map(b => sailors.find(x => x.sailor_id === b.sailor_id)).filter(x => x && !medicalDone_(x, s));
   const lines = created.map(b => `<tr>
       <td style="padding:6px 12px 6px 0"><strong>${esc_(b.sailor_name)}</strong>${b.status === 'Waitlist' ? ' (waitlist)' : ''}</td>
@@ -394,9 +396,12 @@ function sendBookingEmails_({ camp, parent, sailors, created }, s) {
     <p>Once your payment arrives, James or Kai will be in touch personally to confirm your place.</p>
     <p>You can see all your bookings at any time: <a href="${esc_((s.site_url || '') + 'account/')}">My bookings</a>.</p>`, s);
 
-  sendMail_(parent.email, `Booking received: ${camp.title} (${created.map(b => b.reference).join(', ')})`, html, s);
+  const subject = `Booking received: ${camp.title} (${created.map(b => b.reference).join(', ')})`;
+  /* Test run: the parent email goes only to testTo, marked TEST, and no admin copy is sent. */
+  if (testTo) { sendMail_(testTo, '[TEST] ' + subject, html, s); return; }
+  sendMail_(parent.email, subject, html, s);
 
-  const adminHtml = `<p>New booking (online beta)</p><p><strong>${esc_(camp.title)}</strong>: ${niceDate_(camp.start)} to ${niceDate_(camp.end)}, ${esc_(camp.venue)}</p><ul>${created.map(b => `<li>${esc_(b.sailor_name)}: £${b.amount}, ${esc_(b.reference)}, ${b.status}</li>`).join('')}</ul>
+  const adminHtml = `${bankMissing ? '<p style="color:#b00020"><strong>Bank details are blank in Booking settings, so this parent got no bank details. Please send them by hand.</strong></p>' : ''}<p>New booking (online beta)</p><p><strong>${esc_(camp.title)}</strong>: ${niceDate_(camp.start)} to ${niceDate_(camp.end)}, ${esc_(camp.venue)}</p><ul>${created.map(b => `<li>${esc_(b.sailor_name)}: £${b.amount}, ${esc_(b.reference)}, ${b.status}</li>`).join('')}</ul>
       <p>Parent: ${esc_(parent.name)}, ${esc_(parent.email)}, ${esc_(parent.phone)}</p>
       <p>Medical form outstanding: ${needsForm.length ? needsForm.map(x => esc_(x.first_name)).join(', ') : 'none'}</p>
       <p>Reply to this email to reach the parent directly.</p>
@@ -597,6 +602,100 @@ function medicalForm_(s) {
   return FormApp.openById(m ? m[1] : raw);
 }
 
+/* ---------------- Manual bookings (typed in by James or Kai) ---------------- */
+/* For bookings that come in by WhatsApp, phone or the old Google Form (James, 1 Dec 2026). Type one row per sailor on the
+ * "Manual bookings" tab, then BTS bookings ▸ Send emails for new manual bookings. Each parent gets the normal booking
+ * email (bank details, references, due date, medical form link); the sailors go into Online bookings like a website
+ * booking, so payment tracking and places left work the same. Siblings on the same camp share one email.
+ * A row is only ever sent once: the script fills in "sent", and rows with "sent" filled in are skipped. */
+function onOpenMenu() {
+  SpreadsheetApp.getUi().createMenu('BTS bookings')
+    .addItem('Send emails for new manual bookings', 'sendManualBookings')
+    .addToUi();
+}
+
+function sendManualBookings() {
+  const ui = SpreadsheetApp.getUi();
+  const s = settings_();
+  const todo = rows_('Manual').filter(r => !String(r.sent) && (r.parent_email || r.sailor_first_name));
+  if (!todo.length) { ui.alert('Nothing to send', 'Every row on the Manual bookings tab is already sent.', ui.ButtonSet.OK); return; }
+  const camps = byId_(rows_('Camps').filter(c => c.camp_id), 'camp_id');
+  const problems = [];
+  todo.forEach(r => {
+    const at = `Row ${r._row}`;
+    try { r.parent_email = cleanEmail_(r.parent_email); } catch (e) { problems.push(`${at}: the parent email looks wrong`); }
+    if (!String(r.parent_name).trim()) problems.push(`${at}: parent name missing`);
+    if (!String(r.sailor_first_name).trim() || !String(r.sailor_surname).trim()) problems.push(`${at}: sailor first name or surname missing`);
+    if (!camps[r.camp_id]) problems.push(`${at}: choose a camp in camp_id`);
+  });
+  if (problems.length) { ui.alert('Please fix these first (nothing was sent)', problems.join('\n'), ui.ButtonSet.OK); return; }
+
+  const groups = {};
+  todo.forEach(r => { const k = r.parent_email + '|' + r.camp_id; (groups[k] = groups[k] || []).push(r); });
+  const list = Object.values(groups).map(g => `• ${g[0].parent_name} (${g[0].parent_email}): ${g.map(r => String(r.sailor_first_name).trim()).join(' and ')}, ${camps[g[0].camp_id].title}`);
+  const ok = ui.alert('Send booking emails?', `${list.join('\n')}\n\nEach parent gets the normal booking email with bank details, references and the payment due date.`, ui.ButtonSet.YES_NO);
+  if (ok !== ui.Button.YES) return;
+
+  const stamp = () => Utilities.formatDate(new Date(), TZ, 'd MMM yyyy HH:mm');
+  const report = [];
+  Object.values(groups).forEach(g => {
+    let result;
+    try {
+      result = withLock_(() => manualBook_(g, camps[g[0].camp_id]));
+    } catch (err) {
+      g.forEach(r => update_('Manual', r._row, { notes: 'Not booked: ' + err.message }));
+      report.push(`${g[0].parent_email}: NOT booked (${err.message})`);
+      return;
+    }
+    let mailed = false;
+    if (result.created.length) {
+      try { sendBookingEmails_(result, s); mailed = true; } catch (err) { console.error('Manual booking email failed', err); }
+    }
+    g.forEach(r => update_('Manual', r._row, r._booking
+      ? { sent: (mailed ? 'Sent ' : 'Booked, EMAIL FAILED ') + stamp(), references: r._booking.reference }
+      : { sent: 'Skipped ' + stamp(), notes: r._skip || '' }));
+    report.push(`${g[0].parent_email}: ${result.created.map(b => b.reference).join(', ') || 'nothing new'}${result.created.length && !mailed ? ' (email FAILED, send by hand)' : ''}`);
+  });
+  CacheService.getScriptCache().remove('camps'); // places left changed
+  ui.alert('Done', report.join('\n'), ui.ButtonSet.OK);
+}
+
+/* Adds the parent and sailors if they are new, then the bookings. Same price, late fee, due date and reference rules as book_. */
+function manualBook_(group, camp) {
+  const email = group[0].parent_email;
+  let parent = rows_('Parents').find(p => p.email === email);
+  if (!parent) {
+    parent = { email, name: text_(group[0].parent_name, 80), phone: text_(group[0].parent_phone, 30), emergency_name: '', emergency_phone: '', created: new Date() };
+    append_('Parents', parent);
+  }
+  const sailors = rows_('Sailors').filter(x => x.parent_email === email);
+  let bookings = rows_('Bookings');
+  const created = [];
+  group.forEach(r => {
+    const first = text_(r.sailor_first_name, 40), sur = text_(r.sailor_surname, 40);
+    let sailor = sailors.find(x => norm_(x.first_name) === norm_(first) && norm_(x.surname) === norm_(sur));
+    if (!sailor) {
+      sailor = { sailor_id: 'S' + shortId_(), parent_email: email, first_name: first, surname: sur, dob: '', rig: String(r.rig || '').replace(/\D/g, ''),
+        sail_number: '', club: '', image_consent: '', show_on_list: 'N', medical_date: '', created: new Date() };
+      append_('Sailors', sailor);
+      sailors.push(sailor);
+    }
+    if (bookings.some(b => b.camp_id === camp.camp_id && b.sailor_id === sailor.sailor_id && ACTIVE(b.status))) { r._skip = `${first} is already booked on this camp`; return; }
+    const t = terms_(camp, new Date());
+    const b = {
+      booking_id: 'B' + shortId_(), created: new Date(), parent_email: email, sailor_id: sailor.sailor_id, sailor_name: `${first} ${sur}`,
+      camp_id: camp.camp_id, camp_title: camp.title, amount: Number(camp.price || 0) + t.fee, late_fee_applied: t.fee ? 'Y' : 'N',
+      reference: reference_(camp, sailor, bookings), payment_due: t.due,
+      status: placesLeft_(camp, bookings) > 0 ? 'Awaiting payment' : 'Waitlist', admin_notes: 'Typed in by hand (Manual bookings tab)',
+    };
+    append_('Bookings', b);
+    bookings = bookings.concat([b]);
+    created.push(b);
+    r._booking = b;
+  });
+  return { camp, parent, sailors, created };
+}
+
 /* ---------------- Admin: one-off setup and housekeeping ---------------- */
 
 /* Run once from the Apps Script editor (choose "setup" ▸ Run). Safe to run again: it never deletes data. */
@@ -635,6 +734,7 @@ function setup() {
   textCols_('Sessions', ['token_hash', 'email']);
   textCols_('Bookings', ['booking_id', 'parent_email', 'sailor_id', 'reference']);
   textCols_('Camps', ['camp_id', 'ref_code']);
+  textCols_('Manual', ['parent_name', 'parent_email', 'parent_phone', 'sailor_first_name', 'sailor_surname', 'rig', 'camp_id', 'references']);
   dateCols_('Camps', ['start', 'end', 'booking_deadline']);
   dateCols_('Bookings', ['payment_due']);
   dateTimeCols_('Bookings', ['created']);
@@ -645,6 +745,10 @@ function setup() {
   dropdown_('Camps', 'open', ['Y', 'N']);
   dropdown_('Camps', 'second_group', ['Y', 'N']);
   dropdown_('Camps', 'waitlist', ['Y', 'N']);
+  dropdown_('Manual', 'rig', ['4', '6', '7']);
+  // camp_id on Manual bookings: a dropdown of whatever is in the Camps tab, so new camps appear without re-running setup.
+  colRange_('Manual', 'camp_id').setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireValueInRange(colRange_('Camps', 'camp_id'), true).setAllowInvalid(false).build());
 
   // Colour the status column
   const bsh = sh_('Bookings');
@@ -662,9 +766,10 @@ function setup() {
 
   // Triggers (recreated so there are never duplicates)
   ScriptApp.getProjectTriggers().forEach(t => {
-    if (['cleanup', 'onMedicalSubmit'].includes(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
+    if (['cleanup', 'onMedicalSubmit', 'onOpenMenu'].includes(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('cleanup').timeBased().everyDays(1).atHour(3).create();
+  ScriptApp.newTrigger('onOpenMenu').forSpreadsheet(book).onOpen().create(); // adds the "BTS bookings" menu
   ScriptApp.newTrigger('onMedicalSubmit').forSpreadsheet(book).onFormSubmit().create();
   const medForm = medicalForm_(settings_());
   if (medForm) ScriptApp.newTrigger('onMedicalSubmit').forForm(medForm).onFormSubmit().create();
@@ -679,6 +784,19 @@ function cleanup() {
   const now = new Date();
   withLock_(() => ['Codes', 'Sessions'].forEach(name =>
     rows_(name).filter(r => !r.expires || new Date(r.expires) < now).reverse().forEach(r => deleteRow_(name, r._row))));
+}
+
+/* Send a sample booking email (first open camp, made-up sailor) to you only (the account running the script), using the
+ * current Settings, to check the bank details and layout. Writes nothing to the sheet and alerts no admins. */
+function testBookingEmail() {
+  const s = settings_();
+  const camp = rows_('Camps').find(c => c.camp_id && yes_(c.open));
+  const sailor = { sailor_id: 'TEST', first_name: 'Test', surname: 'Sailor', medical_date: '' };
+  const t = terms_(camp, new Date());
+  const b = { booking_id: 'TEST', sailor_id: 'TEST', sailor_name: 'Test Sailor', camp_id: camp.camp_id, camp_title: camp.title,
+    amount: Number(camp.price || 0) + t.fee, late_fee_applied: t.fee ? 'Y' : 'N', reference: `BTS ${camp.ref_code} TEST`.slice(0, 18),
+    payment_due: t.due, status: 'Awaiting payment' };
+  sendBookingEmails_({ camp, parent: { name: 'James Foster', email: me }, sailors: [sailor], created: [b] }, s, me);
 }
 
 /* Send yourself a test email using the current Settings, to check sender name and reply-to. */

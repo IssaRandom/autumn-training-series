@@ -53,6 +53,17 @@ codes in 6 hours, and caches the camp list and sign-ins so a flood of requests b
    needed by the optional bot check below. **Do this before step 3**, or the live web app can fail.
 3. Deploy ▸ Manage deployments ▸ ✏ ▸ Version: *New version* ▸ Deploy (same URL).
 
+## 5c. Manual bookings (1 Dec 2026)
+For bookings that arrive by WhatsApp, phone or the old Google Form.
+**Install:** paste the new `Code.gs`, save, run **setup** once (it adds the **Manual bookings** tab and a
+**BTS bookings** menu; Google may ask for one new permission), then Deploy ▸ Manage deployments ▸ New version.
+**Use:** on **Manual bookings**, type one row per sailor: parent name, parent email, phone, sailor first name,
+surname, rig, and pick the camp from the `camp_id` dropdown. Then **BTS bookings ▸ Send emails for new manual
+bookings** (reload the sheet if the menu is missing). It shows who will be emailed and asks Yes/No. Siblings on the
+same camp get one email. Each sailor goes into **Online bookings** with a reference and due date, and the row
+is marked `Sent`, so it is never sent twice.
+If that sailor is already counted in the camp's `signups_offline`, lower that number by one so they aren't counted twice.
+
 ### Optional: bot check on sign-in (Cloudflare Turnstile, free)
 Stops scripts from requesting sign-in codes in bulk (which would use up the 100-a-day email limit and lock
 parents out). Most parents never see it; occasionally Cloudflare shows a single tick box.

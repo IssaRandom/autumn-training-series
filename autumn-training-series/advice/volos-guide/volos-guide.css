@@ -977,84 +977,76 @@
 @media (max-width: 700px) { .vg-board .ch { min-width: .64em; } }
 
 /* =====================================================================================================================
-   Heat scene (James, 3 Dec 2026): the page turns to a Greek summer sky, an island rises out of the sea, haze while the heat
-   paragraph is read, a dolphin leaps, then the sea floods up and deepens back into the page colour.
-   JS adds .is-on and drives --in (sky fades in), --rise (island up), --hot (haze), --flood (sea rises), --out (back to page).
+   Heat scene, round 2 (James, 3 Dec 2026): built on James's painted layers (img/heat-sky-*, img/heat-island-*).
+   The tall sky→sea picture scrolls past behind the heat paragraph: navy → summer sky → horizon → the island bay with
+   anchored yachts → deep sea → navy page. The island moves a little faster than the sky (it is nearer), so it rises
+   up out of the sea. Little wave glints twinkle; yachts bob at anchor; one yacht sails along the horizon.
+   JS adds .is-on and sets --p (0–1 through the pinned stretch), --in / --out (fade from / back to the page colour).
    Off (no JS / reduced motion): the stage is hidden and the paragraph + thermometer read as before. Transform/opacity only.
    ===================================================================================================================== */
 .vg-heat__stage { display: none; }
-.vg-heat.is-on { position: relative; width: var(--fw, 100vw); margin: 34px 0 34px var(--ml, 0); }
-.vg-heat.is-on .vg-heat__stage { display: block; position: sticky; top: 0; height: 100svh; overflow: hidden; z-index: 0; pointer-events: none; contain: paint; }
-.vg-heat.is-on .vg-heat__body { position: relative; z-index: 1; margin-top: -100svh; padding: 96svh 0 128svh; }
+.vg-heat.is-on { position: relative; width: var(--fw, 100vw); margin: 0 0 8px var(--ml, 0); }
+.vg-heat.is-on .vg-heat__stage { display: block; position: sticky; top: 0; height: 100svh; overflow: hidden; z-index: 0; pointer-events: none; contain: paint; background: #001845; }
+.vg-heat.is-on .vg-heat__body { position: relative; z-index: 1; margin-top: -100svh; padding: 88svh 0 40svh; }   /* phones: the island gets a clear first screen, then the card comes up over it */
 .vg-heat.is-on .vg-heatwrap { width: min(var(--colw, 720px), calc(100% - 32px)); margin-left: var(--cl, 16px); padding: 22px 22px 6px; border-radius: 12px;
-  background: color-mix(in srgb, var(--bg) 84%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
-  box-shadow: 0 24px 60px rgba(3, 19, 46, .28); backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2); }
+  background: color-mix(in srgb, var(--bg) 90%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  box-shadow: 0 24px 60px rgba(0, 12, 40, .3); }   /* no backdrop blur: re-blurring a moving picture every frame made phones stutter */
 
-.vg-heat__stage > * { position: absolute; left: 0; right: 0; }
-.vg-heat__sky { inset: 0; background: linear-gradient(180deg, #5fb8ee 0%, #9fd8f6 38%, #d6efff 60%, #fff1d4 72%); }
-.vg-heat__sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, #ffd9a0 74%); opacity: calc(var(--hot, 0) * .7); }   /* the afternoon gets hotter */
-.vg-heat__sun { left: auto; right: 14%; top: 11%; width: clamp(90px, 18vmin, 170px); aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(circle, #fffbe8 0 34%, #ffe08a 42%, rgba(255, 196, 80, .45) 56%, transparent 70%);
-  transform: translateY(calc((1 - var(--rise, 0)) * 40svh)) scale(calc(1 + var(--hot, 0) * .25)); opacity: var(--rise, 0); }
-.vg-heat__sun i { position: absolute; inset: -40%; border-radius: 50%;
-  background: repeating-conic-gradient(rgba(255, 236, 170, .38) 0 6deg, transparent 6deg 22deg);
-  -webkit-mask: radial-gradient(circle, transparent 28%, #000 34%, transparent 70%); mask: radial-gradient(circle, transparent 28%, #000 34%, transparent 70%);
-  animation: vg-sunspin 60s linear infinite; opacity: calc(.4 + var(--hot, 0) * .6); }
-@keyframes vg-sunspin { to { transform: rotate(360deg); } }
+/* the world: James's sky/sea picture, 2.4 screens tall, slid up as you scroll. Horizon is at 43.6% of the picture. */
+.vg-heat__world { position: absolute; left: 0; right: 0; top: 0; height: 240svh; --hz: 43.6%;
+  background: #001845 url(img/heat-sky-1280.webp) center / cover no-repeat;
+  transform: translate3d(0, calc(-1 * var(--st, 52svh)), 0); will-change: transform; }   /* JS moves it each frame */   /* starts mid-sky (horizon at 62%), ends in deep sea: no empty navy either end */
+@media (max-width: 700px) { .vg-heat__world { background-image: url(img/heat-sky-640.webp); } }
 
-/* horizon sits at 66% of the screen; land sits behind the sea, so rising = coming up out of the water */
-.vg-heat__far { bottom: 34%; height: 22%; width: 100%; fill: #9cb9d2; opacity: .85; transform: translateY(calc((1 - var(--rise, 0)) * 100%)); }
-.vg-heat__land { bottom: 33%; height: 40%; width: 100%; transform: translateY(calc((1 - var(--rise, 0)) * 105% + var(--flood, 0) * 30%)); }
-.vg-heat__land .hill2 { fill: #c99a5b; } .vg-heat__land .hill { fill: #e0b673; } .vg-heat__land .sand { fill: #f1d9a6; }
-.vg-heat__land .scrub circle { fill: #7d9548; } .vg-heat__land .cypress path { fill: #3b5f30; }
-.vg-heat__land .village rect { fill: #fbfcfd; } .vg-heat__land .shade rect { fill: #dbe4ee; } .vg-heat__land .doors rect { fill: #1f5fbf; }
-.vg-heat__land .dome { fill: #1f5fbf; stroke: #1f5fbf; stroke-width: 3; }
-.vg-heat__land .mill path { fill: #fbfcfd; } .vg-heat__land .mill__sails path { fill: #f7efe0; stroke: #b89566; stroke-width: 1.5; }
-.vg-heat__land .mill__sails { transform-box: view-box; transform-origin: 1010px 236px; animation: vg-sunspin 14s linear infinite; }
+/* the island: nearer than the horizon, so it climbs faster (rises out of the sea). Its own horizon line sits at 37% of the picture. */
+.vg-heat__isle { position: absolute; right: -6%; top: var(--hz); width: min(78%, 1300px); aspect-ratio: 1448 / 1086;
+  transform: translate3d(0, -48%, 0); will-change: transform; }   /* sits a little high on the horizon so it is close to the text above */
+.vg-heat__isle img { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* James's bay water layer, same canvas as the island but painted 360px higher: moved down so its sand tucks under the island's beach */
+.vg-heat__isle .vg-heat__bay { top: 29.6%; }   /* nudged up (James, 4 Dec) so no deep blue shows under the cliffs */
 
-.vg-heat__haze { top: 30%; height: 30%; display: grid; align-content: space-around; opacity: calc(var(--hot, 0) * .55); }
-.vg-heat__haze svg { width: 120%; height: 22px; margin-left: -10%; fill: none; stroke: rgba(255, 255, 255, .8); stroke-width: 1.2; animation: vg-haze 5s ease-in-out infinite; }
-.vg-heat__haze svg:nth-child(2) { animation-delay: -1.7s; width: 90%; margin-left: 8%; }
-.vg-heat__haze svg:nth-child(3) { animation-delay: -3.3s; }
-@keyframes vg-haze { 0% { transform: translate3d(0, 30px, 0); opacity: 0; } 40% { opacity: 1; } 100% { transform: translate3d(-4%, -50px, 0); opacity: 0; } }
+/* anchored yachts: white hulls, bare masts, a soft reflection; each bobs on its own beat */
+.vg-heat__yacht { position: absolute; left: var(--x); top: var(--y); width: var(--w, 3.2%); transform: translate(-50%, -88%); }
+.vg-heat__yacht svg { display: block; width: 100%; overflow: visible; transform-origin: 50% 90%; animation: vg-bob 3.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.vg-heat__yacht .hull { fill: #fff; } .vg-heat__yacht .deck { fill: #dfe8f1; } .vg-heat__yacht .mast { stroke: #f4f7fb; stroke-width: 1.4; fill: none; }
+.vg-heat__yacht .refl { fill: rgba(255, 255, 255, .35); }
+@keyframes vg-bob { 0%, 100% { transform: rotate(-1.6deg) translateY(0); } 50% { transform: rotate(1.6deg) translateY(1.5px); } }
 
-/* the sea: its top is the horizon, and at the end it floods up over everything */
-.vg-heat__sea { top: 66%; height: 120%; transform: translateY(calc(var(--flood, 0) * -68%));
-  background: linear-gradient(180deg, #2a9fd8 0, #1478b8 12%, #0b5690 30%, #073764 55%, var(--bg) 85%); }
-.vg-heat__wave { left: 0; top: -14px; width: 200%; height: 28px; position: absolute;
-  background: radial-gradient(28px 14px at 28px 14px, #2a9fd8 98%, transparent 100%) 0 0 / 56px 28px repeat-x; animation: vg-wave 7s linear infinite; }
-.vg-heat__wave.is-back { top: -20px; opacity: .55; background-image: radial-gradient(34px 14px at 34px 14px, #5cbde8 98%, transparent 100%); background-size: 68px 28px; animation-duration: 11s; animation-direction: reverse; }
-@keyframes vg-wave { to { transform: translate3d(-50%, 0, 0); } }
-.vg-heat__deep { position: absolute; inset: 0; background: var(--bg); opacity: calc(var(--out, 0)); }
-.vg-heat__veil { inset: 0; background: var(--bg); opacity: calc(1 - var(--in, 0) + var(--out, 0)); }
+/* one yacht under sail along the far side */
+.vg-heat__sailer { position: absolute; top: calc(var(--hz) + 5%); left: 0; width: 18px; animation: vg-sail 70s linear infinite; }
+.vg-heat__sailer svg { display: block; width: 100%; animation: vg-bob 4.4s ease-in-out infinite; }
+.vg-heat__sailer .sail { fill: #fff; } .vg-heat__sailer .hull { fill: #f4f7fb; }
+@keyframes vg-sail { from { transform: translateX(-40px); } to { transform: translateX(calc(var(--fw, 100vw) * .55)); } }
 
-/* an ILCA drifting across (sailing site, so of course) */
-.vg-heat__boat { position: absolute; top: -40px; left: 0; width: 34px; animation: vg-boat 46s linear infinite; }
-.vg-heat__boat svg { display: block; width: 100%; animation: vg-bob 3.2s ease-in-out infinite; }
-.vg-heat__boat .s { fill: #fff; } .vg-heat__boat .m { stroke: #3a4a5c; stroke-width: 1.5; } .vg-heat__boat .h { fill: #e8edf3; }
-@keyframes vg-boat { from { transform: translateX(-60px); } to { transform: translateX(calc(var(--fw, 100vw) + 60px)); } }
-@keyframes vg-bob { 50% { transform: translateY(2px) rotate(2deg); } }
+/* glimmers: sun catching the water, each twinkles on its own beat; smaller towards the horizon (James: waves = just glimmers) */
+.vg-heat__glints { position: absolute; left: 0; right: 0; top: var(--hz); height: 42%; }
+.vg-heat__glints.is-bay { left: 12%; right: 4%; top: 78%; height: 40%; }
+.vg-heat__glints i { position: absolute; left: var(--x); top: var(--y); width: calc(var(--s) * .7); height: 2px; margin-left: calc(var(--s) * -.35); border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #fff 50%, transparent); box-shadow: 0 0 5px 1px rgba(255, 255, 255, .3); opacity: 0; transform: scale(.2);
+  animation: vg-glint var(--t, 5s) ease-in-out infinite; animation-delay: var(--d, 0s); }
+.vg-heat__glints i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 2px; height: calc(var(--s) * .3); margin: calc(var(--s) * -.15) 0 0 -1px;
+  background: linear-gradient(180deg, transparent, #fff 50%, transparent); border-radius: 2px; }
+@keyframes vg-glint { 0%, 55%, 100% { opacity: 0; transform: scale(.2); } 68% { opacity: .6; transform: scale(1); } 80% { opacity: 0; transform: scale(.5); } }
 
-/* the dolphin: an arm pivots under the water, so the dolphin leaps in an arc and noses back in */
-.vg-heat__leap { position: absolute; left: 28%; top: 30px; width: 0; height: 0; opacity: 0; transition: opacity .6s; }
-.vg-heat.is-dolphin .vg-heat__leap { opacity: 1; }
-.vg-heat__arm { position: absolute; left: -2px; bottom: 0; width: 4px; height: clamp(110px, 16vmin, 160px); transform-origin: 50% 100%; transform: rotate(-80deg); animation: vg-leap 4.6s cubic-bezier(.45, .05, .55, .95) infinite; }
-.vg-heat__dol { position: absolute; top: -18px; left: -44px; width: 92px; fill: #5b7d98; }
-.vg-heat__dol circle { fill: #1c2c3a; }
-@keyframes vg-leap { 0%, 8% { transform: rotate(-80deg); } 46%, 100% { transform: rotate(80deg); } }
-.vg-heat__splash { position: absolute; top: -38px; width: 46px; height: 18px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .9); border-bottom: 0;
-  left: calc(-1 * clamp(110px, 16vmin, 160px) - 23px); opacity: 0; animation: vg-splash 4.6s ease-out infinite; }
-.vg-heat__splash.is-2 { left: calc(clamp(110px, 16vmin, 160px) - 23px); animation-delay: 1.75s; }
-@keyframes vg-splash { 0%, 6% { opacity: 0; transform: scale(.3); } 12% { opacity: 1; } 30%, 100% { opacity: 0; transform: scale(1.6); } }
-.vg-heat:not(.is-dolphin) .vg-heat__arm, .vg-heat:not(.is-dolphin) .vg-heat__splash { animation-play-state: paused; }
+/* soft edges instead of a hard box: the page colour melts into the sky as the scene scrolls in, and the deep sea melts back into the page as it leaves */
+.vg-heat__fade { position: absolute; left: 0; right: 0; height: 26svh; pointer-events: none; }
+.vg-heat__fade.is-top { top: 0; background: linear-gradient(180deg, var(--bg) 0, color-mix(in srgb, var(--bg) 70%, transparent) 35%, transparent); opacity: var(--edge, 1); }
+.vg-heat__fade.is-bot { bottom: 0; background: linear-gradient(0deg, var(--bg) 0, color-mix(in srgb, var(--bg) 70%, transparent) 35%, transparent); opacity: var(--out, 0); }
 .vg-heat:not(.is-live) .vg-heat__stage * { animation-play-state: paused !important; }   /* nothing runs while off screen */
 
+/* wide screens: the card reads on the left over open sea, the island sits clear on the right */
+@media (min-width: 1000px) {
+  .vg-heat.is-on { --tr: 30svh; --px: 26svh; }   /* depth (James, 4 Dec): the far sky and horizon drift slowly, the island moves at its own, faster speed */
+  .vg-heat.is-on .vg-heat__body { padding: 30svh 0 56svh; }
+  .vg-heat.is-on .vg-heatwrap { margin-left: max(24px, 4vw); width: min(540px, 42vw); }
+  .vg-heat__isle { width: min(62%, 1200px); right: -5%; }
+}
 @media (max-width: 700px) {
-  .vg-heat.is-on .vg-heat__body { padding: 80svh 0 120svh; }
+  .vg-heat.is-on { --st: 58svh; --tr: 26svh; --px: 24svh; }   /* island drifts slower than the text, so the card meets it sooner (James, 4 Dec) */   /* island sits a little higher so it is whole on the first screen */
+  .vg-heat.is-on .vg-heat__body { padding: 74svh 0 6svh; }
   .vg-heat.is-on .vg-heatwrap { padding: 16px 16px 2px; }
-  .vg-heat__land { height: 36%; } .vg-heat__far { height: 18%; }
-  .vg-heat__leap { left: 22%; }
-  .vg-heat__sun { right: 8%; top: 13%; }
+  .vg-heat__isle { width: 150%; right: -38%; }
+  .vg-heat__yacht { --w: 5%; }
 }
 @media (prefers-reduced-motion: reduce) { .vg-heat__stage { display: none !important; } }
 

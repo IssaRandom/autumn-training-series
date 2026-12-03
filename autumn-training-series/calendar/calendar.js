@@ -966,6 +966,8 @@
     else if (e.status === "provisional") facts.push(["Status", `<span class="warn">Provisional: dates or venue may still move</span>`]);
     // NoR / SI: links when published, one quiet line when not (BTS camps don't have them)
     const docs = [["nor", "Notice of Race"], ["si", "Sailing Instructions"]].filter(([k]) => e[k]);
+    // Multi-venue weekends (ILCA UK regionals): one event page per club
+    if (e.links && e.links.length) facts.push(["Event pages", e.links.map(([label, u]) => `<a class="doc-chip" href="${C.esc(u)}" target="_blank" rel="noopener">${C.esc(label)} ↗</a>`).join(" ")]);
     if (docs.length) facts.push(["Docs", docs.map(([k, label]) => `<a class="doc-chip" href="${C.esc(e[k])}" target="_blank" rel="noopener">${label} ↗</a>`).join(" ")]);
     else if (e.type !== "bts-camp" && e.type !== "deadline" && !finished) facts.push(["NoR", `<span class="muted">They haven't published it yet. We'll pop it here when they do.</span>`]);
     $("[data-sheet-facts]").innerHTML = facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
@@ -974,7 +976,7 @@
     // Every dated BTS camp books through the new booking page (it explains when a camp isn't open online yet)
     if (e.type === "bts-camp" && (e.placeholder || (e.interest && !bookable[e.id]))) actions.push(`<a class="btn btn-accent" href="https://chat.whatsapp.com/Ela5XJPNzAq9mNSzR45p3q" target="_blank" rel="noopener">Register interest ↗</a>`);
     else if (e.type === "bts-camp" && !finished) actions.push(`<a class="btn btn-accent arrow" href="../book/?camp=${encodeURIComponent(e.id)}">Book with BTS${online ? ` <span class="beta-tag">Online</span>` : ""}</a>`);
-    else if (e.type !== "bts-camp" && e.url) actions.push(`<a class="btn btn-accent" href="${C.esc(e.url)}" target="_blank" rel="noopener">Event page ↗</a>`);
+    else if (e.type !== "bts-camp" && e.url && !(e.links && e.links.length)) actions.push(`<a class="btn btn-accent" href="${C.esc(e.url)}" target="_blank" rel="noopener">Event page ↗</a>`);
     if (cl && clDays >= 1) actions.push(`<button type="button" class="act-btn" data-pop="remind" aria-expanded="false">${ICON.bell}<span>Remind me</span></button>`);
     if (!finished) actions.push(`<button type="button" class="act-btn act-ic" data-pop="cal" aria-expanded="false" aria-label="Add to calendar" title="Add to calendar">${ICON.cal}</button>`);
     $("[data-sheet-actions]").innerHTML = actions.join("");
