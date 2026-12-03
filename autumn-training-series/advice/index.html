@@ -129,6 +129,15 @@
   <link rel="stylesheet" href="../fx.css?v=20261130a">
   <script src="../vt.js?v=20261130a"></script>
   <link rel="stylesheet" href="../advice/advice.css?v=20261130a">
+  <style>
+    /* Highlight article on top of the hub (4 Dec) */
+    .feat--top { margin: 0 0 20px; }
+    @media (min-width: 900px) { .feat--top { display: grid; grid-template-columns: 1.25fr 1fr; } .feat--top .feat-img { aspect-ratio: auto; min-height: 380px; } }
+    .feat--top .feat-body h3 { font-size: clamp(2.4rem, 5.5vw, 3.6rem); }
+    .feat-sub { margin: 0; color: var(--ink-2); line-height: 1.55; }
+    .feat-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: auto; }
+    .feat-acts .btn { margin-top: 0; }
+  </style>
 </head>
 <body class="advice-hub">
   <a class="sr-only" href="#main">Skip to content</a>
@@ -169,6 +178,21 @@
     <section class="section hub-start" id="start">
       <div class="wrap">
         <div class="section-head"><div><p class="eyebrow">Start here</p><h2 class="h2">Read now</h2></div></div>
+        <!-- Highlight (James, 4 Dec): the newest big guide sits on top of the hub. Swap the link, photo and text when the next one lands. -->
+        <a class="feat feat--top" href="volos-guide/">
+          <div class="feat-img">
+            <img src="volos-guide/img/fleet-volos-800.webp" srcset="volos-guide/img/fleet-volos-480.webp 480w, volos-guide/img/fleet-volos-800.webp 800w" sizes="(min-width: 900px) 60vw, 100vw" width="800" height="467" alt="A fleet of ILCAs racing on deep blue water at Volos" decoding="async">
+            <span class="feat-stamp feat-stamp--new">Highlight · New</span>
+            <span class="credit">Photo: Nikos Zagas</span>
+          </div>
+          <div class="feat-body">
+            <p class="eyebrow">ILCA 6 Youth Worlds 2027 · by Kai</p>
+            <h3>Guide to Volos</h3>
+            <p class="feat-sub">Everything parents ask about the 2027 ILCA 6 Youth World Championships, from the entry process to the last measurement check.</p>
+            <ol class="feat-toc"><li>Qualification &amp; selection</li><li>Travel</li><li>Accommodation</li><li>Charter boats</li><li>Event support</li><li>Measurement</li></ol>
+            <span class="feat-acts"><span class="btn btn-accent">Read the guide</span></span>
+          </div>
+        </a>
         <div class="feat-grid">
           <a class="feat" href="new-to-ilca/">
             <div class="feat-img">
@@ -225,6 +249,7 @@
         <div class="cards">
           <a class="card" href="commonwealth-youth-games/"><div class="card-img"><img src="new-to-ilca/national-squad-800.webp" width="800" height="476" alt="A pack of ILCAs hiking upwind off Portland" loading="lazy" decoding="async"><p class="credit">Photo: Lotte Johnson</p></div><div class="card-body"><span class="tag">New</span><span class="card-num">08</span><h3>Commonwealth Youth Games: Malta 2027</h3><p>Who can sail, which Home Country, how to apply</p><span class="arrow">Read guide </span></div></a>
           <a class="card" href="road-to-volos/"><div class="card-img"><img src="road-to-volos/img/volos-bay-750.webp" width="750" height="421" alt="Volos and its bay seen from Mount Pelion" loading="lazy" decoding="async"><p class="credit">Photo: Tsints, CC BY-SA 3.0</p></div><div class="card-body"><span class="tag">New</span><span class="card-num">09</span><h3>The road to Volos: our 2027 programme</h3><p>Eight stops from February to the ILCA 6 Youth Worlds</p><span class="arrow">Read guide </span></div></a>
+          <a class="card" href="volos-guide/"><div class="card-img"><img src="volos-guide/img/fleet-volos-480.webp" width="480" height="280" alt="A fleet of ILCAs racing on blue water at Volos" loading="lazy" decoding="async"><p class="credit">Photo: Nikos Zagas</p></div><div class="card-body"><span class="tag">New</span><span class="card-num">10</span><h3>Guide to Volos: the 2027 ILCA 6 Youth Worlds</h3><p>Entry, travel, accommodation, charter and measurement</p><span class="arrow">Read guide </span></div></a>
           <div class="card card-soon" aria-disabled="true"><div class="card-img card-img--none"><span>Mindset</span></div><div class="card-body"><span class="tag tag-soon">Coming soon</span><span class="card-num">01</span><h3>Introduction to sports psychology principles</h3></div></div>
           <div class="card card-soon" aria-disabled="true"><div class="card-img card-img--none"><span>Season</span></div><div class="card-body"><span class="tag tag-soon">Coming soon</span><span class="card-num">02</span><h3>How to structure a season</h3><p>Campaign management</p></div></div>
           <div class="card card-soon" aria-disabled="true"><div class="card-img card-img--none"><span>Fitness</span></div><div class="card-body"><span class="tag tag-soon">Coming soon</span><span class="card-num">03</span><h3>Fitness for ILCA sailing</h3></div></div>
@@ -264,6 +289,7 @@
           <li><span class="az-soon">Calendar suggestions for different sailors</span> <span class="tag tag-soon">Soon</span></li>
           <li><a href="commonwealth-youth-games/">Commonwealth Youth Games: Malta 2027</a></li>
           <li><span class="az-soon">Fitness for ILCA sailing</span> <span class="tag tag-soon">Soon</span></li>
+          <li><a href="volos-guide/">Guide to Volos: the 2027 ILCA 6 Youth Worlds</a></li>
           <li><a href="../venues/#soon">Grafham Water</a> <span class="tag tag-soon">Soon</span></li>
           <li><a href="../venues/#soon">Hayling Island (HISC)</a> <span class="tag tag-soon">Soon</span></li>
           <li><span class="az-soon">How to structure a season</span> <span class="tag tag-soon">Soon</span></li>

@@ -19,6 +19,7 @@ VENUE_INFO = {  # address shown on the page; venue guide link when the guide is 
     "WPNSA": ("Weymouth and Portland National Sailing Academy, Osprey Quay, Portland DT5 1SA", None),
     "Poole Yacht Club": ("Poole Yacht Club, The Yacht Haven, New Harbour Road West, Hamworthy, Poole BH15 4AQ", None),
 }
+HAND_BUILT = ["volos-worlds-2027"]  # Volos coaching package (Kai's [02] copy), built by hand 2 Dec 2026
 e = lambda s: html.escape(s, quote=True)
 
 
@@ -170,6 +171,10 @@ def main():
         open(os.path.join(folder, "index.html"), "w", encoding="utf-8", newline="\n").write(page(f, d))
         urls.append(f"{SITE}/camps/{d['slug']}/")
         print("wrote camps/" + d["slug"] + "/")
+    # hand-built camp pages (not generated here) stay in the sitemap
+    for slug in HAND_BUILT:
+        if os.path.exists(os.path.join(ROOT, "camps", slug, "index.html")):
+            urls.append(f"{SITE}/camps/{slug}/")
     sm_path = os.path.join(ROOT, "sitemap.xml")
     sm = open(sm_path, encoding="utf-8").read()
     sm = re.sub(r"\n  <url><loc>[^<]*/camps/[^<]*</loc>.*?</url>", "", sm)

@@ -19,6 +19,10 @@
   "img": "/assets/og/road-to-volos.jpg",
   "alt": "The road to Volos: February to August 2027, built towards the ILCA 6 Youth Worlds. Every camp books online."
  },
+ "advice/volos-guide/": {
+  "img": "/assets/og/volos-guide.jpg",
+  "alt": "Guide to Volos: The 2027 ILCA 6 Youth Worlds: entry, travel, accommodation, charter and measurement."
+ },
  "calendar/": {
   "img": "/assets/og/calendar.jpg",
   "alt": "The UK ILCA calendar: National Opens, championships, internationals, selection deadlines and our camps. One page."
@@ -38,6 +42,10 @@
  "camps/new-year-camp-2-2026/": {
   "img": "/assets/og/new-year-camp-2-2026.jpg",
   "alt": "New Year's Camp #2: 31 December 2026–3 January 2027 · ILCA 4 & 6 · coached by James Foster and Kai Wolgram."
+ },
+ "camps/volos-worlds-2027/": {
+  "img": "/assets/og/volos-worlds-2027.jpg",
+  "alt": "Coaching in Volos: 5 days of pre-training, a rest day and 6 days of race support. Residential and charter available."
  },
  "camps/winter-series-10-2027/": {
   "img": "/assets/og/winter-series-10-2027.jpg",
