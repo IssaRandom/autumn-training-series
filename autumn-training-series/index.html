@@ -12,10 +12,16 @@
   <meta property="og:description" content="ILCA 4, 6 &amp; 7 coaching and training camps in Poole and Weymouth from British Sailing Squad sailors James Foster and Kai Wolgram. Season calendar and free guides.">
   <meta property="og:url" content="https://beyondtheshift.co.uk/">
   <meta property="og:locale" content="en_GB">
-  <meta property="og:image" content="https://beyondtheshift.co.uk/assets/images/og-image.jpg">
+  <meta property="og:image" content="https://beyondtheshift.co.uk/assets/og/home.jpg">
+  <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Beyond the Shift: Training camps, a season calendar and free guides from James Foster and Kai Wolgram.">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Beyond the Shift | ILCA Training Camps &amp; Coaching UK">
+  <meta name="twitter:description" content="ILCA 4, 6 &amp; 7 coaching and training camps in Poole and Weymouth from British Sailing Squad sailors James Foster and Kai Wolgram. Season calendar and free guides.">
+  <meta name="twitter:image" content="https://beyondtheshift.co.uk/assets/og/home.jpg">
+  <meta name="twitter:image:alt" content="Beyond the Shift: Training camps, a season calendar and free guides from James Foster and Kai Wolgram.">
   <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -391,6 +397,39 @@
   },
   {
    "@type": "Event",
+   "@id": "https://beyondtheshift.co.uk/advice/road-to-volos/#event-summer-wpnsa",
+   "name": "Weymouth Summer Camp",
+   "startDate": "2027-07-02",
+   "endDate": "2027-07-05",
+   "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+   "eventStatus": "https://schema.org/EventScheduled",
+   "location": {
+    "@type": "Place",
+    "name": "Weymouth and Portland National Sailing Academy (WPNSA)",
+    "address": {
+     "@type": "PostalAddress",
+     "streetAddress": "Osprey Quay",
+     "addressLocality": "Portland",
+     "addressRegion": "Dorset",
+     "postalCode": "DT5 1SA",
+     "addressCountry": "GB"
+    }
+   },
+   "organizer": {
+    "@id": "https://beyondtheshift.co.uk/#organisation"
+   },
+   "performer": [
+    {
+     "@id": "https://beyondtheshift.co.uk/#james-foster"
+    },
+    {
+     "@id": "https://beyondtheshift.co.uk/#kai-wolgram"
+    }
+   ],
+   "url": "https://beyondtheshift.co.uk/advice/road-to-volos/#stop-wpnsa"
+  },
+  {
+   "@type": "Event",
    "@id": "https://beyondtheshift.co.uk/advice/road-to-volos/#event-summer-july",
    "name": "July Poole Camp",
    "startDate": "2027-07-16",
@@ -438,9 +477,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="beta.css?v=20261120f">
-  <link rel="stylesheet" href="fx.css?v=20261120f">
-  <script src="vt.js?v=20261120f"></script>
+  <link rel="stylesheet" href="beta.css?v=20261130a">
+  <link rel="stylesheet" href="fx.css?v=20261130a">
+  <script src="vt.js?v=20261130a"></script>
 </head>
 <body>
   <a class="sr-only" href="#main">Skip to content</a>
@@ -502,7 +541,7 @@
           </div>
         </div>
         <div class="coach-grid">
-          <article class="coach-card reveal">
+          <article class="coach-card reveal" id="coach-james">
             <div class="coach-photo">
               <img src="assets/images/james-foster-portrait.webp" alt="Coach James Foster, British Sailing Squad ILCA 7 sailor" width="1200" height="900" loading="lazy" decoding="async" style="--focus:50% 22%;--fit:1.16">
               <div class="coach-caption">
@@ -522,7 +561,7 @@
               </ul>
             </div>
           </article>
-          <article class="coach-card reveal">
+          <article class="coach-card reveal" id="coach-kai">
             <div class="coach-photo">
               <img src="assets/images/kai-wolgram.webp" alt="Coach Kai Wolgram, British Sailing Squad ILCA 7 sailor" width="900" height="900" loading="lazy" decoding="async" style="--focus:50% 0%">
               <div class="coach-caption">
@@ -572,7 +611,7 @@
           <a class="link-more arrow" href="advice/">All guides</a>
         </div>
         <div class="cards scroll-x">
-          <a class="card reveal" href="advice/new-to-ilca/"><div class="card-body"><span class="tag">Basics of ILCAs</span><h3>New to ILCAs</h3><p>Overarching guide to starting out in ILCAs.</p><span class="arrow">Read guide </span></div></a>
+          <a class="card reveal" href="advice/new-to-ilca/"><div class="card-body"><span class="tag">Basics of ILCAs</span><h3>New to ILCAs</h3><p>Rigs, kit, towing, training and racing for your first season.</p><span class="arrow">Read guide </span></div></a>
           <div class="card reveal card-soon" aria-disabled="true"><div class="card-body"><span class="tag tag-soon">Coming soon</span><h3>Rigging guide</h3><p>Tips and tricks for how to get the most from your equipment.</p></div></div>
           <div class="card reveal card-soon" aria-disabled="true"><div class="card-body"><span class="tag tag-soon">Coming soon</span><h3>How to structure a season</h3><p>Campaign management.</p></div></div>
           <div class="card reveal card-soon" aria-disabled="true"><div class="card-body"><span class="tag tag-soon">Coming soon</span><h3>Transitioning from an ILCA 4 to a 6</h3></div></div>
@@ -708,12 +747,12 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
-  <script src="data/events.js?v=20261120f"></script>
-  <script src="data/camps.js?v=20261120f"></script>
-  <script src="booking/config.js?v=20261120f"></script>
-  <script src="booking/api.js?v=20261120f"></script>
-  <script src="calendar/cal-core.js?v=20261120f"></script>
-  <script src="beta.js?v=20261120f"></script>
-  <script src="fx.js?v=20261120f" defer></script>
+  <script src="data/events.js?v=20261130a"></script>
+  <script src="data/camps.js?v=20261130a"></script>
+  <script src="booking/config.js?v=20261130a"></script>
+  <script src="booking/api.js?v=20261130a"></script>
+  <script src="calendar/cal-core.js?v=20261130a"></script>
+  <script src="beta.js?v=20261130a"></script>
+  <script src="fx.js?v=20261130a" defer></script>
 </body>
 </html>

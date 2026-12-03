@@ -26,7 +26,7 @@ DRAFT_GUIDES = {"calendar-suggestions", "campaign-management", "fitness", "ilca-
 NOINDEX_EXTRA = {"account/"}
 SKIP = {"loader-test/", "navigator/", "coaching/"}  # coaching/ = forwarding stub to /#dates, never the old site; others noindex for now
 EVENT_PAGES = {""}
-ARTICLES = {"advice/new-to-ilca/": "kai", "advice/commonwealth-youth-games/": "james", "advice/road-to-volos/": "james", "venues/weymouth/": "james"}      # finished guides -> author key
+ARTICLES = {"advice/new-to-ilca/": "kai", "advice/commonwealth-youth-games/": "james", "advice/road-to-volos/": "james", "advice/volos-guide/": "kai", "venues/weymouth/": "james"}      # finished guides -> author key
 ARTICLE_ABOUT = {"venues/weymouth/": "WPNSA"}   # venue guides -> the place they are about (VENUES key)
 
 ORG_ID, SITE_ID = SITE + "/#organisation", SITE + "/#website"
@@ -115,6 +115,14 @@ def load_camps():
     return camps
 
 
+OG_CARDS = json.load(open(os.path.join(os.path.dirname(__file__), "og-cards.json"), encoding="utf-8"))     if os.path.exists(os.path.join(os.path.dirname(__file__), "og-cards.json")) else {}   # written by tools/og-cards.py
+
+
+def og_image(rel):
+    c = OG_CARDS.get(rel)
+    return (SITE + c["img"], c["alt"]) if c else (SITE + "/assets/images/og-image.jpg", "Beyond the Shift: ILCA coaching from James Foster and Kai Wolgram")
+
+
 def meta(h, name, attr="name"):
     m = re.search(rf'<meta {attr}="{re.escape(name)}" content="([^"]*)"', h)
     return html.unescape(m.group(1)) if m else None
@@ -135,15 +143,24 @@ def block_for(rel, h, camps):
         out.append('<meta property="og:site_name" content="Beyond the Shift">')
     if 'property="og:title"' not in h and not noindex:
         e = lambda s: html.escape(s, quote=True)
+        img, alt = og_image(rel)
+        # previews never show a price (James, 20 Nov: don't highlight costs); the page itself still does
+        pdesc = re.sub(r"\s*£\d[\d,.]*\.?", "", desc).strip()
         out += [f'<meta property="og:type" content="{"article" if rel in ARTICLES else "website"}">',
                 f'<meta property="og:title" content="{e(title)}">',
-                f'<meta property="og:description" content="{e(desc)}">',
+                f'<meta property="og:description" content="{e(pdesc)}">',
                 f'<meta property="og:url" content="{url}">',
                 '<meta property="og:locale" content="en_GB">',
-                f'<meta property="og:image" content="{SITE}/assets/images/og-image.jpg">',
+                f'<meta property="og:image" content="{img}">',
+                '<meta property="og:image:type" content="image/jpeg">',
                 '<meta property="og:image:width" content="1200">',
                 '<meta property="og:image:height" content="630">',
-                '<meta name="twitter:card" content="summary_large_image">']
+                f'<meta property="og:image:alt" content="{e(alt)}">',
+                '<meta name="twitter:card" content="summary_large_image">',
+                f'<meta name="twitter:title" content="{e(title)}">',
+                f'<meta name="twitter:description" content="{e(pdesc)}">',
+                f'<meta name="twitter:image" content="{img}">',
+                f'<meta name="twitter:image:alt" content="{e(alt)}">']
     if not noindex:
         graph = [WEBSITE, ORG, PEOPLE["james"], PEOPLE["kai"]]
         if rel in EVENT_PAGES:
@@ -159,7 +176,7 @@ def block_for(rel, h, camps):
             graph.append({"@type": "Article", "@id": url + "#article", "headline": title.split(" — ")[0].split(" – ")[0],
                           "description": desc, "url": url, "inLanguage": "en-GB",
                           "author": {"@id": PEOPLE[ARTICLES[rel]]["@id"]}, "publisher": {"@id": ORG_ID},
-                          "isPartOf": {"@id": SITE_ID}, "image": SITE + "/assets/images/og-image.jpg"})
+                          "isPartOf": {"@id": SITE_ID}, "image": og_image(rel)[0]})
             if rel in ARTICLE_ABOUT:
                 graph[-1]["about"] = VENUES[ARTICLE_ABOUT[rel]]
         js = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False, indent=1)
