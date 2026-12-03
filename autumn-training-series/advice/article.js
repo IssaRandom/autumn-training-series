@@ -15,6 +15,20 @@
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const body = document.body;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  /* Scroll audit 3 Dec: a screen height that does NOT change when a phone's address bar hides or shows (100svh; 100vh
+     where svh isn't supported). Pins sized from innerHeight re-sized on every bar move, and Safari (no scroll anchoring)
+     then jumped the rest of the article by 300px+. */
+  let svhEl = null;
+  const stableVh = () => {
+    if (!svhEl) {
+      svhEl = document.createElement("div");
+      svhEl.setAttribute("aria-hidden", "true");
+      svhEl.style.cssText = "position:absolute;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
+      document.body.append(svhEl);
+    }
+    return svhEl.offsetHeight || window.innerHeight;
+  };
+  window.btsStableVh = stableVh;   /* shared with page scripts (volos-guide.js) */
 
   /* ---------- Sticky notes: tilt + split words (before reveals start) ---------- */
   document.querySelectorAll(".note").forEach((note, i) => {
@@ -109,8 +123,8 @@
   };
   const layoutHz = () => {
     if (!hz) return;
-    const vw = document.documentElement.clientWidth, vh = window.innerHeight, phone = vw < 760;
-    L = { vw, vh, cw: phone ? Math.round(vw * .84) : Math.round(clamp(vw * .36, 340, 440)), gap: 16 };
+    const vw = document.documentElement.clientWidth, vh = stableVh(), phone = vw < 760;
+    L = { vw, vh, cw: phone ? Math.round(vw * .8) : Math.round(clamp(vw * .36, 340, 440)), gap: 16 };
     L.bw = phone ? vw * 1.9 : Math.min(vw * .94, (vh - 300) * 1.777, 1500);
     if (reduce || vh < 520) { hz.classList.remove("hz-on"); hzOn = false; return; }
     hz.classList.add("hz-on");
@@ -129,8 +143,10 @@
   const updateHz = () => {
     if (!hzOn) return false;
     const r = hz.getBoundingClientRect(), n = hzItems.length;
-    const p = clamp(-r.top / (hz.offsetHeight - L.vh), 0, 1), f = p * (n - 1);
-    const i = Math.min(n - 2, Math.floor(f)), t = f - i;
+    /* scroll audit 3 Dec: each card dwells in the centre (smootherstep between cards, as the Volos road does). Moving at a
+       constant rate, a whole card was on a phone screen only 18% of the time. */
+    const p = clamp(-r.top / (hz.offsetHeight - L.vh), 0, 1), raw = p * (n - 1);
+    const i = Math.min(n - 2, Math.floor(raw)), u = clamp(raw - i, 0, 1), t = u * u * u * (u * (u * 6 - 15) + 10), f = i + t;
     hz.style.setProperty("--tx", ((L.vw - L.cw) / 2 - f * (L.cw + L.gap)) + "px");
     const x = (partX[i] + (partX[i + 1] - partX[i]) * t) * L.bw;
     let bx = L.vw / 2 - x;

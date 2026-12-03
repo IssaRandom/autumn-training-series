@@ -173,7 +173,8 @@
     const dotsR = [...rail.children];
     dotsR.forEach((d, i) => d.addEventListener("click", () => goTo(i)));
     const layout = () => {
-      const vw = document.documentElement.clientWidth, vh = innerHeight;
+      /* stable height (scroll audit 3 Dec): innerHeight changes with the phone address bar and re-sized the road, jumping the page */
+      const vw = document.documentElement.clientWidth, vh = window.btsStableVh ? window.btsStableVh() : innerHeight;
       on = !reduce && vh >= 540;
       road.classList.toggle("is-pin", on);
       if (on) {

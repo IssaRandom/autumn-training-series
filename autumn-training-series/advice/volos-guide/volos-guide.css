@@ -2,9 +2,11 @@
    Every component has a phone layout (< 700px) and a reduced-motion version (bottom of file). Animations: transform/opacity only. */
 .vg-page { --sun: #ffb547; --sea: #3bb4e6; --gold: #f2c14e; --q: #4f8cff; --reg: #8b9bb8; --ok: #3ccf8e; --hot: #ff5a4f; }
 .vg-page .g-body > * { scroll-margin-top: 90px; }
-/* advice.css styles every `.g-sec p` / `.g-sec li` as body copy (17px, 16px margin). Small labels inside our components opt out here;
+/* Scroll audit 3 Dec: was `p:not([class=""])`, which stopped matching once JS left class="" on a paragraph (lit, then unlit),
+   so those paragraphs grew from 16px/24px to 17px/1.7 mid-read and the page jumped ~250px. Now the same size in every state.
+   advice.css styles every `.g-sec p` / `.g-sec li` as body copy (17px, 16px margin). Small labels inside our components opt out here;
    their own sizes/margins below then apply (each component sets them again with its own selector). */
-.vg-page .g-sec [class^="vg-"] p:not([class=""]):not(.vg-lede), .vg-page .g-sec p[class^="vg-"], .vg-page .g-sec p.note__label + p ~ p { font-size: inherit; line-height: 1.5; margin: 0; }
+.vg-page .g-sec [class^="vg-"] p:not(.vg-lede), .vg-page .g-sec p[class^="vg-"], .vg-page .g-sec p.note__label + p ~ p { font-size: inherit; line-height: 1.5; margin: 0; }
 .vg-page .g-sec .vg-elig__list li p, .vg-page .g-sec .vg-stay__list li p, .vg-page .g-sec .vg-fails li p, .vg-page .g-sec .vg-spec__text p, .vg-page .g-sec .vg-bottom p:not(.vg-bottom__lab), .vg-page .g-sec .vg-heatwrap > p { font-size: 17px; line-height: 1.7; }
 .vg-page .g-sec .vg-spec__text p, .vg-page .g-sec .vg-heatwrap > p { margin: 0 0 16px; }
 .vg-page .g-sec .vg-week__head, .vg-page .g-sec .vg-board__head, .vg-page .g-sec .vg-road__head, .vg-page .g-sec .vg-kit__lab, .vg-page .g-sec .vg-spec__kick, .vg-page .g-sec .vg-bottom__lab { font-size: .72rem; line-height: 1.3; }
