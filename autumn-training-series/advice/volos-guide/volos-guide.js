@@ -462,27 +462,38 @@
     onScroll.push(upd); upd();
   } else if (therm) $("[data-therm-n]", therm).textContent = "40";
 
-  /* ---------- Heat scene (James, 3 Dec): full-bleed sky → island rises → haze → dolphin → sea floods back to the page.
+  /* ---------- Heat scene (James, 3 Dec, round 2 on his painted layers): sky → island rises with yachts at anchor → deep sea → page.
      One number p (0–1) for how far through the pinned stretch you are; every layer reads its own slice of it. ---------- */
   const heat = $("[data-heat]");
   if (heat && !reduce) {
     heat.classList.add("is-on");
     const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    /* 4 Dec (James: the island lagged behind the scroll): no easing any more, and no CSS variables on the whole block
+       (changing those every frame restyled everything inside, card included). Each frame moves just the two layers and the fades,
+       in pixels, in the same frame as the scroll. Speeds still come from the CSS settings (--st, --tr, --px), read on resize. */
+    const stage = $(".vg-heat__stage", heat), world = $(".vg-heat__world", heat), isle = $(".vg-heat__isle", heat);
+    const fTop = $(".vg-heat__fade.is-top", heat), fBot = $(".vg-heat__fade.is-bot", heat);
+    let unit = 8, st = 52, tr = 80, px = 26, isleH = 0, live = false;
+    const num = (k, d) => { const v = parseFloat(getComputedStyle(heat).getPropertyValue(k)); return isNaN(v) ? d : v; };
     const size = () => {
       const col = heat.parentElement.getBoundingClientRect(), vw = document.documentElement.clientWidth;
       heat.style.setProperty("--fw", vw + "px");
       heat.style.setProperty("--ml", -Math.round(col.left) + "px");
       heat.style.setProperty("--cl", Math.round(col.left) + "px");
       heat.style.setProperty("--colw", Math.round(col.width) + "px");
+      unit = (stage.offsetHeight || innerHeight) / 100;   // 1svh in px
+      st = num("--st", 52); tr = num("--tr", 80); px = num("--px", 26); isleH = isle.offsetHeight;
     };
     const upd = () => {
       const r = heat.getBoundingClientRect(), vh = innerHeight;
-      const p = clamp(-r.top / Math.max(1, r.height - vh), 0, 1);
-      const set = (k, v) => heat.style.setProperty(k, v.toFixed(3));
-      set("--in", ss(0, .1, p)); set("--rise", ss(.04, .26, p)); set("--hot", ss(.22, .42, p) * (1 - ss(.7, .84, p)));
-      set("--flood", ss(.74, .9, p)); set("--out", ss(.88, 1, p));
-      heat.classList.toggle("is-dolphin", p > .48 && p < .86);
-      heat.classList.toggle("is-live", r.top < vh && r.bottom > 0);
+      const on = r.top < vh && r.bottom > 0;
+      if (on !== live) { live = on; heat.classList.toggle("is-live", on); }
+      if (!on) return;
+      const p = clamp(-r.top / Math.max(1, r.height - vh), 0, 1), enter = clamp((vh - r.top) / vh, 0, 1);
+      world.style.transform = `translate3d(0, ${(-(st + p * tr) * unit).toFixed(1)}px, 0)`;
+      isle.style.transform = `translate3d(0, ${(-.48 * isleH + (.12 - p) * px * unit).toFixed(1)}px, 0)`;
+      fTop.style.opacity = (1 - ss(.8, 1, enter)).toFixed(3);
+      fBot.style.opacity = ss(.55, 1, p).toFixed(3);
     };
     size(); upd();
     addEventListener("resize", () => { size(); upd(); });

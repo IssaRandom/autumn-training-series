@@ -9,7 +9,7 @@
   const campId = new URLSearchParams(location.search).get("camp") || "";
   const campHost = $("[data-camp]"), step = $("[data-step]"), whoBox = $("[data-who]");
   const CFG = B.cfg;
-  let camp = null, me = null;
+  let camp = null, me = null, mePending = null;
 
   $("[data-banner]").appendChild(U.banner());
 
@@ -37,6 +37,9 @@
       U.offNotice(step);
       return;
     }
+    /* One wait, not two (3 Dec): when signed in, fetch the account alongside the camps and keep the big race loader
+       up until both are back, so the page lands on the booking step in one go (no second "Loading your account…"). */
+    if (campId && B.signedIn) mePending = B.call("me").then(m => ({ m }), e => ({ e }));
     let camps;
     try {
       camps = await B.camps(true);
@@ -69,6 +72,7 @@
         <a class="btn btn-line" href="../account/#bookings">Camps open online</a></div></div>`;
       return;
     }
+    if (mePending) await mePending;
     campHeader(camp);
     next();
   }
@@ -81,8 +85,12 @@
       return;
     }
     if (!me) {
-      step.innerHTML = `<p class="bk-muted bk-loading" data-loader="beat" data-line="Check the kit list while you wait.">Loading your account…</p>`;
-      try { me = await B.call("me"); }
+      const early = mePending; mePending = null;
+      if (!early) step.innerHTML = `<p class="bk-muted bk-loading" data-loader="beat" data-line="Check the kit list while you wait.">Loading your account…</p>`;
+      try {
+        if (early) { const r = await early; if (r.e) throw r.e; me = r.m; }
+        else me = await B.call("me");
+      }
       catch (e) {
         if (e.code === "AUTH") { me = null; next(); return; }
         step.innerHTML = `<p class="bk-error" role="alert">${U.errorHtml(e)}</p>`;

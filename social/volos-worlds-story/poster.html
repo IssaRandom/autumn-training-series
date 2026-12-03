@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volos Worlds Story</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Instagram story / reel poster, 1080 x 1920, scaled to fit the window.
+   Top: Volos drone clip with liquid-glass panels floating over it.
+   Bottom: James's spray photo full-bleed, glass stat rows, coaches, and the booking button.
+   Glass = the site's liquid glass (beta.css "Liquid glass menu"): tint + frosted backdrop, rim light ring,
+   top sheen, and in Chromium a lens bend at the edges (SVG displacement map drawn per panel). */
+@property --lg-a { syntax: "<angle>"; inherits: true; initial-value: 135deg; }
+:root {
+  --navy-950: #03132e; --navy-900: #061a3a; --navy-800: #0b2a59;
+  --blue-600: #2463eb; --blue-500: #3977f6; --blue-300: #8fb5ff;
+  --muted-dk: #b4c5e0; --red: #d92d3f;
+  --font: "Montserrat", Inter, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --lg-spring: cubic-bezier(.3, 1.6, .5, 1);
+  --lg-shadow: inset 0 2px 1px rgba(255,255,255,.45), inset 0 -2px 2px rgba(255,255,255,.1), inset 0 0 28px rgba(255,255,255,.06), 0 18px 48px rgba(0,8,30,.42), 0 2px 6px rgba(0,8,30,.3);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--navy-950); overflow: hidden; }
+body { font-family: var(--font); color: #fff; -webkit-font-smoothing: antialiased; }
+.frame { position: fixed; inset: 0; overflow: hidden; }
+.stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--navy-950); transform-origin: 0 0;
+  animation: rim 9s linear infinite; }
+@keyframes rim { to { --lg-a: 495deg; } }
+
+/* ---------- liquid glass ---------- */
+.glass { position: relative; isolation: isolate; background: rgba(12, 30, 66, .3);
+  -webkit-backdrop-filter: blur(22px) saturate(185%) brightness(1.06); backdrop-filter: blur(22px) saturate(185%) brightness(1.06);
+  box-shadow: var(--lg-shadow); }
+.glass::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 2px; pointer-events: none;
+  background: linear-gradient(var(--lg-a), rgba(255,255,255,.85), rgba(255,255,255,.1) 30%, rgba(255,255,255,0) 52%, rgba(255,255,255,.14) 72%, rgba(255,255,255,.55));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.glass::after { content: ""; position: absolute; inset: 2px; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120% 70% at 30% 0%, rgba(255,255,255,.22), rgba(255,255,255,0) 62%); }
+
+/* ---------- hero: Volos drone clip ---------- */
+.hero { position: absolute; z-index: 2; inset: 0 0 auto 0; height: 1110px; overflow: hidden; background: var(--navy-800);
+  /* wavy bottom edge that rolls sideways */
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 70px) no-repeat, var(--wave) 0 100% / 1080px 72px repeat-x;
+          mask: linear-gradient(#000 0 0) top / 100% calc(100% - 70px) no-repeat, var(--wave) 0 100% / 1080px 72px repeat-x;
+  animation: roll 7s linear infinite;
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1080 72' preserveAspectRatio='none'%3E%3Cpath d='M0 0H1080V36C990 64 900 64 810 36S630 8 540 36 360 64 270 36 90 8 0 36Z'/%3E%3C/svg%3E"); }
+@keyframes roll { from { -webkit-mask-position: 50% 0, 0 100%; mask-position: 50% 0, 0 100%; } to { -webkit-mask-position: 50% 0, 1080px 100%; mask-position: 50% 0, 1080px 100%; } }
+/* oversized + centred so YouTube's title bar, logo and the video's own captions sit outside the frame */
+.hero .yt { position: absolute; left: 50%; top: 50%; width: 1980px; height: 1114px; transform: translate(-50%, -50%) scale(1.3); pointer-events: none;
+  opacity: 0; transition: opacity .6s ease; }
+/* the clip only shows once it is actually playing, so YouTube's play/pause icon and spinner never appear */
+.hero .yt.on { opacity: 1; }
+.hero .yt iframe { width: 100%; height: 100%; border: 0; }
+.hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(3,19,46,.55) 0%, rgba(3,19,46,0) 16%, rgba(3,19,46,0) 30%, rgba(3,19,46,.5) 52%, rgba(3,19,46,.25) 72%, rgba(3,19,46,.55) 100%); }
+
+.topbar { position: absolute; top: 54px; left: 54px; right: 54px; display: flex; justify-content: space-between; align-items: center; z-index: 3; }
+.cap { display: flex; align-items: center; gap: 12px; height: 76px; padding: 0 28px; border-radius: 999px; }
+.logo { font: 800 44px/1 var(--font-display); text-transform: uppercase; letter-spacing: .01em; }
+.logo b { color: var(--blue-300); }
+.loc { font: 800 22px/1 var(--font); letter-spacing: .16em; text-transform: uppercase; }
+.loc i { width: 13px; height: 13px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 0 rgba(217,45,63,.6); animation: ping 1.8s ease-out infinite; }
+@keyframes ping { 70% { box-shadow: 0 0 0 14px rgba(217,45,63,0); } 100% { box-shadow: 0 0 0 0 rgba(217,45,63,0); } }
+.credit { position: absolute; z-index: 3; top: 990px; right: 64px; font: 600 17px/1 var(--font); color: rgba(255,255,255,.8); text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+
+/* ---------- title over the footage ---------- */
+.title { position: absolute; left: 64px; right: 64px; top: 300px; z-index: 3; }
+.pill { display: inline-flex; align-items: center; height: 64px; padding: 0 26px; border-radius: 999px; font: 800 24px/1 var(--font); letter-spacing: .14em; text-transform: uppercase; }
+h1 { margin: 26px 0 0; font: 800 196px/.84 var(--font-display); text-transform: uppercase; letter-spacing: -.005em; text-shadow: 0 8px 40px rgba(3,19,46,.6); }
+h1 span { display: block; }
+h1 .accent { color: var(--blue-300); }
+.tagline { margin: 28px 0 0; font: italic 400 46px/1.15 Georgia, serif; color: #fff; text-shadow: 0 2px 16px rgba(3,19,46,.8); }
+
+/* facts strip: one glass slab, three cells */
+.facts { position: absolute; left: 54px; right: 54px; top: 820px; z-index: 3; height: 150px; border-radius: 34px;
+  display: grid; grid-template-columns: 1.2fr 1fr .9fr; align-items: center; }
+.fact { padding: 0 30px; }
+.fact + .fact { border-left: 2px solid rgba(255,255,255,.18); }
+.k { font: 700 21px/1 var(--font); letter-spacing: .18em; text-transform: uppercase; color: var(--muted-dk); }
+.fact .v { margin-top: 14px; font: 800 48px/1 var(--font); letter-spacing: -.02em; white-space: nowrap; }
+.fact .v.price { color: #fff; }
+
+/* ---------- lower half: the spray photo ---------- */
+.lower { position: absolute; left: 0; right: 0; top: 1030px; bottom: 0; overflow: hidden; }
+.lower img.bg { position: absolute; width: 1500px; left: 120px; top: -260px; -webkit-mask: linear-gradient(90deg, transparent, #000 30%); mask: linear-gradient(90deg, transparent, #000 30%); }
+.lower::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(3,19,46,.92) 0%, rgba(3,19,46,.55) 42%, rgba(3,19,46,.05) 70%),
+              linear-gradient(180deg, rgba(3,19,46,.35) 0%, rgba(3,19,46,0) 25%, rgba(3,19,46,0) 45%, rgba(3,19,46,.85) 72%, var(--navy-950) 100%); }
+/* a second, blue wave under the video's edge for depth */
+.wave2 { position: absolute; left: 0; top: 1018px; width: 2160px; height: 80px; z-index: 1; opacity: .55; animation: roll2 9s linear infinite; }
+@keyframes roll2 { to { transform: translateX(-1080px); } }
+
+/* stat rows */
+.stats { position: absolute; left: 54px; top: 1120px; width: 560px; z-index: 3; display: grid; gap: 18px; }
+.stat { display: flex; align-items: center; gap: 24px; height: 118px; padding: 0 28px; border-radius: 30px; }
+.stat .n { flex: none; width: 128px; font: 800 96px/1 var(--font-display); color: var(--blue-300); text-align: center; }
+.stat .t { font: 600 29px/1.2 var(--font); color: #eef3fb; }
+.stat .t b { display: block; font-weight: 800; color: #fff; }
+
+.chips { position: absolute; right: 54px; top: 1392px; z-index: 3; display: grid; justify-items: end; gap: 14px; }
+.chip { display: inline-flex; align-items: center; height: 58px; padding: 0 24px; border-radius: 999px; font: 700 24px/1 var(--font); }
+.chip b { color: var(--blue-300); margin-right: 10px; font-size: 30px; }
+
+/* coaches */
+.coaches { position: absolute; left: 54px; right: 54px; top: 1545px; z-index: 3; height: 162px; border-radius: 34px; display: flex; align-items: center; padding: 0 30px; gap: 22px; }
+.coaches .faces { display: flex; flex: none; }
+.coaches .faces img { width: 118px; height: 118px; border-radius: 50%; object-fit: cover; border: 4px solid rgba(255,255,255,.9); background: #fff; }
+.coaches .faces img + img { margin-left: -24px; }
+.coaches .who .k { color: var(--blue-300); }
+.coaches .who .n { margin-top: 10px; font: 800 52px/.95 var(--font-display); text-transform: uppercase; }
+.coaches .who .r { margin-top: 10px; font: 600 23px/1.2 var(--font); color: var(--muted-dk); }
+.coaches .who .n { font-size: 54px; white-space: nowrap; }
+
+/* the CTA */
+.cta { position: absolute; left: 54px; right: 54px; top: 1738px; z-index: 3; height: 124px; border-radius: 999px; overflow: hidden;
+  display: flex; align-items: center; justify-content: space-between; padding: 0 16px 0 46px;
+  background: linear-gradient(100deg, #3a7bff 0%, var(--blue-600) 55%, #1b4fd0 100%);
+  box-shadow: inset 0 2px 1px rgba(255,255,255,.5), inset 0 -3px 6px rgba(0,0,0,.15), 0 20px 50px rgba(36,99,235,.55); }
+.cta::before { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; transform: skewX(-20deg);
+  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.45), rgba(255,255,255,0)); animation: sheen 3.6s ease-in-out infinite 3s; }
+@keyframes sheen { 0% { left: -40%; } 45%, 100% { left: 130%; } }
+.cta .l1 { font: 800 50px/1 var(--font); letter-spacing: -.01em; }
+.cta .l2 { margin-top: 10px; font: 600 24px/1 var(--font); color: rgba(255,255,255,.88); }
+.cta .arrow { flex: none; width: 92px; height: 92px; border-radius: 50%; background: #fff; display: grid; place-items: center; animation: nudge 1.6s var(--lg-spring) infinite 2.8s; }
+.cta .arrow svg { width: 44px; height: 44px; }
+@keyframes nudge { 0%, 60%, 100% { transform: none; } 30% { transform: translateX(10px); } }
+
+/* ---------- entrance animation (tap or R replays) ---------- */
+.a { opacity: 0; transform: translateY(40px); }
+.go .a { animation: rise .9s var(--ease) forwards; animation-delay: calc(var(--d, 0) * 1s); }
+@keyframes rise { to { opacity: 1; transform: none; } }
+.pop { opacity: 0; }
+.go .pop { animation: pop .9s var(--lg-spring) forwards; animation-delay: calc(var(--d, 0) * 1s); }
+@keyframes pop { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: none; } }
+.static .a, .static .pop { opacity: 1 !important; transform: none !important; animation: none !important; }
+</style>
+</head>
+<body>
+<div class="frame">
+<div class="stage" id="stage">
+
+  <div class="lower"><img class="bg" src="img/hero.jpg" alt="ILCA sailor hiking through spray"></div>
+  <svg class="wave2" viewBox="0 0 2160 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#3977f6" d="M0 40C90 68 180 68 270 40S450 12 540 40 720 68 810 40 990 12 1080 40 1260 68 1350 40 1530 12 1620 40 1800 68 1890 40 2070 12 2160 40V0H0Z"/></svg>
+
+  <div class="hero"><div class="yt" id="ytwrap"><div id="yt"></div></div></div>
+  <div class="credit a" style="--d:1.4">Drone: Polychronis Film</div>
+
+  <div class="topbar">
+    <div class="cap glass pop" style="--d:.1"><div class="logo">Beyond the <b>Shift</b></div></div>
+    <div class="cap glass loc pop" style="--d:.2"><i></i>Volos, Greece</div>
+  </div>
+
+  <div class="title">
+    <div class="pill glass pop" style="--d:.35">Event coaching · August 2027</div>
+    <h1><span class="a" style="--d:.5">ILCA 6 Youth</span><span class="a accent" style="--d:.65">Worlds</span></h1>
+    <p class="tagline a" style="--d:.85">Train in Volos. Race the Worlds.</p>
+  </div>
+
+  <div class="facts glass pop" style="--d:1.05">
+    <div class="fact"><div class="k">Dates</div><div class="v">18–29 Aug</div></div>
+    <div class="fact"><div class="k">Venue</div><div class="v">Volos</div></div>
+    <div class="fact"><div class="k">Price</div><div class="v price">£1,450</div></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat glass pop" style="--d:1.35"><div class="n">5</div><div class="t"><b>Days' training</b>in Volos first</div></div>
+    <div class="stat glass pop" style="--d:1.5"><div class="n">6</div><div class="t"><b>Race days</b>fully coached</div></div>
+    <div class="stat glass pop" style="--d:1.65"><div class="n">1:6</div><div class="t"><b>Coach to sailors</b>small groups</div></div>
+  </div>
+
+  <div class="chips">
+    <div class="chip glass pop" style="--d:1.8"><b>+</b>Residential option</div>
+    <div class="chip glass pop" style="--d:1.9"><b>+</b>Charter ILCAs €975</div>
+  </div>
+
+  <div class="coaches glass pop" style="--d:2.05">
+    <div class="faces"><img src="img/kai-wolgram.jpg" alt="Kai Wolgram"><img src="img/james-foster-portrait.jpg" alt="James Foster" style="object-position:50% 30%"></div>
+    <div class="who"><div class="k">Coached by</div><div class="n">Kai Wolgram &amp; James Foster</div><div class="r">British Sailing Squad ILCA 7 sailors</div></div>
+  </div>
+
+  <div class="cta pop" style="--d:2.3">
+    <div><div class="l1">Book your place</div><div class="l2">beyondtheshift.co.uk/book</div></div>
+    <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="#2463eb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+  </div>
+</div>
+</div>
+
+<script>
+/* Fit the 1080x1920 stage to the window. */
+const stage = document.getElementById('stage');
+function fit() { const f = document.querySelector('.frame'), W = f.clientWidth, H = f.clientHeight, s = Math.min(W / 1080, H / 1920); stage.style.transform = 'translate(' + (W - 1080 * s) / 2 + 'px,' + (H - 1920 * s) / 2 + 'px) scale(' + s + ')'; }
+addEventListener('resize', fit); fit();
+
+/* ?static = no animation (still screenshot). Tap or press R to replay the entrance. */
+if (new URLSearchParams(location.search).has('static')) stage.classList.add('static');
+function play() { stage.classList.remove('go'); void stage.offsetWidth; stage.classList.add('go'); }
+document.fonts.ready.then(() => setTimeout(play, 250));
+addEventListener('click', play);
+addEventListener('keydown', e => { if (e.key === 'r' || e.key === 'R') play(); });
+
+/* Liquid glass lens (same recipe as the site's vt.js): Chromium only, bends the backdrop at each panel's edge. */
+(() => {
+  const chromium = navigator.userAgentData && navigator.userAgentData.brands.some(b => /Chromium/.test(b.brand));
+  if (!chromium) return;
+  const NS = 'http://www.w3.org/2000/svg';
+  const defs = document.createElementNS(NS, 'svg');
+  defs.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+  document.body.appendChild(defs);
+  document.querySelectorAll('.glass').forEach((el, i) => {
+    const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return;
+    const r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, h / 2, w / 2);
+    const b = Math.min(h > 100 ? 26 : 16, h / 2 - 1), id = 'lens' + i;
+    const map = `<svg xmlns="${NS}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>` +
+      `<linearGradient id="x"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#f00"/></linearGradient>` +
+      `<linearGradient id="y" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#00f"/></linearGradient>` +
+      `<filter id="s"><feGaussianBlur stdDeviation="${(b / 2.4).toFixed(1)}"/></filter></defs>` +
+      `<rect width="${w}" height="${h}" fill="#000"/><rect width="${w}" height="${h}" rx="${r}" fill="url(#x)"/>` +
+      `<rect width="${w}" height="${h}" rx="${r}" fill="url(#y)" style="mix-blend-mode:screen"/>` +
+      `<rect x="${b}" y="${b}" width="${w - 2 * b}" height="${h - 2 * b}" rx="${Math.max(r - b, 0)}" fill="#808080" filter="url(#s)"/></svg>`;
+    const f = document.createElementNS(NS, 'filter');
+    f.id = id; ['x', 'y'].forEach(k => f.setAttribute(k, 0));
+    f.setAttribute('width', w); f.setAttribute('height', h);
+    f.setAttribute('filterUnits', 'userSpaceOnUse'); f.setAttribute('primitiveUnits', 'userSpaceOnUse');
+    f.setAttribute('color-interpolation-filters', 'sRGB');
+    f.innerHTML = `<feImage href="data:image/svg+xml,${encodeURIComponent(map)}" x="0" y="0" width="${w}" height="${h}" result="map" preserveAspectRatio="none"/>` +
+      `<feDisplacementMap in="SourceGraphic" in2="map" scale="${h > 100 ? -60 : -34}" xChannelSelector="R" yChannelSelector="B"/>`;
+    defs.appendChild(f);
+    el.style.backdropFilter = `url(#${id}) blur(14px) saturate(185%) brightness(1.06)`;
+  });
+})();
+
+/* Drone clip: Volos waterfront sweep with the gulf and Pelion behind, 1:16 to 1:44, looped and muted.
+   Hidden until it has been playing for a moment (YouTube's centre play/pause icon and spinner only show
+   while starting), and faded out just before each loop so the jump back is never seen. */
+const CLIP = { id: '414VR6PKzXg', start: 76, end: 104 };
+const wrap = document.getElementById('ytwrap');
+let player, showTimer, looping = false;
+function show() { clearTimeout(showTimer); showTimer = setTimeout(() => wrap.classList.add('on'), 900); }
+function hide() { clearTimeout(showTimer); wrap.classList.remove('on'); }
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player('yt', {
+    videoId: CLIP.id, host: 'https://www.youtube-nocookie.com',
+    playerVars: { autoplay: 1, mute: 1, controls: 0, start: CLIP.start, end: CLIP.end, playsinline: 1, rel: 0, iv_load_policy: 3, disablekb: 1, fs: 0, modestbranding: 1 },
+    events: {
+      onReady: e => { e.target.mute(); e.target.setPlaybackQuality('hd1080'); e.target.playVideo(); },
+      onStateChange: e => {
+        if (e.data === YT.PlayerState.PLAYING) { looping = false; show(); }
+        else if (e.data === YT.PlayerState.ENDED) { hide(); e.target.seekTo(CLIP.start, true); e.target.playVideo(); }
+        else hide();
+      }
+    }
+  });
+  setInterval(() => {
+    if (!player || !player.getCurrentTime || looping) return;
+    if (player.getCurrentTime() >= CLIP.end - 1.2) {
+      looping = true; hide();
+      setTimeout(() => { player.seekTo(CLIP.start, true); player.playVideo();
+        setTimeout(() => { looping = false; if (player.getPlayerState() === YT.PlayerState.PLAYING) show(); }, 400); }, 650);
+    }
+  }, 200);
+};
+const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+</script>
+</body>
+</html>

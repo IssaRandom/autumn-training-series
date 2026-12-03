@@ -24,7 +24,7 @@
       svhEl = document.createElement("div");
       svhEl.setAttribute("aria-hidden", "true");
       svhEl.style.cssText = "position:absolute;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
-      document.body.append(svhEl);
+      body.append(svhEl);
     }
     return svhEl.offsetHeight || window.innerHeight;
   };
@@ -89,7 +89,17 @@
   /* ---------- Nav: hide on the way down, show on the way up ---------- */
   const nav = document.querySelector("[data-nav]");
   const toc = document.querySelector("[data-toc]");
-  let lastY = window.scrollY;
+  let lastY = window.scrollY, upRun = 0;
+  /* 3 Dec: phones get a Menu button on the contents bar's line, shown while the header is away (CSS), so the
+     menu is in reach without the whole header coming back. It just presses the header's own Menu button. */
+  const navToggle = nav && nav.querySelector("[data-nav-toggle]");
+  if (toc && navToggle) {
+    const mb = document.createElement("button");
+    mb.type = "button"; mb.className = "toc-menu"; mb.setAttribute("aria-label", "Menu");
+    mb.innerHTML = '<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>';
+    mb.addEventListener("click", () => navToggle.click());
+    toc.append(mb); toc.classList.add("has-menu");
+  }
   /* the contents bar only follows the header up once it has reached its sticky line (18 Nov) */
   const tocStuck = () => {
     const box = toc.parentElement, pad = parseFloat(getComputedStyle(box).paddingTop) || 0;
@@ -98,8 +108,18 @@
   const navScroll = () => {
     const y = window.scrollY, d = y - lastY;
     if (Math.abs(d) < 4 && y > 80) return;
+    upRun = d < 0 ? upRun - d : 0;
     const busy = (nav && nav.classList.contains("is-open")) || (toc && toc.classList.contains("is-open"));
-    body.classList.toggle("nav-hid", y > 80 && d > 0 && !busy);
+    let hide = y > 80 && d > 0 && !busy, lite = false;
+    /* 3 Dec, inside the season strip (body.pin-calm), with the header already away:
+       phones: the header stays away; scrolling up 40px+ brings back only the contents bar (Menu button on its line);
+       wider screens: a small nudge up does nothing, 90px+ brings the header back. */
+    if (!busy && y > 80 && body.classList.contains("pin-calm") && body.classList.contains("nav-hid")) {
+      if (matchMedia("(max-width: 900px)").matches) { hide = true; lite = d < 0 && (upRun >= 40 || body.classList.contains("chrome-lite")); }
+      else if (d < 0 && upRun < 90) hide = true;
+    }
+    if (hide !== body.classList.contains("nav-hid") || lite !== body.classList.contains("chrome-lite"))
+      flipSeason(() => { body.classList.toggle("nav-hid", hide); body.classList.toggle("chrome-lite", lite); });
     if (toc) toc.classList.toggle("is-stuck", tocStuck());
     lastY = y;
   };
@@ -321,20 +341,56 @@
   const sParas = season ? [...season.querySelectorAll(".season__text > p")] : [];
   const sRows = season ? [...season.querySelectorAll("[data-row]")] : [];
   let sOn = null;
+  /* 3 Dec: the full board sits in the page once. While you read, a one-row strip pins at the top and rolls
+     to the group in the paragraph you're on (James: "only need to see the duration for the one they are looking at"). */
+  let sPin = null, sStrip = null, sReel = null;
+  if (season) {
+    sPin = document.createElement("div"); sPin.className = "season__pin"; sPin.setAttribute("aria-hidden", "true");
+    sStrip = document.createElement("div"); sStrip.className = "season__strip";
+    sStrip.append(season.querySelector(".season__months").cloneNode(true));
+    const win = document.createElement("div"); win.className = "season__win";
+    sReel = document.createElement("ol"); sReel.className = "season__rows season__reel";
+    sRows.forEach(r => sReel.append(r.cloneNode(true)));
+    win.append(sReel); sStrip.append(win); sPin.append(sStrip);
+    sStage.after(sPin);
+  }
+  /* 3 Dec (Safari judder): the strip's sticky `top` changes in one step when the header/contents come or go; this
+     plays that move as a transform from where it was, so the browser never re-lays out a sticky box every frame. */
+  function flipSeason(change) {
+    if (!sPin || reduce) { change(); return; }
+    const before = sPin.getBoundingClientRect().top;   /* includes a move still playing */
+    sPin.style.transition = "none";
+    sPin.style.transform = "";
+    change();
+    const dy = before - sPin.getBoundingClientRect().top;
+    if (Math.abs(dy) < 1) { sPin.style.transition = ""; return; }
+    sPin.style.transform = `translateY(${dy}px)`;
+    sPin.getBoundingClientRect();
+    sPin.style.transition = "transform var(--dur-slow) var(--ease)";
+    sPin.style.transform = "";
+  }
+  /* the reading line is measured from the strip's height, not its position, so the strip moving with the
+     header can't flip which paragraph (and which coloured edge) is lit */
   const updateSeason = () => {
     if (!season) return false;
-    const vh = window.innerHeight, sb = sStage.getBoundingClientRect().bottom, line = sb + (vh - sb) * .3;
+    const vh = window.innerHeight, sh = sStrip.offsetHeight + 60, line = sh + (vh - sh) * .3;
     let cur = null;
-    sParas.forEach(p => { const r = p.getBoundingClientRect(); if (r.top <= line && r.bottom > sb) cur = p; });
+    sParas.forEach(p => { const r = p.getBoundingClientRect(); if (r.top <= line && r.bottom > sh) cur = p; });
     const key = cur && cur.dataset.prog ? cur.dataset.prog : null;
     if (key !== sOn) {
       sOn = key;
       if (key) season.dataset.on = key; else delete season.dataset.on;
       sRows.forEach(r => r.classList.toggle("on", r.dataset.row === key));
       sParas.forEach(p => p.classList.toggle("on", p === cur && !!key));
+      const i = sRows.findIndex(r => r.dataset.row === key);
+      if (i >= 0) sReel.style.setProperty("--i", i);   /* a paragraph with no group keeps the last one */
     }
-    const r = season.getBoundingClientRect();
-    return r.top < sb - 20 && r.bottom > sb + 80;
+    /* the strip shows once the full board has gone off the top, until the end of the section */
+    const r = season.getBoundingClientRect(), on = sStage.getBoundingClientRect().bottom < sh - 40 && r.bottom > sh + 60;
+    season.classList.toggle("strip-on", on);
+    body.classList.toggle("pin-calm", on);
+    if (!on) body.classList.remove("chrome-lite");
+    return on;
   };
 
   /* ---------- Rig walk (round 4): compact pinned panel; girl + boy walk one line past the rigs as you read ---------- */
