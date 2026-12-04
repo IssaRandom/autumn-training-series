@@ -834,7 +834,6 @@ function seedCamps_() {
   [
     ['winterChristmas', 'Christmas Camp', '2026-12-19', '2026-12-23', 'Poole Yacht Club', 450, 'XMAS26', '2026-11-28'],
     ['winterNY1', 'New Year’s Camp #1', '2026-12-27', '2026-12-30', 'Poole Yacht Club', 360, 'NY1-26', '2026-12-06'],
-    ['winterNY2', 'New Year’s Camp #2', '2026-12-31', '2027-01-03', 'Poole Yacht Club', 360, 'NY2-26', '2026-12-10'],
     ['winter9', 'Winter Series #9', '2027-02-13', '2027-02-14', 'Poole Yacht Club', 180, 'WTS9-27', '2027-01-23'],
     ['winterFebruary', 'February Training Camp', '2027-02-15', '2027-02-19', 'Poole Yacht Club', 450, 'FEB27', '2027-01-25'],
     ['winter10', 'Winter Series #10', '2027-02-20', '2027-02-21', 'Poole Yacht Club', 180, 'WTS10-27', '2027-01-30'],
