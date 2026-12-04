@@ -18,7 +18,6 @@
       camps: [
         { camp_id: "winterChristmas", title: "Christmas Camp", start: "2026-12-19", end: "2026-12-23", venue: "Poole Yacht Club", price: 450, ref_code: "XMAS26", late_fee: 20, signups_offline: 5, open: "Y" },
         { camp_id: "winterNY1", title: "New Year’s Camp #1", start: "2026-12-27", end: "2026-12-30", venue: "Poole Yacht Club", price: 360, ref_code: "NY1-26", late_fee: 20, signups_offline: 1, open: "Y" },
-        { camp_id: "winterNY2", title: "New Year’s Camp #2", start: "2026-12-31", end: "2027-01-03", venue: "Poole Yacht Club", price: 360, ref_code: "NY2-26", late_fee: 20, signups_offline: 1, open: "Y" },
         { camp_id: "winter9", title: "Winter Series #9", start: "2027-02-13", end: "2027-02-14", venue: "Poole Yacht Club", price: 180, ref_code: "WTS9-27", late_fee: 20, signups_offline: 3, open: "N" },
       ],
       parents: {},
