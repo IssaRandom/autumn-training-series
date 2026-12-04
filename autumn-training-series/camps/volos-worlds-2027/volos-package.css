@@ -4,6 +4,8 @@
 .vp-hero .g-title { font-size: clamp(3rem, 9vw, 7rem); }
 .vp-hero-act { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
 .vp-hero-act .btn-ghost { color: #fff; }
+/* 4 Dec (Kai): body link colour was winning over the button text; keep accent buttons white everywhere on this page. */
+.vp-page .g-sec a.btn.btn-accent, .vp-page .g-sec a.btn.btn-accent:hover, .vp-page .g-sec a.btn.btn-accent:visited { color: #fff; }
 
 /* jump bar */
 

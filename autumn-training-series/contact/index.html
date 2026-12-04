@@ -18,10 +18,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@400;500;600;700;800&family=Caveat:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../beta.css?v=20261203e">
-  <link rel="stylesheet" href="../fx.css?v=20261203e">
-  <script src="../vt.js?v=20261203e"></script>
-  <!-- Contact page (James, 3 Dec): no inbox needed. Everything goes through WhatsApp to James (07503 175777); the form writes the message out for them. -->
+  <link rel="stylesheet" href="../beta.css?v=20261204">
+  <link rel="stylesheet" href="../fx.css?v=20261204">
+  <script src="../vt.js?v=20261204"></script>
+  <!-- Contact page (James, 3 Dec). 4 Dec (Kai): "Message James" stays on WhatsApp; the question form emails us (contact-form.js → Apps Script) so we have two channels. -->
   <style>
     .ct { --wa: #25d366; padding: calc(var(--nav-h, 64px) + clamp(28px, 6vw, 64px)) 0 clamp(56px, 8vw, 96px); background: radial-gradient(90% 60% at 100% 0%, color-mix(in srgb, var(--wa) 10%, transparent), transparent 60%), var(--bg); }
     .ct-head { max-width: 760px; margin-bottom: 28px; }
@@ -53,6 +53,8 @@
     .ct-call { display: grid !important; grid-template-columns: 22px 1fr; align-items: center; gap: 10px !important; font-size: .92rem !important; color: var(--ink) !important; }
     .ct-call input { width: 20px; height: 20px; accent-color: var(--wa); }
     .ct-form .ct-phone { display: none; }
+    .ct-hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    .ct-msg.is-err { color: #ff9b9b; } .ct-msg a { color: var(--blue-300, #8fb4ff); }
     .ct-form.wants-call .ct-phone { display: grid; }
     .ct-form button { justify-self: start; border: 0; cursor: pointer; font: inherit; font-weight: 800; }
     .ct-msg { grid-column: 1 / -1; margin: 0; font-size: .9rem; color: var(--ink-2); }
@@ -114,10 +116,10 @@
 
         <section class="ct-card" aria-labelledby="ct-form">
           <h2 id="ct-form">Ask a question</h2>
-          <p>Fill this in and press send. WhatsApp opens with your message written out for James, so all you do is press send there too.</p>
-          <form class="ct-form" data-ct novalidate>
+          <p>Fill this in and press send. It comes straight to Kai and James, and we’ll reply by email.</p>
+          <form class="ct-form" data-contact="From the Contact page" novalidate>
             <label>Your name<input name="name" autocomplete="name" required></label>
-            <label>Email (optional)<input name="email" type="email" autocomplete="email"></label>
+            <label>Email<input name="email" type="email" autocomplete="email" required></label>
             <label class="full">About
               <select name="topic">
                 <option>A training camp</option>
@@ -127,10 +129,11 @@
               </select>
             </label>
             <label class="full">Your question<textarea name="msg" rows="4"></textarea></label>
-            <label class="ct-call full"><input type="checkbox" name="call"><span>I’d like a free phone call with Kai or James</span></label>
+            <label class="ct-call full"><input type="checkbox" name="call"><span>For a more detailed chat, book a free call with Kai or James</span></label>
             <label class="ct-phone full">Your phone number<input name="phone" type="tel" autocomplete="tel" placeholder="07…"></label>
-            <button class="ct-btn" type="submit">Send on WhatsApp</button>
-            <p class="ct-msg" data-ct-msg aria-live="polite"></p>
+            <label class="ct-hp" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
+            <button class="ct-btn" type="submit">Send question</button>
+            <p class="ct-msg" data-contact-msg aria-live="polite"></p>
           </form>
         </section>
       </div>
@@ -154,22 +157,9 @@
       const nav = document.querySelector("[data-nav]"), t = document.querySelector("[data-nav-toggle]");
       t.addEventListener("click", () => t.setAttribute("aria-expanded", nav.classList.toggle("is-open")));
       document.querySelectorAll("[data-year]").forEach(el => { el.textContent = new Date().getFullYear(); });
-      /* the form: no inbox, it writes the message into WhatsApp for James */
-      const f = document.querySelector("[data-ct]"), out = document.querySelector("[data-ct-msg]");
-      const call = f.elements.call, phone = f.elements.phone;
-      call.addEventListener("change", () => { f.classList.toggle("wants-call", call.checked); phone.required = call.checked; if (call.checked) phone.focus(); });
-      f.addEventListener("submit", e => {
-        e.preventDefault();
-        const v = n => (f.elements[n].value || "").trim();
-        if (!v("name")) { f.elements.name.reportValidity(); f.elements.name.focus(); return; }
-        if (call.checked && !v("phone")) { phone.reportValidity(); phone.focus(); return; }
-        const text = [`Hi James, it's ${v("name")}.`, `About: ${v("topic")}.`, v("msg"), v("email") ? `Email: ${v("email")}` : "", call.checked ? `Please call me on ${v("phone")}.` : ""].filter(Boolean).join("\n");
-        const url = "https://wa.me/447503175777?text=" + encodeURIComponent(text);
-        window.open(url, "_blank", "noopener");
-        out.innerHTML = `WhatsApp should now be open with your message ready: just press send. Didn’t open? <a href="${url}" target="_blank" rel="noopener">Message James on WhatsApp</a>.`;
-      });
     })();
   </script>
-  <script src="../fx.js?v=20261203e" defer></script>
+  <script src="contact-form.js?v=20261204"></script>
+  <script src="../fx.js?v=20261204" defer></script>
 </body>
 </html>

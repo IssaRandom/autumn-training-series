@@ -32,6 +32,8 @@ const TABS = {
   Settings: ['key', 'value', 'notes'],
   Codes: ['email', 'code_hash', 'expires', 'attempts'],
   Sessions: ['token_hash', 'email', 'expires', 'created'],
+  /* Website questions (4 Dec 2026, Kai): every contact form on the site lands here, with the page it was sent from. */
+  Contacts: ['created', 'name', 'email', 'phone', 'wants_call', 'topic', 'interests', 'message', 'source', 'page', 'section', 'came_from', 'status', 'notes'],
   Manual: ['parent_name', 'parent_email', 'parent_phone', 'sailor_first_name', 'sailor_surname', 'rig', 'camp_id', 'sent', 'references', 'notes'],
 };
 /* Payment rule (James, 11 Nov 2026): payment is due 7 days after booking or 7 days before the camp starts,
@@ -46,6 +48,7 @@ const BOOKINGS_SHEET_ID = '1cB40dfU56JunGSR18VKJZGjuG0RsuolWuCDS0fu516A';
 const SHEET_NAMES = {
   Bookings: 'Online bookings', Camps: 'Online camps', Parents: 'Parents', Sailors: 'Sailors',
   Settings: 'Booking settings', Codes: 'Sign-in codes', Sessions: 'Sign-in sessions', Manual: 'Manual bookings',
+  Contacts: 'Website contacts',
 };
 const STATUSES = ['Awaiting payment', 'Paid', 'Confirmed', 'Waitlist', 'Cancelled'];
 const ACTIVE = s => s !== 'Cancelled';
@@ -73,6 +76,7 @@ function doPost(e) {
 const ACTIONS = {
   /* Public */
   camps: () => publicCamps_(),
+  contact: req => contact_(req),
   requestCode: req => requestCode_(req.email, req.human),
   verifyCode: req => verifyCode_(req.email, req.code),
 
@@ -902,6 +906,45 @@ function withLock_(fn) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) fail_('We are busy right now. Please try again in a moment.');
   try { const r = fn(); SpreadsheetApp.flush(); return r; } finally { lock.releaseLock(); }
+}
+
+/* ---------------- Website questions (contact forms) ----------------
+ * 4 Dec 2026 (Kai): the forms on the site email us instead of opening WhatsApp, and we answer by email.
+ * Each question is saved in "Website contacts" with WHERE it was sent from (page, section, the page before),
+ * so a question from the Volos coaching page can be handled differently from one on a general guide.
+ * No email goes to the address typed in (that would let anyone use us to send mail); James and Kai get a copy
+ * with Reply-To set to the sender, so pressing Reply answers them. */
+const CONTACT_PER_EMAIL = 4;   // per hour, per address
+const CONTACT_PER_HOUR = 60;   // per hour, everyone together
+function contact_(req) {
+  if (req.website) return { sent: true };   // honeypot field filled in: a bot. Pretend it worked.
+  const name = text_(req.name, 80, 'your name');
+  const email = cleanEmail_(req.email);
+  const wantsCall = req.call === true;
+  const phone = text_(req.phone, 30, wantsCall ? 'your phone number' : '');
+  const message = text_(req.message, 3000);
+  const cache = CacheService.getScriptCache();
+  const kE = 'contact:' + email, kAll = 'contact:all';
+  const nE = Number(cache.get(kE) || 0), nAll = Number(cache.get(kAll) || 0);
+  if (nE >= CONTACT_PER_EMAIL || nAll >= CONTACT_PER_HOUR || MailApp.getRemainingDailyQuota() <= MAIL_RESERVE)
+    fail_('We have had a lot of messages in the last hour. Please message James on WhatsApp instead.', 'BUSY');
+  cache.put(kE, String(nE + 1), 3600); cache.put(kAll, String(nAll + 1), 3600);
+  const row = {
+    created: new Date(), name, email, phone, wants_call: wantsCall ? 'Y' : '',
+    topic: text_(req.topic, 80), interests: text_(req.interests, 200), message,
+    source: text_(req.source, 120), page: text_(req.page, 200), section: text_(req.section, 80), came_from: text_(req.came_from, 300),
+    status: 'New', notes: '',
+  };
+  if (!sh_('Contacts')) setup();   // first question after this update: add the tab
+  append_('Contacts', row);
+  const s = settings_();
+  const where = row.source || row.page || 'the website';
+  const line = (k, v) => v ? `<tr><td style="padding:3px 12px 3px 0;color:#667"><b>${k}</b></td><td style="padding:3px 0">${esc_(v)}</td></tr>` : '';
+  notifyAdmins_(s, `Website question from ${name} (${where})${wantsCall ? ': wants a call' : ''}`,
+    `<p><strong>${esc_(name)}</strong> sent a question from <strong>${esc_(where)}</strong>. Press Reply to answer them by email.</p>
+     <table style="border-collapse:collapse;font-size:14px">${line('Email', email)}${line('Wants a call', wantsCall ? 'Yes: ' + phone : '')}${line('Phone', wantsCall ? '' : phone)}${line('About', row.topic)}${line('Interested in', row.interests)}${line('Page', row.page)}${line('Section', row.section)}${line('Came from', row.came_from)}</table>
+     <p style="white-space:pre-wrap;padding:12px 14px;background:#f3f6fa;border-radius:8px">${esc_(message || '(no message)')}</p>`, email);
+  return { sent: true };
 }
 
 /* ---------------- Small utilities ---------------- */
