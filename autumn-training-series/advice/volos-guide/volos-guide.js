@@ -252,14 +252,35 @@
     });
   }
 
-  /* ---------- 400 dots: 260 men + 140 women. Starts once most of the figure is on screen (James, 3 Dec: it fired too early) ---------- */
-  const dots = $("[data-dots]");
-  if (dots) {
-    const grid = $("[data-dots-grid]", dots);
-    let html = "";
-    for (let i = 0; i < 400; i++) html += `<i class="${i < 260 ? "m" : "w"}" style="--d:${Math.round(i * 2.2 + Math.random() * 120)}"></i>`;
-    grid.innerHTML = html;
-    inView([dots], { margin: "0px 0px -22% 0px", threshold: .35, on: el => $$("[data-count-to]", el).forEach(n => countUp(n, +n.dataset.countTo, 1100)) });
+  /* ---------- Who raced in 2026 (4 Dec, Kai): one dot per sailor by nation, from the official Aarhus final results.
+     [IOC code, ISO code for the flag, name, men, women]. Top 10 show; the rest open with "Show all". ---------- */
+  const nat = $("[data-nations]");
+  if (nat) {
+    const N = [["GER","de","Germany",37,11],["USA","us","United States",28,14],["ITA","it","Italy",26,6],["SWE","se","Sweden",18,5],["GBR","gb","Great Britain",16,6],
+      ["ESP","es","Spain",10,6],["DEN","dk","Denmark",10,4],["IRL","ie","Ireland",10,3],["NED","nl","Netherlands",10,3],["GRE","gr","Greece",8,6],
+      ["POL","pl","Poland",9,6],["SUI","ch","Switzerland",9,4],["CAN","ca","Canada",7,5],["NOR","no","Norway",7,5],["BEL","be","Belgium",10,1],
+      ["CZE","cz","Czechia",6,4],["CRO","hr","Croatia",6,3],["AUS","au","Australia",5,3],["NZL","nz","New Zealand",8,1],["FRA","fr","France",6,1],
+      ["EST","ee","Estonia",5,2],["TUR","tr","Türkiye",4,3],["BAH","bs","Bahamas",4,2],["ISR","il","Israel",4,2],["FIN","fi","Finland",3,2],
+      ["POR","pt","Portugal",3,2],["SGP","sg","Singapore",3,2],["BRA","br","Brazil",3,1],["HKG","hk","Hong Kong",2,2],["JPN","jp","Japan",2,2],
+      ["LAT","lv","Latvia",4,0],["LTU","lt","Lithuania",4,0],["AHO","cw","Netherlands Antilles",3,0],["CHI","cl","Chile",2,1],["HUN","hu","Hungary",3,0],
+      ["MLT","mt","Malta",2,1],["PER","pe","Peru",2,1],["PUR","pr","Puerto Rico",2,0],["SLO","si","Slovenia",2,0],["AUT","at","Austria",0,1],
+      ["CAY","ky","Cayman Islands",0,1],["MEX","mx","Mexico",1,0],["UKR","ua","Ukraine",1,0],["URU","uy","Uruguay",1,0],["VIN","vc","St Vincent & the Grenadines",1,0]];
+    N.sort((a, b) => (b[3] + b[4]) - (a[3] + a[4]) || b[3] - a[3]);
+    const TOP = 10;
+    $("[data-nat-rows]", nat).innerHTML = N.map(([c, iso, name, m, w], i) => {
+      let d = ""; for (let k = 0; k < m + w; k++) d += `<i class="${k < m ? "m" : "w"}" style="--d:${k * 18}"></i>`;
+      return `<li class="${c === "GBR" ? "is-us " : ""}${i >= TOP ? "is-more" : ""}" aria-label="${name}: ${m} men, ${w} women">` +
+        `<span class="vg-nat__who" aria-hidden="true"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/flags/4x3/${iso}.svg" width="20" height="15" alt="" loading="lazy" decoding="async"><b>${c}</b></span>` +
+        `<span class="vg-nat__dots" aria-hidden="true">${d}</span><span class="vg-nat__n" aria-hidden="true"><b class="m">${m}</b> <b class="w">${w}</b></span></li>`;
+    }).join("");
+    const more = $("[data-nat-more]", nat);
+    more.addEventListener("click", () => {
+      const open = nat.classList.toggle("is-all");
+      more.setAttribute("aria-expanded", open);
+      more.textContent = open ? "Show the top 10" : "Show all 45 nations";
+      if (!open) nat.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+    });
+    inView([nat], { margin: "0px 0px -20% 0px", threshold: .25, once: true, on: el => $$("[data-count-to]", el).forEach(n => countUp(n, +n.dataset.countTo, 1100)) });
   }
 
   /* ---------- Waiting-list simulator (Kai's rule; GBR = his 2026 figures, the rest are examples) ----------
@@ -354,17 +375,17 @@
       cancelAnimationFrame(raf2);
       if (reduce) { at(360); return; }
       auto = true;
-      const t0 = performance.now(), D = 4200;
+      const t0 = performance.now(), D = 5200;
       const f = now => { const k = Math.min(1, (now - t0) / D); at(k * 360); if (k < 1) raf2 = requestAnimationFrame(f); else auto = false; };
       raf2 = requestAnimationFrame(f);
     };
-    const scrub = () => {
-      if (auto) return;
-      if (reduce) { at(360); return; }
-      const r = race.getBoundingClientRect(), vh = innerHeight;
-      at(smooth(clamp((vh * .9 - r.top) / (vh * .6), 0, 1)) * 360);
-    };
-    scrub(); onScroll.push(scrub);
+    /* 4 Dec (Kai): the scroll-driven race was over before you could see it. Now it waits until the whole board is on screen,
+       pauses a beat, then runs on a clock; leaving resets it so it races again next time. */
+    let wait = 0;
+    at(reduce ? 360 : 0);
+    inView([race], { threshold: .8, margin: "0px 0px -8% 0px",
+      on: () => { clearTimeout(wait); wait = setTimeout(run, 650); },
+      off: () => { clearTimeout(wait); cancelAnimationFrame(raf2); auto = false; at(0); } });
     $("[data-race-go]", race).addEventListener("click", run);
   }
 
@@ -447,20 +468,27 @@
 
   inView([$("[data-drive]")], { threshold: .4 });
 
-  /* ---------- Thermometer: 18 → 41 °C as the heat paragraph is read ---------- */
+  /* ---------- Thermometer: 18 → 42 °C on a timer (4 Dec, Kai: tied to scroll it only hit 40 once you were past the text).
+     Starts when the thermometer comes on screen, climbs on its own (fast, then creeping into the red), resets when it leaves. ---------- */
   const therm = $("[data-therm]");
   if (therm && !reduce) {
-    const para = therm.parentElement, read = $("[data-therm-n]", therm);
-    const upd = () => {
-      const r = para.getBoundingClientRect(), vh = innerHeight;
-      const k = clamp((vh * .85 - r.top) / (r.height + vh * .3), 0, 1);
-      const t = 18 + k * 23;
+    const read = $("[data-therm-n]", therm);
+    let rafT = 0, waitT = 0;
+    const set = t => {
       therm.style.setProperty("--h", ((t - 15) / 30).toFixed(3));
-      therm.style.setProperty("--glow", Math.max(0, (t - 32) / 9).toFixed(2));
+      therm.style.setProperty("--glow", clamp((t - 32) / 9, 0, 1).toFixed(2));
       read.textContent = Math.round(t);
     };
-    onScroll.push(upd); upd();
-  } else if (therm) $("[data-therm-n]", therm).textContent = "40";
+    const climb = () => {
+      const t0 = performance.now(), D = 6500;
+      const f = now => { const k = Math.min(1, (now - t0) / D); set(18 + (1 - Math.pow(1 - k, 2.2)) * 24); if (k < 1) rafT = requestAnimationFrame(f); };
+      rafT = requestAnimationFrame(f);
+    };
+    set(18);
+    inView([therm], { threshold: .6, margin: "0px 0px -10% 0px",
+      on: () => { clearTimeout(waitT); waitT = setTimeout(climb, 400); },
+      off: () => { clearTimeout(waitT); cancelAnimationFrame(rafT); set(18); } });
+  } else if (therm) $("[data-therm-n]", therm).textContent = "42";
 
   /* ---------- Heat scene (James, 3 Dec, round 2 on his painted layers): sky → island rises with yachts at anchor → deep sea → page.
      One number p (0–1) for how far through the pinned stretch you are; every layer reads its own slice of it. ---------- */
@@ -505,7 +533,7 @@
      3 Dec: chips instead of a slider; the view never zooms out past street level (a 20 min ring may run off the edges). ---------- */
   const mapFig = $("[data-map]");
   if (mapFig) {
-    const POIS = [["p",39.352813,22.962804,"Ζολώτα Χριστίνα"],["s",39.353077,22.962625,"AB Vassilopoulos"],["p",39.353426,22.962063,"Τσιότσιος Αθανάσιος"],["h",39.352516,22.961015,"Volos General Hospital"],["p",39.353722,22.961773,"Παπαγεωργίου Αργύριος"],["p",39.354633,22.959924,"Πιτόπουλος Ευάγγελος"],["p",39.358599,22.964405,"Παπαγεωργίου-Λιάπη Ολυμπία"],["p",39.359136,22.967452,"Κλίμα Κατερίνα"],["p",39.356081,22.957042,"Μεφσούτ Χρήστος"],["s",39.359515,22.964223,"My market"],["p",39.359493,22.963581,"Μεφσούτ Νικόλαος"],["s",39.357041,22.955064,"Statha store"],["p",39.361062,22.965602,"Τσεργάς Χρυσόστομος-Αθανάσιος"],["s",39.357987,22.955144,""],["p",39.358199,22.95527,"Σιτοκωνσταντίνου Χρήστος"],["p",39.357663,22.953976,"Μητσιού Παναγιώτα"],["p",39.360613,22.956879,"Αλεξανδρόπουλος Άγγελος"],["p",39.361925,22.959418,"Αλεξανδρόπουλος Ιωάννης"],["s",39.362227,22.957239,"My market"],["s",39.358524,22.950762,"AB Vassilopoulos"],["p",39.364418,22.962931,"Τσικρικά Παρασκευή"],["p",39.35953,22.950536,"Κόκκαλης Ιωάννης"],["p",39.36191,22.953523,"Τσιόλκα Αποστολία"],["p",39.359027,22.949963,"Μπατζιάκας Κωνσταντίνος"],["p",39.363551,22.956382,"Στάθης Αριστείδης"],["p",39.359104,22.949801,"Ρούσσου Εριφύλη"],["p",39.35973,22.949935,"Οισπιρίκος Άγγελος"],["p",39.359183,22.94902,"Διδάγγελος Νικόλαος"]];
+    const POIS = [["p",39.352813,22.962804,"Ζολώτα Χριστίνα"],["s",39.353077,22.962625,"AB Vassilopoulos"],["p",39.353426,22.962063,"Τσιότσιος Αθανάσιος"],["h",39.352516,22.961015,"Volos General Hospital"],["p",39.353722,22.961773,"Παπαγεωργίου Αργύριος"],["p",39.354633,22.959924,"Πιτόπουλος Ευάγγελος"],["p",39.358599,22.964405,"Παπαγεωργίου-Λιάπη Ολυμπία"],["p",39.359136,22.967452,"Κλίμα Κατερίνα"],["p",39.356081,22.957042,"Μεφσούτ Χρήστος"],["s",39.359515,22.964223,"My market"],["p",39.359493,22.963581,"Μεφσούτ Νικόλαος"],["s",39.357041,22.955064,"Statha store"],["p",39.361062,22.965602,"Τσεργάς Χρυσόστομος-Αθανάσιος"],["p",39.358199,22.95527,"Σιτοκωνσταντίνου Χρήστος"],["p",39.357663,22.953976,"Μητσιού Παναγιώτα"],["p",39.360613,22.956879,"Αλεξανδρόπουλος Άγγελος"],["p",39.361925,22.959418,"Αλεξανδρόπουλος Ιωάννης"],["s",39.362227,22.957239,"My market"],["s",39.358524,22.950762,"AB Vassilopoulos"],["p",39.364418,22.962931,"Τσικρικά Παρασκευή"],["p",39.35953,22.950536,"Κόκκαλης Ιωάννης"],["p",39.36191,22.953523,"Τσιόλκα Αποστολία"],["p",39.359027,22.949963,"Μπατζιάκας Κωνσταντίνος"],["p",39.363551,22.956382,"Στάθης Αριστείδης"],["p",39.359104,22.949801,"Ρούσσου Εριφύλη"],["p",39.35973,22.949935,"Οισπιρίκος Άγγελος"],["p",39.359183,22.94902,"Διδάγγελος Νικόλαος"]];
     const KIND = { s: ["supermarket", "Supermarket"], p: ["pharmacy", "Pharmacy"], h: ["hospital", "Hospital"] };
     const club = [+mapFig.dataset.lat, +mapFig.dataset.lon];
     const canvas = $("[data-map-canvas]", mapFig), chips = $$("[data-walkchips] button", mapFig), minsEl = $("[data-walk-n]", mapFig);
@@ -541,7 +569,9 @@
       const pins = POIS.map(p => {
         const [k, label] = KIND[p[0]];
         const mk = L.marker([p[1], p[2]], { icon: L.divIcon({ className: "", html: `<span class="vg-pin k-${k}"></span>`, iconSize: [14, 14], iconAnchor: [7, 7] }) })
-          .bindTooltip(p[3] ? `${label}: ${p[3]}` : label, { direction: "top", offset: [0, -6] }).addTo(map);
+          .bindTooltip(`${label}: ${p[3]}<small>Open in Google Maps ↗</small>`, { direction: "top", offset: [0, -6] }).addTo(map);
+        /* 4 Dec (Kai): a dot opens that place in Google Maps (searched by name around its spot, so the listing comes up) */
+        mk.on("click", () => window.open(`https://www.google.com/maps/search/${encodeURIComponent(p[3])}/@${p[1]},${p[2]},19z`, "_blank", "noopener"));
         return { mk, d: dist(club, [p[1], p[2]]) };
       });
       const MINZ = 14.25, MAXZ = 16.25;
@@ -697,24 +727,5 @@
     $("[data-slots-all]", slots).addEventListener("click", () => { slots.classList.add("is-tried"); all.forEach((b, i) => setTimeout(() => reveal(b), reduce ? 0 : i * 70)); });
   }
 
-  /* ---------- Contact forms (3 Dec): no inbox needed — sending opens WhatsApp to James with the message written out.
-     Ticking "phone call" makes the phone number required. Also nudges people into the information group. ---------- */
-  const WA = "447503175777", GROUP = "https://chat.whatsapp.com/Ela5XJPNzAq9mNSzR45p3q";
-  $$("[data-contact]").forEach(form => {
-    const call = $('input[name="call"]', form), phone = $('input[name="phone"]', form), out = $("[data-contact-msg]", form);
-    if (call && phone) call.addEventListener("change", () => { phone.required = call.checked; if (call.checked) phone.focus(); });
-    form.addEventListener("submit", e => {
-      e.preventDefault();
-      const v = n => { const el = form.elements[n]; return el && el.value ? el.value.trim() : ""; };
-      if (!v("name")) { form.elements.name.reportValidity(); form.elements.name.focus(); return; }
-      if (call && call.checked && !v("phone")) { phone.required = true; phone.reportValidity(); phone.focus(); return; }
-      const wants = $$('fieldset input[type="checkbox"]:checked', form).map(x => x.parentElement.textContent.trim());
-      const lines = [`Hi James, it's ${v("name")}.`, form.dataset.contact ? `(${form.dataset.contact})` : "",
-        wants.length ? `Interested in: ${wants.join(", ")}.` : "", v("msg"), v("email") ? `Email: ${v("email")}` : "",
-        call && call.checked ? `Please call me on ${v("phone")}.` : ""].filter(Boolean);
-      const url = `https://wa.me/${WA}?text=${encodeURIComponent(lines.join("\n"))}`;
-      window.open(url, "_blank", "noopener");
-      out.innerHTML = `WhatsApp should now be open with your message ready: just press send. Didn’t open? <a href="${url}" target="_blank" rel="noopener">Message James on WhatsApp</a>.<br>For updates before anyone else, <a href="${GROUP}" target="_blank" rel="noopener noreferrer">join our WhatsApp information group</a>.`;
-    });
-  });
+  /* Contact forms: contact/contact-form.js (4 Dec: they email us now, not WhatsApp). */
 })();

@@ -64,6 +64,15 @@ same camp get one email. Each sailor goes into **Online bookings** with a refere
 is marked `Sent`, so it is never sent twice.
 If that sailor is already counted in the camp's `signups_offline`, lower that number by one so they aren't counted twice.
 
+## 5d. Website questions by email (4 Dec 2026)
+The "Ask a question" forms (Contact page, Guide to Volos, Volos coaching page) now send to this script instead of
+opening WhatsApp. Each question is saved on a new **Website contacts** tab with the page and section it came from
+and the page the person was on before, and James and Kai (`notify_emails`) get an email. Press **Reply** in that
+email to answer the person (Reply-To is their address). Nothing is emailed to the address typed into the form.
+**Install:** paste the new `Code.gs`, save, run **setup** once (adds the tab), then Deploy ▸ Manage deployments ▸
+✏ ▸ New version (same URL). Until then the forms fall back to offering WhatsApp with the message written out.
+Use the `status` column (New / Replied / Call booked) to keep track.
+
 ### Optional: bot check on sign-in (Cloudflare Turnstile, free)
 Stops scripts from requesting sign-in codes in bulk (which would use up the 100-a-day email limit and lock
 parents out). Most parents never see it; occasionally Cloudflare shows a single tick box.

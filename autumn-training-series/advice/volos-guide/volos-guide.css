@@ -9,6 +9,9 @@
 .vg-page .g-sec [class^="vg-"] p:not(.vg-lede), .vg-page .g-sec p[class^="vg-"], .vg-page .g-sec p.note__label + p ~ p { font-size: inherit; line-height: 1.5; margin: 0; }
 .vg-page .g-sec .vg-elig__list li p, .vg-page .g-sec .vg-stay__list li p, .vg-page .g-sec .vg-fails li p, .vg-page .g-sec .vg-spec__text p, .vg-page .g-sec .vg-bottom p:not(.vg-bottom__lab), .vg-page .g-sec .vg-heatwrap > p { font-size: 17px; line-height: 1.7; }
 .vg-page .g-sec .vg-spec__text p, .vg-page .g-sec .vg-heatwrap > p { margin: 0 0 16px; }
+/* 4 Dec (Kai): a clear gap between the three openness paragraphs (the [class^="vg-"] reset was beating the line above) */
+.vg-page .g-sec .vg-spec .vg-spec__text p { margin: 0 0 30px; }
+.vg-page .g-sec .vg-spec .vg-spec__text p:last-child { margin-bottom: 0; }
 .vg-page .g-sec .vg-week__head, .vg-page .g-sec .vg-board__head, .vg-page .g-sec .vg-road__head, .vg-page .g-sec .vg-kit__lab, .vg-page .g-sec .vg-spec__kick, .vg-page .g-sec .vg-bottom__lab { font-size: .72rem; line-height: 1.3; }
 .vg-page .g-sec .vg-week__head { margin-bottom: 12px; } .vg-page .g-sec .vg-board__head { margin-bottom: 10px; } .vg-page .g-sec .vg-kit__lab { margin-bottom: 10px; }
 .vg-page .g-sec .vg-spec__kick { font-size: .68rem; margin-bottom: 8px; } .vg-page .g-sec .vg-bottom__lab { margin-bottom: 6px; }
@@ -215,6 +218,9 @@
 .vg-map .leaflet-container { background: #0d1626; font: inherit; }
 .vg-map .leaflet-tooltip { background: var(--navy-950); color: #fff; border: 0; border-radius: 7px; font: 600 .74rem var(--font); box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
 .vg-map .leaflet-tooltip::before { display: none; }
+.vg-map .leaflet-tooltip small { display: block; margin-top: 2px; font-weight: 500; font-size: .66rem; color: var(--blue-300, #8fb4ff); }
+.vg-map .leaflet-marker-icon:has(.vg-pin) { cursor: pointer; }
+.vg-pin { position: relative; } .vg-pin::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; }   /* bigger tap target */
 .vg-map .leaflet-control-attribution { display: none; }
 .vg-map .leaflet-bar a { background: var(--surface-2); color: var(--heading); border-color: var(--line); }
 
@@ -1063,3 +1069,56 @@
 .vg-page .g-sec .vg-slots .vg-slots__head { font-size: 1.7rem !important; line-height: 1.05 !important; margin-bottom: 14px !important; }
 .vg-page .g-sec .vg-slots .vg-slots__dare { font-size: 1.45rem !important; }
 @media (max-width: 700px) { .vg-page .g-sec .vg-slots .vg-slots__head { font-size: 1.4rem !important; } }
+
+/* 4 Dec (Kai): accent buttons keep white text over the body link colour. */
+.vg-page .g-sec a.btn.btn-accent, .vg-page .g-sec a.btn.btn-accent:hover, .vg-page .g-sec a.btn.btn-accent:visited { color: #fff; }
+/* 4 Dec: contact forms email us. Spam trap people never see; error state. */
+.vg-hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.vg-contact__msg.is-err { color: #ff9b9b; }
+
+/* ---------- Who raced in 2026 (4 Dec): one dot per sailor, by nation ---------- */
+.vg-nat { --w: #ff7fb0; margin: 22px 0 26px; padding: 18px 18px 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+.vg-page .g-sec .vg-nat p { margin: 0; }
+.vg-nat__top { display: grid; gap: 6px; margin-bottom: 14px; }
+.vg-page .g-sec .vg-nat__kick { font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.vg-page .g-sec .vg-nat__totals { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: .85rem; color: var(--muted); }
+.vg-nat__totals b { font: 800 1.6rem/1 "Barlow Condensed", sans-serif; margin-right: 4px; color: var(--heading); }
+.vg-nat .m { color: var(--q); } .vg-nat .w { color: var(--w); }
+.vg-nat__totals .m b { color: var(--q); } .vg-nat__totals .w b { color: var(--w); }
+.vg-page .g-sec .vg-nat__limit { justify-self: start; padding: 4px 10px; border-radius: 99px; border: 1px dashed var(--line-strong, var(--line)); font-size: .78rem; color: var(--ink-2); }
+.vg-nat__rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.vg-nat__rows li { display: grid; grid-template-columns: 64px 1fr 52px; align-items: center; gap: 10px; padding: 3px 6px; border-radius: 8px; }
+.vg-nat__rows li.is-more { display: none; }
+.vg-nat.is-all .vg-nat__rows li.is-more { display: grid; }
+.vg-nat__rows li.is-us { background: color-mix(in srgb, var(--sun) 12%, transparent); box-shadow: inset 3px 0 0 var(--sun); }
+.vg-nat__who { display: flex; align-items: center; gap: 7px; font-size: .78rem; color: var(--ink); }
+.vg-nat__who img { width: 20px; height: 15px; border-radius: 2px; object-fit: cover; box-shadow: 0 0 0 1px rgba(255, 255, 255, .15); }
+.vg-nat__dots { display: flex; flex-wrap: wrap; gap: 3px; }
+.vg-nat__dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--q); opacity: 0; transform: scale(.2); transition: opacity .3s, transform .35s cubic-bezier(.3, 1.5, .5, 1); transition-delay: calc(var(--d) * 1ms); }
+.vg-nat__dots i.w { background: var(--w); }
+.vg-nat.is-in .vg-nat__dots i, .vg-nat.is-all .vg-nat__dots i { opacity: 1; transform: none; }
+.vg-nat__n .w { margin-left: 4px; }
+.vg-nat__n { text-align: right; font: 800 .95rem/1 "Barlow Condensed", sans-serif; white-space: nowrap; }
+.vg-page .g-sec .vg-nat__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; font-size: .74rem; color: var(--muted); }
+@media (max-width: 600px) {
+  .vg-nat { padding: 14px 12px 12px; }
+  .vg-nat__rows li { grid-template-columns: 54px 1fr 44px; gap: 8px; padding: 3px 4px; }
+  .vg-nat__dots { gap: 2px; } .vg-nat__dots i { width: 6px; height: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .vg-nat__dots i { opacity: 1 !important; transform: none !important; transition: none !important; } }
+
+/* ---------- Why pre-train (4 Dec): four titled reasons, photo strip on top ---------- */
+.vg-pre { list-style: none; margin: 18px 0 24px; padding: 0; display: grid; gap: 14px; counter-reset: pre; }
+.vg-pre li { counter-increment: pre; display: grid; overflow: hidden; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+.vg-pre__img { position: relative; height: 150px; }
+.vg-pre__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vg-pre__img::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, color-mix(in srgb, var(--surface) 92%, transparent)); pointer-events: none; }
+.vg-pre__credit { position: absolute; right: 8px; top: 8px; z-index: 1; padding: 3px 8px; border-radius: 99px; background: rgba(0, 0, 0, .55); font-size: .66rem; color: #fff; }
+.vg-pre__credit a { color: #fff; }
+.vg-pre__body { position: relative; padding: 0 18px 18px; margin-top: -26px; z-index: 1; }
+.vg-page .g-sec .vg-pre p.vg-pre__h { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font: 800 1.35rem/1.05 "Barlow Condensed", var(--font-display), sans-serif; text-transform: uppercase; color: var(--heading); }
+.vg-pre__h::after { content: counter(pre); margin-left: auto; font-size: .9rem; color: var(--muted); }
+.vg-pre__ico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--navy-950, #0b1424); border: 1px solid var(--line); color: var(--sun); box-shadow: 0 8px 20px rgba(0, 0, 0, .35); }
+.vg-pre__ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.vg-page .g-sec .vg-pre__body > p:not(.vg-pre__h) { margin: 0; font-size: 16px; line-height: 1.65; }
+@media (min-width: 900px) { .vg-pre { grid-template-columns: 1fr 1fr; } }
