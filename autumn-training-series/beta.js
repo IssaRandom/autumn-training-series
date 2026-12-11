@@ -57,7 +57,7 @@
   const detailEl = document.querySelector("[data-camp-detail]");
   const panelImg = document.querySelector("[data-camp-img]");
   const inline = window.matchMedia("(max-width: 860px)");
-  const campsAll = C ? events.filter(e => e.type === "bts-camp" && !e.placeholder && D[e.id]).sort((a, b) => C.parse(a.start) - C.parse(b.start)) : [];
+  const campsAll = C ? events.filter(e => e.type === "bts-camp" && !e.placeholder && D[e.id] && D[e.id].season !== "summer")  /* summer camps live on /camps/ and Road to Volos (11 Dec) */.sort((a, b) => C.parse(a.start) - C.parse(b.start)) : [];
   const isDone = e => C.parse(e.end) < C.today;
   const countdown = e => {
     const days = Math.round((C.parse(e.start) - C.today) / 864e5);

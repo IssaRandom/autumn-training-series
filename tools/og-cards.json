@@ -27,6 +27,10 @@
   "img": "/assets/og/calendar.jpg",
   "alt": "The UK ILCA calendar: National Opens, championships, internationals, selection deadlines and our camps. One page."
  },
+ "camps/": {
+  "img": "/assets/og/camps.jpg",
+  "alt": "Training camps: Winter 2026/27 and the summer 2027 road to Volos, on one page."
+ },
  "camps/christmas-camp-2026/": {
   "img": "/assets/og/christmas-camp-2026.jpg",
   "alt": "Christmas Camp: 19–23 December 2026 · ILCA 4 & 6 · coached by James Foster and Kai Wolgram."
@@ -35,6 +39,22 @@
   "img": "/assets/og/february-camp-2027.jpg",
   "alt": "February Training Camp: 15–19 February 2027 · ILCA 4 & 6 · coached by James Foster and Kai Wolgram."
  },
+ "camps/hayling-weekend-2027/": {
+  "img": "/assets/og/hayling-weekend-2027.jpg",
+  "alt": "Hayling Island Weekend: 12–13 June 2027 · ILCA 4 & 6 · coached by James Foster and Kai Wolgram."
+ },
+ "camps/july-poole-2027/": {
+  "img": "/assets/og/july-poole-2027.jpg",
+  "alt": "July Poole Camp: 16–21 July 2027 · ILCA 4 & 6 · coached by James Foster and Kai Wolgram."
+ },
+ "camps/lymington-weekend-2027/": {
+  "img": "/assets/og/lymington-weekend-2027.jpg",
+  "alt": "Lymington Weekend: 26–27 June 2027 · ILCA 4 & 6 · coached by James Foster and Kai Wolgram."
+ },
+ "camps/may-half-term-2027/": {
+  "img": "/assets/og/may-half-term-2027.jpg",
+  "alt": "May Half-Term Camp: 29 May – 6 June 2027 · ILCA 4 & 6 · coached by James Foster and Kai Wolgram."
+ },
  "camps/new-year-camp-1-2026/": {
   "img": "/assets/og/new-year-camp-1-2026.jpg",
   "alt": "New Year's Camp #1: 27–30 December 2026 · ILCA 4 & 6 · coached by James Foster and Kai Wolgram."
@@ -42,6 +62,10 @@
  "camps/volos-worlds-2027/": {
   "img": "/assets/og/volos-worlds-2027.jpg",
   "alt": "Coaching in Volos: 5 days of pre-training, a rest day and 6 days of race support. Residential and charter available."
+ },
+ "camps/weymouth-summer-2027/": {
+  "img": "/assets/og/weymouth-summer-2027.jpg",
+  "alt": "Weymouth Summer Camp: 2–5 July 2027 · ILCA 4 & 6 · coached by James Foster and Kai Wolgram."
  },
  "camps/winter-series-10-2027/": {
   "img": "/assets/og/winter-series-10-2027.jpg",

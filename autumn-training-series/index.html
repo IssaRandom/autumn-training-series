@@ -322,7 +322,7 @@
   },
   {
    "@type": "Event",
-   "@id": "https://beyondtheshift.co.uk/advice/road-to-volos/#event-summer-may",
+   "@id": "https://beyondtheshift.co.uk/camps/may-half-term-2027/#event",
    "name": "May Half-Term Camp",
    "startDate": "2027-05-29",
    "endDate": "2027-06-06",
@@ -351,11 +351,20 @@
      "@id": "https://beyondtheshift.co.uk/#kai-wolgram"
     }
    ],
-   "url": "https://beyondtheshift.co.uk/advice/road-to-volos/#stop-may"
+   "url": "https://beyondtheshift.co.uk/camps/may-half-term-2027/",
+   "description": "We're back at Poole Yacht Club, our base all winter, so the club and the routine are already familiar. Poole Harbour gives us two options: training inside the harbour, on flatter water with shifty, tidal conditions, or out in the bay for big swell and consistent breeze.",
+   "image": "https://beyondtheshift.co.uk/img/camps/reach-1200.webp",
+   "offers": {
+    "@type": "Offer",
+    "price": "810",
+    "priceCurrency": "GBP",
+    "availability": "https://schema.org/InStock",
+    "url": "https://beyondtheshift.co.uk/camps/may-half-term-2027/"
+   }
   },
   {
    "@type": "Event",
-   "@id": "https://beyondtheshift.co.uk/advice/road-to-volos/#event-summer-wpnsa",
+   "@id": "https://beyondtheshift.co.uk/camps/weymouth-summer-2027/#event",
    "name": "Weymouth Summer Camp",
    "startDate": "2027-07-02",
    "endDate": "2027-07-05",
@@ -384,11 +393,20 @@
      "@id": "https://beyondtheshift.co.uk/#kai-wolgram"
     }
    ],
-   "url": "https://beyondtheshift.co.uk/advice/road-to-volos/#stop-wpnsa"
+   "url": "https://beyondtheshift.co.uk/camps/weymouth-summer-2027/",
+   "description": "We'll be based out of WPNSA, with the conditions everyone is already familiar with, and two options each day: sailing in the harbour or out in the bay. Weymouth brings a reliable set of conditions, which keeps the number of non-sailing days to a minimum.",
+   "image": "https://beyondtheshift.co.uk/img/camps/cliffs-1200.webp",
+   "offers": {
+    "@type": "Offer",
+    "price": "360",
+    "priceCurrency": "GBP",
+    "availability": "https://schema.org/InStock",
+    "url": "https://beyondtheshift.co.uk/camps/weymouth-summer-2027/"
+   }
   },
   {
    "@type": "Event",
-   "@id": "https://beyondtheshift.co.uk/advice/road-to-volos/#event-summer-july",
+   "@id": "https://beyondtheshift.co.uk/camps/july-poole-2027/#event",
    "name": "July Poole Camp",
    "startDate": "2027-07-16",
    "endDate": "2027-07-21",
@@ -417,7 +435,16 @@
      "@id": "https://beyondtheshift.co.uk/#kai-wolgram"
     }
    ],
-   "url": "https://beyondtheshift.co.uk/advice/road-to-volos/#stop-july"
+   "url": "https://beyondtheshift.co.uk/camps/july-poole-2027/",
+   "description": "Six days back at Poole: the last block at home before we head north to Largs. Back on the water everyone knows, with the same two options as in May: inside Poole Harbour or out in Poole Bay.",
+   "image": "https://beyondtheshift.co.uk/img/camps/upwind-1200.webp",
+   "offers": {
+    "@type": "Offer",
+    "price": "540",
+    "priceCurrency": "GBP",
+    "availability": "https://schema.org/InStock",
+    "url": "https://beyondtheshift.co.uk/camps/july-poole-2027/"
+   }
   }
  ]
 }
@@ -435,9 +462,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="beta.css?v=20261204b">
-  <link rel="stylesheet" href="fx.css?v=20261204b">
-  <script src="vt.js?v=20261204b"></script>
+  <link rel="stylesheet" href="beta.css?v=20261211">
+  <link rel="stylesheet" href="fx.css?v=20261211">
+  <script src="vt.js?v=20261211"></script>
 </head>
 <body>
   <a class="sr-only" href="#main">Skip to content</a>
@@ -448,7 +475,7 @@
       <nav aria-label="Main">
         <ul class="nav-links" id="nav-links">
           <li class="mobile-only"><a href="/" aria-current="page">Home</a></li>
-          <li class="mobile-only"><a href="/#dates">Camps &amp; booking</a></li>
+          <li class="mobile-only"><a href="/camps/">Camps &amp; booking</a></li>
           <li><a href="/calendar/">Calendar</a></li>
           <li><a href="/venues/">Venues</a></li>
           <li><a href="/advice/">Advice</a></li>
@@ -456,7 +483,7 @@
           <li><a href="/account/">My bookings</a></li>
         </ul>
       </nav>
-      <a class="btn btn-accent nav-cta" href="/#dates">Book a camp</a>
+      <a class="btn btn-accent nav-cta" href="/camps/">Book a camp</a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" data-nav-toggle><span class="nt-word" aria-hidden="true"><span>Menu</span><span>Close</span></span><span class="nt-sail" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr-only">Menu</span></button>
     </div>
   </header>
@@ -474,16 +501,27 @@
       <div class="wrap hero-content">
         <a class="hero-badge hero-in" style="--d:0" href="calendar/"><span>NEW</span> 2026/27 season calendar <b aria-hidden="true">→</b></a>
         <!-- Headline + copy from the live site (James, 15 Nov: "go back to the wording we had before beta") -->
-        <h1 id="hero-title"><span class="hero-kicker hero-in" style="--d:0">Beyond the Shift · ILCA coaching</span><span class="title-line"><span style="--d:1">Autumn &amp;</span></span><span class="title-line"><span style="--d:2">Winter Training</span></span><span class="title-line"><span style="--d:3">Series</span></span></h1>
-        <p class="serif-accent hero-class hero-in" style="--d:4">ILCA 4 &amp; 6</p>
-        <p class="hero-text hero-in" style="--d:5">Connected camps at WPNSA and Poole Yacht Club, coached by British Sailing Squad sailors James Foster and Kai Wolgram.</p>
+        <h1 id="hero-title"><span class="hero-kicker hero-in" style="--d:0">Beyond the Shift · ILCA coaching</span><span class="title-line"><span style="--d:1">ILCA 4 &amp; 6</span></span><span class="title-line"><span style="--d:2">Training Camps</span></span></h1>
+        <!-- Marketing audit 11 Dec (approved by James): the locked one-liner, verbatim, split across the two lines -->
+        <p class="serif-accent hero-class hero-oneliner hero-in" style="--d:4">The same two British Sailing Squad coaches, every camp.</p>
+        <p class="hero-text hero-in" style="--d:5">For ILCA 4 and 6 sailors with national and international ambition. Camps at Poole Yacht Club and WPNSA, coached by James Foster and Kai Wolgram.</p>
         <div class="hero-actions hero-in" style="--d:6">
-          <a class="btn btn-accent" href="account/#bookings">Book a camp</a>
+          <a class="btn btn-accent" href="camps/">See camp dates</a>
           <a class="btn btn-ghost" href="calendar/?view=year&amp;rig=all">See the season</a>
         </div>
         <div class="next-camps hero-in" style="--d:7" data-next-camps hidden>
           <p class="next-camps-label">Next camps</p>
           <div class="next-camps-row" data-next-camps-row></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1b. TWO FRONT DOORS (marketing audit, approved 11 Dec): families already racing vs families moving up -->
+    <section class="section doors" aria-label="Where to start">
+      <div class="wrap">
+        <div class="doors-grid">
+          <a class="card door" href="camps/"><div class="card-body"><span class="tag">Already racing ILCA 4 or 6</span><h3>Training camps</h3><p>Winter camps at Poole, then a summer programme from Poole to Weymouth on the road to Volos.</p><span class="arrow">See camp dates </span></div></a>
+          <a class="card door" href="advice/new-to-ilca/"><div class="card-body"><span class="tag">Moving up from Optimist or Topper</span><h3>New to ILCAs</h3><p>Which rig, buying a boat, kit, towing, and what a first season of training and racing looks like.</p><span class="arrow">Start here </span></div></a>
         </div>
       </div>
     </section>
@@ -551,13 +589,13 @@
             <p class="eyebrow">On the water next</p>
             <h2 class="h2">Next trainings</h2>
           </div>
-          <a class="link-more arrow" href="#dates">All dates &amp; prices</a>
+          <a class="link-more arrow" href="camps/">All dates &amp; prices</a>
         </div>
         <ol class="trainings" data-next-trainings></ol>
       </div>
     </section>
 
-    <!-- 4. ADVICE HUB: titles from Kai's Website tab; only New to ILCAs is written, the rest open under-construction pages -->
+    <!-- 4. ADVICE HUB: live guides only (11 Dec, approved: coming-soon titles go last, as one line) -->
     <section class="section" id="advice">
       <div class="wrap">
         <div class="section-head reveal">
@@ -570,11 +608,12 @@
         </div>
         <div class="cards scroll-x">
           <a class="card reveal" href="advice/new-to-ilca/"><div class="card-body"><span class="tag">Basics of ILCAs</span><h3>New to ILCAs</h3><p>Rigs, kit, towing, training and racing for your first season.</p><span class="arrow">Read guide </span></div></a>
-          <div class="card reveal card-soon" aria-disabled="true"><div class="card-body"><span class="tag tag-soon">Coming soon</span><h3>Rigging guide</h3><p>Tips and tricks for how to get the most from your equipment.</p></div></div>
-          <div class="card reveal card-soon" aria-disabled="true"><div class="card-body"><span class="tag tag-soon">Coming soon</span><h3>How to structure a season</h3><p>Campaign management.</p></div></div>
-          <div class="card reveal card-soon" aria-disabled="true"><div class="card-body"><span class="tag tag-soon">Coming soon</span><h3>Transitioning from an ILCA 4 to a 6</h3></div></div>
-          <div class="card reveal card-soon" aria-disabled="true"><div class="card-body"><span class="tag tag-soon">Coming soon</span><h3>Fitness for ILCA sailing</h3></div></div>
+          <a class="card reveal" href="advice/volos-guide/"><div class="card-body"><span class="tag">ILCA 6 Worlds</span><h3>Guide to Volos</h3><p>Entry, travel, accommodation, charter boats and coaching for the 2027 Youth Worlds.</p><span class="arrow">Read guide </span></div></a>
+          <a class="card reveal" href="advice/road-to-volos/"><div class="card-body"><span class="tag">Summer 2027</span><h3>The road to Volos</h3><p>Eight stops from the February half-term to the ILCA 6 Youth Worlds.</p><span class="arrow">Read guide </span></div></a>
+          <a class="card reveal" href="advice/commonwealth-youth-games/"><div class="card-body"><span class="tag">Selection</span><h3>Commonwealth Youth Games</h3><p>Optimist and ILCA 4 in Malta, 2027: who can sail and how to apply.</p><span class="arrow">Read guide </span></div></a>
+          <a class="card reveal" href="venues/weymouth/"><div class="card-body"><span class="tag">Venue guide</span><h3>Weymouth &amp; Portland</h3><p>Which side pays, tide and swell, launching and a guide for parents.</p><span class="arrow">Read guide </span></div></a>
         </div>
+        <p class="lede soon-line">On the way: rigging, technique, how to structure a season, ILCA 4 to 6, fitness and more venue guides.</p>
       </div>
     </section>
 
@@ -658,7 +697,7 @@
           <p class="eyebrow">Winter 2026/27</p>
           <h2 class="h2" id="cta-title">Ready to take the next step?</h2>
           <p>Christmas, New Year and February camps at Poole Yacht Club are now open for booking. Make the winter count and start the spring season ahead.</p>
-          <a class="btn btn-accent arrow" href="#dates" data-splash>Book a winter camp</a>
+          <a class="btn btn-accent arrow" href="camps/" data-splash>Book a winter camp</a>
         </div>
         <div class="connected-card reveal">
           <p class="eyebrow">Stay connected</p>
@@ -681,7 +720,7 @@
         <h2>Get in touch</h2>
         <a href="https://chat.whatsapp.com/Ela5XJPNzAq9mNSzR45p3q" target="_blank" rel="noopener noreferrer">WhatsApp information group</a>
         <a href="account/">My bookings</a>
-        <a href="book/">Book a camp</a>
+        <a href="camps/">Book a camp</a>
         <a href="privacy/">Privacy notice</a>
         <a href="terms/">Terms and conditions</a>
         <a href="cancellation/">Cancellation policy</a>
@@ -700,17 +739,16 @@
       <p>Website by James Foster</p>
     </div>
   </footer>
-  <span class="beta-flag" aria-hidden="true">Beta preview</span>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
-  <script src="data/events.js?v=20261204b"></script>
-  <script src="data/camps.js?v=20261204b"></script>
-  <script src="booking/config.js?v=20261204b"></script>
-  <script src="booking/api.js?v=20261204b"></script>
-  <script src="calendar/cal-core.js?v=20261204b"></script>
-  <script src="beta.js?v=20261204b"></script>
-  <script src="fx.js?v=20261204b" defer></script>
+  <script src="data/events.js?v=20261211"></script>
+  <script src="data/camps.js?v=20261211"></script>
+  <script src="booking/config.js?v=20261211"></script>
+  <script src="booking/api.js?v=20261211"></script>
+  <script src="calendar/cal-core.js?v=20261211"></script>
+  <script src="beta.js?v=20261211"></script>
+  <script src="fx.js?v=20261211" defer></script>
 </body>
 </html>

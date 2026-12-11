@@ -972,9 +972,19 @@
     else if (e.type !== "bts-camp" && e.type !== "deadline" && !finished) facts.push(["NoR", `<span class="muted">They haven't published it yet. We'll pop it here when they do.</span>`]);
     $("[data-sheet-facts]").innerHTML = facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
 
+    const campPage = ev => {
+      const d = (window.BTS_CAMP_DETAILS || {})[ev.id];
+      if (d && d.slug) return `../camps/${d.slug}/`;
+      return ev.id === "volos-support" ? "../camps/volos-worlds-2027/" : null;
+    };
     const actions = [];
     // Every dated BTS camp books through the new booking page (it explains when a camp isn't open online yet)
     if (e.type === "bts-camp" && (e.placeholder || (e.interest && !bookable[e.id]))) actions.push(`<a class="btn btn-accent" href="https://chat.whatsapp.com/Ela5XJPNzAq9mNSzR45p3q" target="_blank" rel="noopener">Register interest ↗</a>`);
+    else if (e.type === "bts-camp" && !finished && campPage(e)) {
+      // 11 Dec (audit, approved): the camp page first, so a parent sees what the camp is before the sign-in step
+      actions.push(`<a class="btn btn-accent arrow" href="${C.esc(campPage(e))}">See the camp</a>`);
+      actions.push(`<a class="btn btn-ghost" href="../book/?camp=${encodeURIComponent(e.id)}">Book</a>`);
+    }
     else if (e.type === "bts-camp" && !finished) actions.push(`<a class="btn btn-accent arrow" href="../book/?camp=${encodeURIComponent(e.id)}">Book with BTS${online ? ` <span class="beta-tag">Online</span>` : ""}</a>`);
     else if (e.type !== "bts-camp" && e.url && !(e.links && e.links.length)) actions.push(`<a class="btn btn-accent" href="${C.esc(e.url)}" target="_blank" rel="noopener">Event page ↗</a>`);
     if (cl && clDays >= 1) actions.push(`<button type="button" class="act-btn" data-pop="remind" aria-expanded="false">${ICON.bell}<span>Remind me</span></button>`);

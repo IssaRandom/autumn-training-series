@@ -16,14 +16,14 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "autumn-tr
 # (label, href, phone-only, section prefix that makes it the current item)
 ITEMS = [
     ("Home", "/", True, ""),
-    ("Camps &amp; booking", "/#dates", True, None),
+    ("Camps &amp; booking", "/camps/", True, "camps/"),  # /camps/ hub since 11 Dec 2026 (was /#dates)
     ("Calendar", "/calendar/", False, "calendar/"),
     ("Venues", "/venues/", False, "venues/"),
     ("Advice", "/advice/", False, "advice/"),
     ("About", "/#about", False, None),
     ("My bookings", "/account/", False, "account/"),
 ]
-CTA = '<a class="btn btn-accent nav-cta" href="/#dates">Book a camp</a>'
+CTA = '<a class="btn btn-accent nav-cta" href="/camps/">Book a camp</a>'
 
 
 def current(rel_dir):

@@ -90,7 +90,7 @@ def load_camps():
             continue
         d = details.get(f["id"], {})
         # camps without their own page: the programme article stop (prog: "#stop-x") if there is one, else the homepage list
-        page = f"{SITE}/camps/{d['slug']}/" if d.get("slug") else (f"{SITE}/advice/road-to-volos/{f['prog']}" if f.get("prog") else SITE + "/#dates")
+        page = f"{SITE}/camps/{d['slug']}/" if d.get("slug") else (f"{SITE}/advice/road-to-volos/{f['prog']}" if f.get("prog") else SITE + "/camps/")
         e = {
             "@type": "Event", "@id": (page if d.get("slug") else page.split("#")[0] + "#event-" + f["id"]) + ("#event" if d.get("slug") else ""),
             "name": d.get("title") or f["name"],
@@ -170,7 +170,7 @@ def block_for(rel, h, camps):
             graph += [{k: v for k, v in c.items() if k != "_page"} for c in own]
             graph.append({"@type": "BreadcrumbList", "itemListElement": [
                 {"@type": "ListItem", "position": 1, "name": "Home", "item": SITE + "/"},
-                {"@type": "ListItem", "position": 2, "name": "Training camps", "item": SITE + "/#dates"},
+                {"@type": "ListItem", "position": 2, "name": "Training camps", "item": SITE + "/camps/"},
                 {"@type": "ListItem", "position": 3, "name": own[0]["name"], "item": url}]})
         if rel in ARTICLES:
             graph.append({"@type": "Article", "@id": url + "#article", "headline": title.split(" — ")[0].split(" – ")[0],

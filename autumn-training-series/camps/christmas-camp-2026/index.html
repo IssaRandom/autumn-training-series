@@ -166,7 +166,7 @@
      "@type": "ListItem",
      "position": 2,
      "name": "Training camps",
-     "item": "https://beyondtheshift.co.uk/#dates"
+     "item": "https://beyondtheshift.co.uk/camps/"
     },
     {
      "@type": "ListItem",
@@ -190,10 +190,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../beta.css?v=20261204b">
-  <link rel="stylesheet" href="../../fx.css?v=20261204b">
-  <link rel="stylesheet" href="../camps.css?v=20261204b">
-  <script src="../../vt.js?v=20261204b"></script>
+  <link rel="stylesheet" href="../../beta.css?v=20261211">
+  <link rel="stylesheet" href="../../fx.css?v=20261211">
+  <link rel="stylesheet" href="../camps.css?v=20261211">
+  <script src="../../vt.js?v=20261211"></script>
 </head>
 <body class="legal-page camp-page">
   <a class="sr-only" href="#main">Skip to content</a>
@@ -203,7 +203,7 @@
       <nav aria-label="Main">
         <ul class="nav-links" id="nav-links">
           <li class="mobile-only"><a href="/">Home</a></li>
-          <li class="mobile-only"><a href="/#dates">Camps &amp; booking</a></li>
+          <li class="mobile-only"><a href="/camps/" aria-current="true">Camps &amp; booking</a></li>
           <li><a href="/calendar/">Calendar</a></li>
           <li><a href="/venues/">Venues</a></li>
           <li><a href="/advice/">Advice</a></li>
@@ -211,14 +211,14 @@
           <li><a href="/account/">My bookings</a></li>
         </ul>
       </nav>
-      <a class="btn btn-accent nav-cta" href="/#dates">Book a camp</a>
+      <a class="btn btn-accent nav-cta" href="/camps/">Book a camp</a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" data-nav-toggle><span class="nt-word" aria-hidden="true"><span>Menu</span><span>Close</span></span><span class="nt-sail" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr-only">Menu</span></button>
     </div>
   </header>
 
   <main id="main" class="legal">
     <div class="wrap legal-wrap camp-wrap">
-      <nav class="legal-crumbs" aria-label="Breadcrumb"><a href="../../">Home</a> <span aria-hidden="true">/</span> <a href="../../#dates">Training camps</a> <span aria-hidden="true">/</span> Winter Training Series: Christmas Camp</nav>
+      <nav class="legal-crumbs" aria-label="Breadcrumb"><a href="../../">Home</a> <span aria-hidden="true">/</span> <a href="../">Training camps</a> <span aria-hidden="true">/</span> Winter Training Series: Christmas Camp</nav>
       <article class="legal-card camp-card">
         <figure class="camp-hero">
           <img src="../../img/camps/spray-1200.webp" srcset="../../img/camps/spray-700.webp 700w, ../../img/camps/spray-1200.webp 1200w" sizes="(max-width: 860px) 100vw, 820px" width="1200" height="672" alt="ILCA sailors training with Beyond the Shift" fetchpriority="high" decoding="async">
@@ -239,10 +239,10 @@
         <h2>What to expect</h2>
         <ul><li>High-quality winter water time</li><li>Technical and racecraft development</li><li>Video analysis</li><li>Individual feedback</li></ul>
         <p class="camp-suitable"><strong>Suitable for:</strong> ILCA 4 and 6 sailors, primarily those racing nationally with international aspirations.</p>
-        <p class="camp-deadline">Booking now open. Book by 28 November to avoid the £20 late booking fee.</p>
+        <p class="camp-deadline" data-late="2026-11-28" data-late-text="Late bookings welcome (£20 late fee). Camp starts 19 December.">Late bookings welcome (£20 late fee). Camp starts 19 December.</p>
         <div class="camp-actions">
           <a class="btn btn-accent" href="/book/?camp=winterChristmas" data-splash>Book this camp <span aria-hidden="true">→</span></a>
-          <a class="btn btn-ghost" href="../../#dates">See all camp dates</a>
+          <a class="btn btn-ghost" href="../">See all camp dates</a>
         </div>
       </article>
       <nav class="legal-more" aria-label="Before you book">
@@ -270,8 +270,10 @@
       const nav = document.querySelector("[data-nav]"), t = document.querySelector("[data-nav-toggle]");
       t.addEventListener("click", () => t.setAttribute("aria-expanded", nav.classList.toggle("is-open")));
       document.querySelectorAll("[data-year]").forEach(el => { el.textContent = new Date().getFullYear(); });
+      const dl = document.querySelector("[data-late]"), t0 = new Date(), today = t0.getFullYear() + "-" + String(t0.getMonth() + 1).padStart(2, "0") + "-" + String(t0.getDate()).padStart(2, "0");
+      if (dl && today > dl.dataset.late) dl.textContent = dl.dataset.lateText;
     })();
   </script>
-  <script src="../../fx.js?v=20261204b" defer></script>
+  <script src="../../fx.js?v=20261211" defer></script>
 </body>
 </html>

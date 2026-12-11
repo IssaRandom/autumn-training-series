@@ -44,6 +44,8 @@ PAGES = {
                 "Know the venue", "What each wind direction does, tide and swell, launching, and a weekend guide for parents.", "Photo: Portland Port"),
     "venues/weymouth/": ("weymouth", "venues/photos/portland-1024.webp", "Venue guide · WPNSA",
                          "Weymouth & Portland", "Which side pays in each breeze, tide and swell, launching, and a guide for parents.", "Photo: Portland Port"),
+    "camps/": ("camps", "img/camps/plane-1200.webp", "ILCA 4 & 6 · Poole, Weymouth, Volos",
+               "Training camps", "Winter 2026/27 and the summer 2027 road to Volos, on one page.", "Photo: James Foster"),
     "calendar/": ("calendar", "img/camps/cliffs-1200.webp", "Season calendar 2026/27",
                   "The UK ILCA calendar", "National Opens, championships, internationals, selection deadlines and our camps. One page.", "Photo: James Foster"),
 }
@@ -90,7 +92,7 @@ def camp_pages():
         if not d.get("slug") or not os.path.isdir(os.path.join(ROOT, "camps", d["slug"])):
             continue
         title = d["title"].replace("Winter Training Series - ", "")
-        place = {"PYC": "Poole Yacht Club", "WPNSA": "WPNSA, Weymouth"}.get(venues.get(cid, ""), "Poole Yacht Club")
+        place = {"WPNSA": "WPNSA, Weymouth", "Hayling Island SC (TBC)": "Hayling Island", "Royal Lymington YC (TBC)": "Lymington"}.get(venues.get(cid, ""), "Poole Yacht Club")
         out[f"camps/{d['slug']}/"] = (d["slug"], f"img/camps/{d.get('photo') or 'fleet'}-1200.webp",
                                       f"Training camp · {place}", title, f"{d['date']} · ILCA 4 & 6 · coached by James Foster and Kai Wolgram.",
                                       "Photo: James Foster")

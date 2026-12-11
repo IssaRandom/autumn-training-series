@@ -155,13 +155,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Barlow+Condensed:wght@800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../beta.css?v=20261204b">
-  <link rel="stylesheet" href="../../fx.css?v=20261204b">
-  <script src="../../vt.js?v=20261204b"></script>
-  <link rel="stylesheet" href="../../advice/advice.css?v=20261204b">
-  <link rel="stylesheet" href="../../advice/article.css?v=20261204b">
-  <link rel="stylesheet" href="../venues.css?v=20261204b">
-  <link rel="stylesheet" href="../explorer.css?v=20261204b">
+  <link rel="stylesheet" href="../../beta.css?v=20261211">
+  <link rel="stylesheet" href="../../fx.css?v=20261211">
+  <script src="../../vt.js?v=20261211"></script>
+  <link rel="stylesheet" href="../../advice/advice.css?v=20261211">
+  <link rel="stylesheet" href="../../advice/article.css?v=20261211">
+  <link rel="stylesheet" href="../venues.css?v=20261211">
+  <link rel="stylesheet" href="../explorer.css?v=20261211">
 </head>
 <body class="guide-page venue-page art-page">
   <a class="sr-only" href="#main">Skip to content</a>
@@ -173,7 +173,7 @@
       <nav aria-label="Main">
         <ul class="nav-links" id="nav-links">
           <li class="mobile-only"><a href="/">Home</a></li>
-          <li class="mobile-only"><a href="/#dates">Camps &amp; booking</a></li>
+          <li class="mobile-only"><a href="/camps/">Camps &amp; booking</a></li>
           <li><a href="/calendar/">Calendar</a></li>
           <li><a href="/venues/" aria-current="true">Venues</a></li>
           <li><a href="/advice/">Advice</a></li>
@@ -181,7 +181,7 @@
           <li><a href="/account/">My bookings</a></li>
         </ul>
       </nav>
-      <a class="btn btn-accent nav-cta" href="/#dates">Book a camp</a>
+      <a class="btn btn-accent nav-cta" href="/camps/">Book a camp</a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" data-nav-toggle><span class="nt-word" aria-hidden="true"><span>Menu</span><span>Close</span></span><span class="nt-sail" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr-only">Menu</span></button>
     </div>
   </header>
@@ -272,7 +272,7 @@
                 <p><strong>Inner loop / first beat:</strong> you have no clue on duration. It could be a 30-second, 35-degree swing, or one 15-minute shift that’s the only shift on the beat. The holes are bigger and the pressure less stable, so you can really get caught. Expect one, maybe one and a half, things per beat.</p>
                 <p><strong>Outer loop / second beat:</strong> more of a coin toss. You’re almost directly downwind of the Nothe, with fairly high land on the left and well-mixed air, so it’s normal shifty, pressure-driven sailing: two, three, four things per beat. For us that’s more predictable, because it’s just random, dropping breeze.</p>
                 <p class="wind-watch"><b>Watch for</b> the breeze clocking past the Nothe. Once it’s got any east in it, it’s a bit more persistent again; left of the Nothe it’s random.</p>
-                <p>On the left there’s a wind bend. Sail into it and it lifts you, but overstand and you’ll pop out the other side too high. <!-- EDIT LATER: the map pins arrive in P2; show this again then --><span class="todo">See pin 3 on the map.</span></p>
+                <p>On the left there’s a wind bend. Sail into it and it lifts you, but overstand and you’ll pop out the other side too high. <!-- EDIT LATER: the map pins arrive in P2; show this again then --></p>
                 <div class="callout callout-tip"><p class="callout-title">Not the same in the bay</p><p>The same direction out in the bay doesn’t do this. Check which area your race is in before you plan the first beat.</p></div>
             </template>
             <template data-note="harbour-SE">
@@ -281,9 +281,6 @@
               <p><strong>Southerly:</strong> occasional, and they should never race you in one in the harbour, but they do. There’s a big dead spot behind the Bill. The wind wraps round either side of it and flicks from one side to the other, so it’s never truly southerly. Pick your poison: decide which side you think will prevail, and don’t go middle.</p>
             </template>
             <template data-note="harbour-*">
-              <p class="todo"><b>Wind:</b> what this direction does inside the harbour walls (bends, holes, stronger lanes).</p>
-              <p class="todo"><b>Which side pays</b> and how sure we are.</p>
-              <p class="todo"><b>Technique</b> and <b>watch for</b>.</p>
             </template>
 
             <template data-note="bay-WSW">
@@ -300,7 +297,6 @@
                     </tbody>
                   </table>
                 </div>
-                <p class="todo">Where is this table from? It isn’t in the 16 Nov notes (shuffle back about 3 inches, etc.).</p>
                 <p class="wind-watch"><b>Watch for</b> the swell angle changing as you get closer to Portland.</p>
             </template>
             <template data-note="bay-N">
@@ -317,11 +313,8 @@
                 <p class="wind-watch"><b>Watch for</b> the tide. On neaps, ignore it. On springs, if the course is set really close to the harbour entrances, think about it.</p>
             </template>
             <template data-note="bay-*">
-              <p class="todo"><b>Waves:</b> how the sea runs into the bay in this direction.</p>
-              <p class="todo"><b>Wind</b> and <b>which side pays</b>.</p>
-              <p class="todo"><b>Technique</b> and <b>watch for</b>.</p>
             </template>
-            <template data-note="soon"><p class="todo">Notes for this direction.</p></template>
+            <template data-note="soon"></template>
           </figure>
         </section>
 
@@ -341,10 +334,9 @@
 
         <section class="g-sec" id="forecast" data-part="Sailing">
           <!-- Band photo (James sent 16 Nov): committee boat flag. Not in that article's captions (its photos are Stephen Moncur's): photographer to check. -->
-          <div class="band band--photo"><img class="band__img" src="bands/wind-750.webp" srcset="bands/wind-375.webp 375w, bands/wind-750.webp 750w" sizes="(min-width: 900px) 900px, 100vw" alt="" loading="lazy" decoding="async" style="object-position:50% 28%"><h2><strong>Forecast and live wind</strong></h2><p class="band__credit">Photo: <a href="https://www.yachtsandyachting.com/news/267068/Flying-Fifteen-Nationals-at-the-WPNSA-overall" target="_blank" rel="noopener">Yachts &amp; Yachting</a> <span class="todo">photographer?</span></p></div>
+          <div class="band band--photo"><img class="band__img" src="bands/wind-750.webp" srcset="bands/wind-375.webp 375w, bands/wind-750.webp 750w" sizes="(min-width: 900px) 900px, 100vw" alt="" loading="lazy" decoding="async" style="object-position:50% 28%"><h2><strong>Forecast and live wind</strong></h2><p class="band__credit">Photo: <a href="https://www.yachtsandyachting.com/news/267068/Flying-Fifteen-Nationals-at-the-WPNSA-overall" target="_blank" rel="noopener">Yachts &amp; Yachting</a> </p></div>
           <!-- James 16 Nov: his words, lightly tidied. -->
           <p><strong>For a forecast</strong> we tend to look at the <strong>ECMWF</strong> and <strong>GFS</strong> models. The Met Office’s more recent <strong>UKV2</strong> (its 2&nbsp;km model) does work quite well, but we’re still experimenting with it, so bear that in mind. You’ll find these models on most platforms, such as <a href="https://www.windguru.cz/39661" target="_blank" rel="noopener">Windguru</a>, <a href="https://windy.app/forecast2/spot/8504749" target="_blank" rel="noopener">windy.app</a> and <a href="https://www.windy.com/50.572/-2.455?50.572,-2.455,13" target="_blank" rel="noopener">Windy.com</a>.</p>
-          <p class="todo">Links open on Portland: Windguru spot 39661 “Portland Harbour”, windy.app spot 8504749 (same as the wind rose), Windy.com centred on WPNSA. Check they land where you expect.</p>
           <aside class="note" aria-label="Note"><p class="note__label">The wall over-reads</p><p>The live wind readings on the wall typically over-read by about 4 knots, so the conditions can look windier than they are.</p></aside>
           <!-- James 14 Nov: the Navigator chart goes HERE (forecast + live readings), not as the annotated map. -->
           <figure class="v-shot v-shot-link">
@@ -360,7 +352,7 @@
 
         <section class="g-sec" id="tide" data-part="Sailing">
           <!-- Band photo (James sent 16 Nov): Portland Bill from the air. Credit from the site's alt text only. -->
-          <div class="band band--photo"><img class="band__img" src="bands/tide-750.webp" srcset="bands/tide-375.webp 375w, bands/tide-750.webp 750w, bands/tide-1280.webp 1280w" sizes="(min-width: 900px) 900px, 100vw" alt="" loading="lazy" decoding="async" style="object-position:50% 60%"><h2><strong>Tide and swell</strong></h2><p class="band__credit">Photo: <a href="https://wdlh.co.uk/things-to-do/portland-bill/" target="_blank" rel="noopener">West Dorset Leisure Holidays</a> <span class="todo">check the credit</span></p></div>
+          <div class="band band--photo"><img class="band__img" src="bands/tide-750.webp" srcset="bands/tide-375.webp 375w, bands/tide-750.webp 750w, bands/tide-1280.webp 1280w" sizes="(min-width: 900px) 900px, 100vw" alt="" loading="lazy" decoding="async" style="object-position:50% 60%"><h2><strong>Tide and swell</strong></h2><p class="band__credit">Photo: <a href="https://wdlh.co.uk/things-to-do/portland-bill/" target="_blank" rel="noopener">West Dorset Leisure Holidays</a> </p></div>
           <p><strong>Tide in the bay:</strong> on neap tides, ignore it. On spring tides, if you’re racing really close to the harbour entrances or close to Portland Bill in the bay, then think about it.</p>
           <p><strong>Tide in the harbour:</strong> there’s no tide in the harbour. Don’t even think about it.</p>
           <p><strong>Swell</strong> is the most important factor in the bay in the directions where racing seems simple. Understanding the direction of the swell in relation to the direction of the wind is the most important thing. In an east to south it’s straightforward: a speed day, and the wave angle drives your downwind. In a south-west to west it wraps round Portland Bill and again round the harbour wall, so a west-south-westerly can give full cross swell on the qualifier course. Pick a wind on the explorer above for the detail.</p>
@@ -454,7 +446,7 @@
         <div class="part part--parents">
         <section class="g-sec" id="parents" data-part="Parents">
           <!-- Band photo (James sent 16 Nov): Weymouth old harbour from the air. Page blocked to us: photographer and licence to check. -->
-          <div class="band band--photo"><img class="band__img" src="bands/parents-750.webp" srcset="bands/parents-375.webp 375w, bands/parents-750.webp 750w, bands/parents-1280.webp 1280w" sizes="(min-width: 900px) 900px, 100vw" alt="" loading="lazy" decoding="async" style="object-position:50% 55%"><h2><strong>Parents’ guide: the weekend</strong></h2><p class="band__credit">Photo: <a href="https://www.cntraveller.com/article/the-best-things-to-do-in-weymouth" target="_blank" rel="noopener">Condé Nast Traveller</a> <span class="todo">photographer + licence?</span></p></div>
+          <div class="band band--photo"><img class="band__img" src="bands/parents-750.webp" srcset="bands/parents-375.webp 375w, bands/parents-750.webp 750w, bands/parents-1280.webp 1280w" sizes="(min-width: 900px) 900px, 100vw" alt="" loading="lazy" decoding="async" style="object-position:50% 55%"><h2><strong>Parents’ guide: the weekend</strong></h2><p class="band__credit">Photo: <a href="https://www.cntraveller.com/article/the-best-things-to-do-in-weymouth" target="_blank" rel="noopener">Condé Nast Traveller</a> </p></div>
           <p>What an event day looks like from the shore, so you know when you’re needed, when you can grab a coffee, and roughly what the whole trip will cost (calculator further down).</p>
           <ol class="timeline">
             <li><time>07:30</time><b>Arrive and park</b><span>The brick car park fills fast, and the gravel car park fills after that.</span></li>
@@ -463,7 +455,6 @@
             <li><time>10:55</time><b>First warning signal</b><span>Boats leave the slipway about an hour before.</span></li>
             <li><time>16:00</time><b>Back ashore</b><span>Help wash down, then results go up online.</span></li>
           </ol>
-          <p class="todo">Times are examples. The NoR on each event in our calendar has the real ones.</p>
         </section>
 
         <section class="g-sec" id="stay" data-part="Parents">
@@ -487,7 +478,7 @@
             <div class="recs-body">
               <ul class="recs-rail" data-recs-rail>
                 <li class="recs-gh" id="picks-stay" data-group="stay"><span class="recs-gh-t c-stay">Stay</span></li>
-                <li data-group="stay" class="rec c-stay" data-cat="stay" data-x="-550" data-y="2024"><span class="rec-k">Stay · Portland</span><h3><a href="https://www.rya.org.uk/membership-benefits/rya-portland-house" target="_blank" rel="noopener">RYA Portland House</a></h3><p>Our number one if you can get it. It’s run by the RYA for RYA members, and it books up fast over weekends and big events, so get in early. There are other places to stay on Portland, but we’d rather not talk about them.</p><p class="todo">Pin is OpenStreetMap’s “Portland House”: check it’s the RYA one.</p></li>
+                <li data-group="stay" class="rec c-stay" data-cat="stay" data-x="-550" data-y="2024"><span class="rec-k">Stay · Portland</span><h3><a href="https://www.rya.org.uk/membership-benefits/rya-portland-house" target="_blank" rel="noopener">RYA Portland House</a></h3><p>Our number one if you can get it. It’s run by the RYA for RYA members, and it books up fast over weekends and big events, so get in early. There are other places to stay on Portland, but we’d rather not talk about them.</p></li>
                 <li data-group="stay" class="rec c-stay" data-cat="stay" data-x="-1000" data-y="1400"><span class="rec-k">Stay · on site</span><h3>Campervan at WPNSA</h3><p>In a campervan or motorhome? You can stay on site at WPNSA, with electric hook-up: book through <a href="https://www.wpnsa.org.uk/event/campervans/" target="_blank" rel="noopener">the WPNSA website</a> or reception.</p></li>
                 <li data-group="stay" class="rec c-stay" data-cat="stay"><span class="rec-k">Stay · Weymouth</span><h3>The Weymouth side</h3><p>A lot more options: the caravan park, and independent Airbnb and Booking.com places. The nice ones are quite expensive.</p></li>
                 <li class="recs-gh" id="picks-eat" data-group="eat"><span class="recs-gh-t c-eat">Eat</span></li>
@@ -497,13 +488,13 @@
                 <li class="recs-gh" id="picks-coffee" data-group="coffee"><span class="recs-gh-t c-coffee">Coffee</span></li>
                 <li data-group="coffee" class="rec c-coffee" data-cat="coffee" data-x="-1016" data-y="-2833"><span class="rec-k">Coffee</span><h3>Finca</h3><p>The most London place in Weymouth.</p></li>
                 <li data-group="coffee" class="rec c-coffee" data-cat="coffee" data-x="-924" data-y="-2762"><span class="rec-k">Coffee</span><h3>Caffeine 44</h3><p>On the Esplanade. Good coffee.</p></li>
-                <li data-group="coffee" class="rec c-coffee" data-cat="coffee"><span class="rec-k">Coffee</span><h3>Beehive and Riptide</h3><p>Both good for coffee. Riptide is too small to work in and Beehive is busy: both are loud.</p><p class="todo">Not on OpenStreetMap: where are they? Then they get pins.</p></li>
+                <li data-group="coffee" class="rec c-coffee" data-cat="coffee"><span class="rec-k">Coffee</span><h3>Beehive and Riptide</h3><p>Both good for coffee. Riptide is too small to work in and Beehive is busy: both are loud.</p></li>
                 <li class="recs-gh" id="picks-watch" data-group="watch"><span class="recs-gh-t c-watch">Watch</span></li>
                 <li data-group="watch" class="rec c-watch" data-cat="watch" data-x="-2101" data-y="352"><span class="rec-k">Watch</span><h3>Billy Winters</h3><p>On Portland: grab a coffee and watch the racing. It’s cold in winter, so wrap up.</p></li>
                 <li class="recs-gh" id="picks-work" data-group="work"><span class="recs-gh-t c-work">Work</span></li>
                 <li data-group="work" class="rec c-work" data-cat="work" data-x="-1091" data-y="-2912"><span class="rec-k">Work</span><h3>Weymouth Library</h3><p>Actually quite nice. Great George Street; 10–5 Monday to Wednesday and Friday, 10–6 Thursday, 10–4 Saturday, closed Sunday.</p></li>
                 <li data-group="work" class="rec c-work" data-cat="work" data-x="-826" data-y="1614"><span class="rec-k">Work</span><h3>Salt, Portland Marina</h3><p>Quiet, and close to the club.</p></li>
-                <li data-group="work" class="rec c-work" data-cat="work"><span class="rec-k">Work</span><h3>Spinnakers</h3><p>The usual option.</p><p class="todo">Where is Spinnakers? Not on OpenStreetMap.</p></li>
+                <li data-group="work" class="rec c-work" data-cat="work"><span class="rec-k">Work</span><h3>Spinnakers</h3><p>The usual option.</p></li>
               </ul>
             </div>
             <p class="recs-credit">Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.</p>
@@ -554,8 +545,9 @@
             <a class="card" href="../#soon"><div class="card-body"><span class="card-num">Venue</span><h3>Poole Harbour</h3><p>Coming soon: shallows, channels and the sea breeze.</p><span class="arrow">All venues </span></div></a>
           </div>
           <div class="finish__nudge">
-            <p>We train at WPNSA through the winter. <a href="../../book/">See our coaching</a> or <a href="https://chat.whatsapp.com/Ela5XJPNzAq9mNSzR45p3q">join the WhatsApp group</a>.</p>
-            <a class="btn btn-accent" href="../../book/">Book coaching</a>
+            <p>Training here with us: the <a href="/camps/weymouth-summer-2027/">Weymouth Summer Camp</a> is 2–5 July 2027. Questions about it, or anything in this guide? Message James on WhatsApp, or join the information group for camp dates and updates.</p>
+            <a class="btn btn-accent" href="https://wa.me/447503175777" target="_blank" rel="noopener">Message James on WhatsApp</a>
+            <a class="btn btn-ghost" href="https://chat.whatsapp.com/Ela5XJPNzAq9mNSzR45p3q" target="_blank" rel="noopener">Join the information group</a>
           </div>
         </section>
       </article>
@@ -573,14 +565,13 @@
       </ul>
     </div>
   </footer>
-  <span class="beta-flag" aria-hidden="true">Beta preview</span>
 
-  <script src="../../data/events.js?v=20261204b"></script>
-  <script src="../../calendar/cal-core.js?v=20261204b"></script>
-  <script src="../../advice/advice.js?v=20261204b"></script>
-  <script src="../venues.js?v=20261204b"></script>
-  <script src="../../advice/minical.js?v=20261204b"></script>
-  <script src="geo.js?v=20261204b"></script>
+  <script src="../../data/events.js?v=20261211"></script>
+  <script src="../../calendar/cal-core.js?v=20261211"></script>
+  <script src="../../advice/advice.js?v=20261211"></script>
+  <script src="../venues.js?v=20261211"></script>
+  <script src="../../advice/minical.js?v=20261211"></script>
+  <script src="geo.js?v=20261211"></script>
   <script>
     /* Weymouth explorer setup. Metres from lon -2.44, lat 50.585 (x east, y south). */
     window.VENUE_EXPLORER = {
@@ -622,7 +613,7 @@
       gates: [[538, -1236, 598, -1037], [1579, -92, 1834, -26], [1383, 1710, 1262, 1743], [830, 1935, 760, 1990], [-670, -1863, -740, -1900]]
     };
   </script>
-  <script src="../explorer.js?v=20261204b"></script>
-  <script src="../../fx.js?v=20261204b" defer></script>
+  <script src="../explorer.js?v=20261211"></script>
+  <script src="../../fx.js?v=20261211" defer></script>
 </body>
 </html>
