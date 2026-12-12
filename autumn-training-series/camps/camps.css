@@ -256,3 +256,27 @@
   .cx-coach-more { display: none; }
 }
 @media (max-width: 380px) { .cx-wa-pair { grid-template-columns: 1fr; } }
+
+/* 12 Dec: winter list as a white timeline (same shape as the road to Volos), and the way back to the list */
+.cx-stops.is-light .cx-road-line { background: #dbe4f2; }
+.cx-stops.is-light .cx-stop-pin { background: #fff; border-color: #bfd0ee; color: var(--muted); }
+.cx-stops.is-light .cx-stop.is-lit .cx-stop-pin { color: #fff; border-color: #fff; }
+.cx-stops.is-light .cx-stop-card { background: #fff; border-color: var(--line); color: var(--ink); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: var(--shadow-sm); }
+.cx-stops.is-light .cx-stop-card:hover, .cx-stops.is-light .cx-stop-card:focus-visible { background: #fff; border-color: var(--blue-600); box-shadow: var(--shadow); }
+.cx-stops.is-light .cx-stop-k { color: var(--blue-600); }
+.cx-stops.is-light .cx-pill { background: var(--info-bg); color: var(--info-tx); }
+.cx-stops.is-light .cx-pill.is-next { background: var(--blue-600); color: #fff; }
+.cx-stops.is-light .cx-stop-town { font-size: clamp(1.7rem, 4vw, 2.4rem); }
+.cx-stops.is-light .cx-stop-when { color: var(--muted); }
+.cx-stops.is-light .cx-stop-name { color: var(--ink-2); line-height: 1.5; }
+.cx-stop-go { margin-top: 4px; font-size: .74rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--blue-600); }
+.cx-road .cx-stop-go { color: #8fb5ff; }
+.cx-stop { scroll-margin-top: 110px; }
+.cx-stop:target .cx-stop-card { border-color: var(--blue-600); box-shadow: 0 0 0 3px rgba(36, 99, 235, .25), var(--shadow); }
+.cx-back { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px; padding: 8px 16px; border-radius: 999px; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .3); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #fff; font-size: .82rem; font-weight: 700; text-decoration: none; transition: background .2s; }
+.cx-back:hover { background: rgba(255, 255, 255, .22); }
+.cx-backwrap { padding: 0 0 10px; }
+@media (max-width: 640px) { .cx-back { margin-bottom: 16px; } .cx-back-btn { width: 100%; } }
+.cx-stops.is-light .cx-stop.is-lit .cx-stop-pin { background: var(--blue-600); color: #fff; border-color: #fff; box-shadow: 0 0 0 5px rgba(36, 99, 235, .18), 0 0 16px rgba(57, 119, 246, .55); }
+/* these pages have white sections: the menu bar must be solid navy once you scroll (the site default is see-through) */
+.cx .nav.is-solid { background: rgba(3, 19, 46, .97); box-shadow: 0 4px 20px rgba(0, 0, 0, .18); }

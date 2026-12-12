@@ -6,6 +6,8 @@
   const solid = () => nav && nav.classList.toggle("is-solid", scrollY > 60);
   solid();
   addEventListener("scroll", solid, { passive: true });
+  addEventListener("load", solid);
+  addEventListener("hashchange", () => requestAnimationFrame(solid));
   document.querySelectorAll("[data-year]").forEach(el => { el.textContent = new Date().getFullYear(); });
 
   const t0 = new Date(), iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -30,8 +32,7 @@
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* Road to Volos: stops light up and the blue line fills as you scroll (all lit with reduced motion). */
-  const road = document.querySelector("[data-road]");
-  if (road) {
+  document.querySelectorAll("[data-road]").forEach(road => {
     const stops = [...road.querySelectorAll("[data-stop]")], fill = road.querySelector("[data-road-fill]");
     if (reduce || !("IntersectionObserver" in window)) stops.forEach(s => s.classList.add("is-lit"));
     else {
@@ -48,7 +49,7 @@
       addEventListener("resize", update);
       update();
     }
-  }
+  });
 
   /* Phone booking bar: shows once the hero's Book button has scrolled away, hides again at the booking card. */
   const bar = document.querySelector("[data-bookbar]"), heroCtas = document.querySelector(".cx-hero .cx-ctas"), card = document.querySelector(".cx-bookcard");

@@ -294,7 +294,7 @@ def page(f, d, nxt=None):
     <section class="cx-hero" aria-labelledby="cx-title">
       <img class="cx-hero-img" src="../../img/camps/{ph}-1200.webp" srcset="../../img/camps/{ph}-700.webp 700w, ../../img/camps/{ph}-1200.webp 1200w" sizes="100vw" width="1200" height="672" alt="ILCA sailors training with Beyond the Shift" fetchpriority="high" decoding="async">
       <div class="wrap cx-hero-in">
-        <nav class="cx-crumbs" aria-label="Breadcrumb"><a href="../../">Home</a> <span aria-hidden="true">/</span> <a href="../">Training camps</a></nav>
+        <a class="cx-back" href="../#{d['slug']}"><span aria-hidden="true">←</span> Back to all camps</a>
         <p class="cx-eyebrow">{e(series)}</p>
         <h1 id="cx-title" class="cx-title">{e(name)}</h1>
         <p class="cx-status" data-countdown><span class="cx-dot" aria-hidden="true"></span><span data-countdown-text>Booking open</span>{' · <b>Venue TBC</b>' if provisional else ''}</p>
@@ -344,8 +344,8 @@ def page(f, d, nxt=None):
 {coaches_html("../../")}
 {venue_block}
 {nxt_html}
+    <div class="wrap cx-backwrap"><a class="btn cx-btn-line cx-back-btn" href="../#{d['slug']}"><span aria-hidden="true">←</span> Back to all camps</a></div>
     <nav class="wrap cx-more" aria-label="Before you book">
-      <a href="../">See every camp</a>
       <a href="../../calendar/">ILCA season calendar 2026/27</a>
       {summer_link}<a href="../../advice/new-to-ilca/">New to ILCAs</a>
       <a href="../../cancellation/">Cancellation policy</a>
@@ -376,16 +376,19 @@ def hub(camps):
             n = days_n(f)
             ph = d.get("photo") or "fleet"
             name = d["title"].replace("Winter Training Series - ", "")
-            tag = '<span class="cx-tag is-next">Next up</span>' if nxt and f["id"] == nxt["id"] else ('<span class="cx-tag">Half-term</span>' if f["id"] == "winterFebruary" else "")
+            tag = '<span class="cx-pill is-next">Next up</span>' if nxt and f["id"] == nxt["id"] else ('<span class="cx-pill">Half-term</span>' if f["id"] == "winterFebruary" else "")
+            wi = len(cards) + 1
             cards.append(f"""
-          <li>
-            <a class="cx-card" href="{d['slug']}/">
-              <span class="cx-card-img"><img src="../img/camps/{ph}-700.webp" alt="" width="700" height="392" loading="lazy" decoding="async"><span class="cx-card-date"><b>{e(dd)}</b>{e(mon)}</span>{tag}</span>
-              <span class="cx-card-body">
-                <strong class="cx-card-name">{e(name)}</strong>
-                <span class="cx-card-meta">{n} days · {e(TOWNS.get(f['venue'], f['venue']))} · {e(d['price'])}</span>
-                <span class="cx-card-focus">{e(d['intro'])}</span>
-                <span class="cx-card-go">See the camp <span aria-hidden="true">→</span></span>
+          <li class="cx-stop" id="{d['slug']}" data-stop>
+            <span class="cx-stop-pin" aria-hidden="true">{wi}</span>
+            <a class="cx-stop-card" href="{d['slug']}/">
+              <span class="cx-stop-img"><img src="../img/camps/{ph}-700.webp" alt="" loading="lazy" decoding="async"><span class="cx-credit">{PHOTO_CREDIT_JF}</span></span>
+              <span class="cx-stop-body">
+                <span class="cx-stop-k">{e(dd)} {e(mon)}{tag}</span>
+                <strong class="cx-stop-town">{e(name)}</strong>
+                <span class="cx-stop-when">{n} days · {e(TOWNS.get(f['venue'], f['venue']))} · {e(d['price'])}</span>
+                <span class="cx-stop-name">{e(d['intro'])}</span>
+                <span class="cx-stop-go">See the camp <span aria-hidden="true">→</span></span>
               </span>
             </a>
           </li>""")
@@ -410,8 +413,9 @@ def hub(camps):
             pills += '<span class="cx-pill">Venue TBC</span>'
         if f["id"] == "bts-pre-nats":
             pills += '<span class="cx-pill">Pre-Nationals</span>'
+        sid = f' id="{d["slug"]}"' if d and d.get("season") == "summer" else (' id="volos-worlds-2027"' if f["id"] == "volos-support" else "")
         stops.append(f"""
-          <li class="cx-stop{' is-goal' if f['id'] == 'volos-support' else ''}" data-stop>
+          <li class="cx-stop{' is-goal' if f['id'] == 'volos-support' else ''}"{sid} data-stop>
             <span class="cx-stop-pin" aria-hidden="true">{i + 1}</span>
             <a class="cx-stop-card" href="{e(href)}">
               <span class="cx-stop-img"><img src="../{img}" alt="" loading="lazy" decoding="async"><span class="cx-credit">{re.sub(r"<[^>]+>", "", credit)}</span></span>
@@ -460,7 +464,8 @@ def hub(camps):
           <h2 id="cx-winter-h" class="cx-h">Winter at Poole</h2>
           <p>Weekend blocks and school-holiday weeks at Poole Yacht Club, building through the winter towards the spring season.</p>
         </div>
-        <ol class="cx-cards">{''.join(cards)}
+        <ol class="cx-stops is-light" data-road>
+          <li class="cx-road-line" aria-hidden="true"><i data-road-fill></i></li>{''.join(cards)}
         </ol>
       </div>
     </section>""" if cards else ""
