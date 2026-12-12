@@ -43,3 +43,18 @@
   .ch-go { grid-column: 2; }
   .ch-date b { font-size: 1.4rem; }
 }
+
+/* Round 2 (12 Dec): question route under Book + next camp link */
+.camp-ask { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.camp-ask p { margin: 0 0 12px; }
+.camp-ask-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.legal-card .btn-wa { background: #25d366; color: #062b14; border-color: #25d366; }
+.legal-card .btn-wa:hover { background: #1fbf5b; }
+.camp-ask-group { font-weight: 600; }
+.camp-next { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; align-items: baseline; margin-top: 18px; padding: 18px 22px; border-radius: var(--radius); border: 1px solid var(--line); background: color-mix(in srgb, var(--blue-300) 7%, transparent); color: inherit; text-decoration: none; transition: border-color .2s; }
+.camp-next:hover { border-color: var(--blue-300); }
+.camp-next-k { grid-column: 1 / -1; font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--blue-300); }
+.camp-next-date { grid-row: span 2; font-family: "Barlow Condensed", sans-serif; font-size: 1.05rem; text-transform: uppercase; }
+.camp-next-date b { display: block; font-size: 1.9rem; line-height: 1; }
+.camp-next-name { font-weight: 700; font-size: 1.1rem; }
+.camp-next-meta { opacity: .8; font-size: .92rem; }

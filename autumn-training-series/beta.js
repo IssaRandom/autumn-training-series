@@ -151,6 +151,9 @@
   document.addEventListener("bts:places", renderDates);
   if (inline.addEventListener) inline.addEventListener("change", () => { const c = cards.find(x => x.classList.contains("is-selected")); if (c) setSelected(c); else ensureSel(); });
 
+  /* Round 2 (12 Dec): camps with their own page open it; anything else still opens in the homepage list. */
+  const campLink = e => D && D[e.id] && D[e.id].slug ? `href="camps/${C.esc(D[e.id].slug)}/"` : e.id === "volos-support" ? 'href="camps/volos-worlds-2027/"' : `href="#dates" data-select="${C.esc(e.id)}"`;
+
   /* Links with data-select (hero "Next camps", "Next trainings") scroll to #dates and open that camp. */
   document.addEventListener("click", ev => {
     const a = ev.target.closest("[data-select]");
@@ -169,7 +172,7 @@
   if (list && C) {
     const next = events.filter(e => e.type === "bts-camp" && !e.placeholder && C.parse(e.end) >= C.today).sort((a, b) => C.parse(a.start) - C.parse(b.start)).slice(0, 3);
     list.innerHTML = next.length ? next.map(e => `
-      <li class="reveal"><a class="training" href="#dates" data-select="${C.esc(e.id)}">
+      <li class="reveal"><a class="training" ${campLink(e)}>
         <span class="training-date">${C.esc(C.range(e).replace(/ \d{4}/g, ""))}</span>
         <span><span class="training-name">${C.esc(e.name)}</span><br><span class="training-venue">${C.esc(e.venue)} · ${C.esc(C.rigText(e))}</span></span>
         <span class="arrow" aria-hidden="true"></span>
@@ -198,7 +201,7 @@
       nextRow.innerHTML = up.map(e => {
         const s = C.parse(e.start), en = C.parse(e.end);
         const dd = +s === +en ? `${s.getDate()}` : `${s.getDate()}–${en.getDate()}`;
-        return `<a class="next-camp" href="#dates" data-select="${C.esc(e.id)}"><span class="next-camp-date">${C.MONTHS_LONG[s.getMonth()].slice(0, 3)}<b>${dd}</b></span><span class="next-camp-body"><strong>${C.esc(e.name)}</strong><small>${C.esc(e.venue)} · ${when(e)}</small></span></a>`;
+        return `<a class="next-camp" ${campLink(e)}><span class="next-camp-date">${C.MONTHS_LONG[s.getMonth()].slice(0, 3)}<b>${dd}</b></span><span class="next-camp-body"><strong>${C.esc(e.name)}</strong><small>${C.esc(e.venue)} · ${when(e)}</small></span></a>`;
       }).join("");
       nextWrap.hidden = false;
     }

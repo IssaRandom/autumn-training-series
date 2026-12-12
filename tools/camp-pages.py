@@ -6,7 +6,7 @@ Every word on the page comes from data/camps.js and data/events.js (the same tex
 Finished camps are skipped (their old page stays until it is archived by hand).
 Also rewrites the camp lines in sitemap.xml.
 """
-import datetime, html, json, os, re
+import datetime, html, json, os, re, urllib.parse
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "autumn-training-series")
 SITE = "https://beyondtheshift.co.uk"
@@ -71,7 +71,7 @@ def load():
     return out
 
 
-def page(f, d):
+def page(f, d, nxt=None):
     rigs = " and ".join(f"ILCA {r}" for r in f["rigs"]) or "ILCA"
     addr, guide = VENUE_INFO.get(f["venue"], (f["venue"], None))
     town = TOWNS.get(f["venue"], f["venue"])
@@ -92,6 +92,18 @@ def page(f, d):
     if d.get("season") == "summer":
         guide_link += '<a href="../../advice/road-to-volos/">The road to Volos: the whole summer programme</a>\n        '
     tbc = '<p class="camp-deadline"><strong>Venue to be confirmed.</strong></p>\n        ' if f.get("status") == "provisional" else ""
+    # Round 2 (approved 12 Dec): a question route under Book, and the next camp after this one
+    ask_text = urllib.parse.quote(f"Hi James, I have a question about the {name} ({d['date']}): ")
+    ask = (f'<div class="camp-ask"><p><strong>Got a question first?</strong> Times, boats, where to stay: ask James directly.</p>'
+           f'<div class="camp-ask-btns"><a class="btn btn-wa" href="{WHATSAPP}?text={ask_text}" target="_blank" rel="noopener">Message James on WhatsApp</a>'
+           f'<a class="camp-ask-group" href="{INFO_GROUP}" target="_blank" rel="noopener">Join the information group</a></div></div>')
+    nxt_html = ""
+    if nxt:
+        nf, nhref, nname = nxt
+        days, mon = when(nf)
+        nxt_html = (f'\n      <a class="camp-next" href="{nhref}"><span class="camp-next-k">Next camp</span>'
+                    f'<span class="camp-next-date"><b>{e(days)}</b> {e(mon)}</span><span class="camp-next-name">{e(nname)}</span>'
+                    f'<span class="camp-next-meta">{e(TOWNS.get(nf["venue"], nf["venue"]))} <span aria-hidden="true">→</span></span></a>')
     return f"""<!doctype html>
 <html lang="en-GB">
 <head>
@@ -162,7 +174,8 @@ def page(f, d):
           <a class="btn btn-accent" href="/book/?camp={e(f['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
           <a class="btn btn-ghost" href="../">See all camp dates</a>
         </div>
-      </article>
+        {ask}
+      </article>{nxt_html}
       <nav class="legal-more" aria-label="Before you book">
         <a href="../../calendar/">ILCA season calendar 2026/27</a>
         {guide_link}<a href="../../advice/new-to-ilca/">New to ILCAs</a>
@@ -373,10 +386,21 @@ def main():
     open(os.path.join(ROOT, "camps", "index.html"), "w", encoding="utf-8", newline="\n").write(hub(camps))
     print("wrote camps/ (hub)")
     urls = [f"{SITE}/camps/"]
+    # the next camp after each one: any later camp with its own page (or the Volos package)
+    det = {f["id"]: d for f, d in camps}
+    order = []
+    for ev in all_events():
+        if ev["id"] in det:
+            order.append((ev, "../" + det[ev["id"]]["slug"] + "/", det[ev["id"]]["title"].replace("Winter Training Series - ", "")))
+        elif ev["id"] == "volos-support":
+            order.append((ev, "../volos-worlds-2027/", "ILCA 6 Youth Worlds coaching package"))
+    ids = [o[0]["id"] for o in order]
     for f, d in camps:
+        i = ids.index(f["id"]) if f["id"] in ids else -1
+        nxt = order[i + 1] if 0 <= i < len(order) - 1 else None
         folder = os.path.join(ROOT, "camps", d["slug"])
         os.makedirs(folder, exist_ok=True)
-        open(os.path.join(folder, "index.html"), "w", encoding="utf-8", newline="\n").write(page(f, d))
+        open(os.path.join(folder, "index.html"), "w", encoding="utf-8", newline="\n").write(page(f, d, nxt))
         urls.append(f"{SITE}/camps/{d['slug']}/")
         print("wrote camps/" + d["slug"] + "/")
     # hand-built camp pages (not generated here) stay in the sitemap
