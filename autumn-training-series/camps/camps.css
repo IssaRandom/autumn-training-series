@@ -280,3 +280,29 @@
 .cx-stops.is-light .cx-stop.is-lit .cx-stop-pin { background: var(--blue-600); color: #fff; border-color: #fff; box-shadow: 0 0 0 5px rgba(36, 99, 235, .18), 0 0 16px rgba(57, 119, 246, .55); }
 /* these pages have white sections: the menu bar must be solid navy once you scroll (the site default is see-through) */
 .cx .nav.is-solid { background: rgba(3, 19, 46, .97); box-shadow: 0 4px 20px rgba(0, 0, 0, .18); }
+
+/* 12 Dec: finished camps + track record ("Already on the water") */
+.cx-pill.is-done, .cx-stops.is-light .cx-pill.is-done { background: var(--ok-bg, #e3f7ef); color: var(--ok-tx, #0b7a55); }
+.cx-road .cx-pill.is-done { background: rgba(61, 220, 132, .18); color: #7ff0b0; }
+.cx-stop.is-done .cx-stop-img img { filter: grayscale(1) brightness(.95); opacity: .75; }
+.cx-stop.is-done .cx-stop-card { opacity: .8; }
+.cx-stop.is-done .cx-stop-pin, .cx-stops.is-light .cx-stop.is-done .cx-stop-pin { background: #0b7a55; border-color: #fff; color: #fff; box-shadow: none; font-family: var(--font); font-size: 1.1rem; }
+.cx-stop.is-done .cx-stop-go { color: #0b7a55; }
+.cx-track { padding: 70px 0 10px; }
+.cx-past { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 30px; padding: 26px; border-radius: var(--radius); background: var(--mist); border: 1px solid var(--line); }
+.cx-past + .cx-past { margin-top: 16px; }
+.cx-past h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 8px; font-family: var(--font-display); font-size: 1.9rem; line-height: 1; text-transform: uppercase; }
+.cx-past h3 .cx-pill { font-family: var(--font); font-size: .62rem; font-weight: 800; letter-spacing: .1em; padding: 4px 10px; border-radius: 999px; }
+.cx-past-head p { color: var(--ink-2); }
+.cx-past-stats { display: flex; gap: 26px; margin: 14px 0 0; }
+.cx-past-stats dt { font-size: .64rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.cx-past-stats dd { margin: 2px 0 0; font-family: var(--font-display); font-size: 2.4rem; line-height: 1; color: var(--blue-600); }
+.cx-past-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.cx-past-list li { position: relative; display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 12px 12px 12px 42px; border-radius: 10px; background: #fff; border: 1px solid var(--line); }
+.cx-past-list li::before { content: none; }
+.cx-tick { position: absolute; left: 12px; top: 13px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #0b7a55; color: #fff; font-size: .7rem; font-weight: 800; }
+.cx-past-list b { font-family: var(--font-display); font-size: 1.2rem; line-height: 1; text-transform: uppercase; }
+.cx-past-list span:not(.cx-tick) { font-weight: 700; font-size: .88rem; line-height: 1.3; }
+.cx-past-list small { color: var(--muted); font-size: .74rem; }
+@media (max-width: 860px) { .cx-past { grid-template-columns: 1fr; gap: 18px; padding: 18px; } .cx-track { padding-top: 48px; } }
+@media (max-width: 420px) { .cx-past-list { grid-template-columns: 1fr 1fr; } .cx-past-list li { padding-left: 36px; } .cx-tick { left: 9px; } }

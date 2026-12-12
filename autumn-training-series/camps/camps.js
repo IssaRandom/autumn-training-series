@@ -10,7 +10,9 @@
   addEventListener("hashchange", () => requestAnimationFrame(solid));
   document.querySelectorAll("[data-year]").forEach(el => { el.textContent = new Date().getFullYear(); });
 
-  const t0 = new Date(), iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  /* ?asof=2027-01-15 previews the page as it will look on that date (finished camps ticked off). */
+  const asof = (new URLSearchParams(location.search).get("asof") || "").match(/^\d{4}-\d{2}-\d{2}$/);
+  const t0 = asof ? new Date(asof[0] + "T12:00:00") : new Date(), iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const today = iso(t0);
   const daysTo = s => Math.round((new Date(s + "T00:00:00") - new Date(today + "T00:00:00")) / 864e5);
   const away = n => n <= 0 ? "On now" : n === 1 ? "Starts tomorrow" : n < 15 ? `Starts in ${n} days` : n < 60 ? `Starts in ${Math.round(n / 7)} weeks` : `Starts in ${Math.round(n / 30.4)} months`;
@@ -26,6 +28,25 @@
     const tx = el.querySelector("[data-countdown-text]");
     if (s && tx) tx.textContent = (el.closest(".cx-feature") ? "Next up · " : "Booking open · ") + away(daysTo(s));
   });
+
+  /* Finished camps: ticked off in the timelines, "Next up" moves on, the feature hides once its camp has run. */
+  const stopsAll = [...document.querySelectorAll("[data-stop][data-end]")];
+  stopsAll.forEach(li => {
+    if (li.dataset.end >= today) return;
+    li.classList.add("is-done");
+    const pin = li.querySelector(".cx-stop-pin"); if (pin) pin.textContent = "✓";
+    const k = li.querySelector(".cx-stop-k");
+    if (k) { k.querySelectorAll(".cx-pill").forEach(p => p.remove()); k.insertAdjacentHTML("beforeend", '<span class="cx-pill is-done">Completed</span>'); }
+    const go = li.querySelector(".cx-stop-go"); if (go) go.textContent = "Completed";
+  });
+  document.querySelectorAll(".cx-winter [data-stop]").forEach(li => li.querySelector(".cx-pill.is-next")?.remove());
+  const nextLi = document.querySelector(".cx-winter [data-stop]:not(.is-done)") || document.querySelector(".cx-road [data-stop]:not(.is-done)");
+  if (nextLi) nextLi.querySelector(".cx-stop-k")?.insertAdjacentHTML("beforeend", '<span class="cx-pill is-next">Next up</span>');
+  const feat = document.querySelector(".cx-feature");
+  if (feat && feat.dataset.end < today) feat.hidden = true;
+  const hudNext = document.querySelector("[data-hud-next]");
+  if (hudNext && nextLi && hudNext.dataset.start < nextLi.dataset.start) { hudNext.dataset.start = nextLi.dataset.start; hudNext.innerHTML = "<b>" + nextLi.dataset.when + "</b>"; }
+
   const hn = document.querySelector("[data-hud-next]");
   if (hn && hn.dataset.start) { const n = daysTo(hn.dataset.start); if (n > 0 && n < 60) hn.insertAdjacentHTML("beforeend", ` <span>${n < 15 ? n + " days" : Math.round(n / 7) + " wks"}</span>`); }
 

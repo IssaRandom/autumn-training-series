@@ -87,7 +87,7 @@ def when(f):
     return f"{a.day}–{b.day}", f"{MON3[a.month - 1]}–{MON3[b.month - 1]}"
 
 
-def all_events():
+def all_events(include_past=False):
     """Every upcoming BTS camp in events.js (with or without its own page), in date order."""
     ev = open(os.path.join(ROOT, "data", "events.js"), encoding="utf-8").read()
     out = []
@@ -95,7 +95,7 @@ def all_events():
         if 'type: "bts-camp"' not in line or "placeholder: true" in line:
             continue
         f = dict(re.findall(r'(\w+): "([^"]*)"', line))
-        if f.get("end", "") >= TODAY:
+        if include_past or f.get("end", "") >= TODAY:
             out.append(f)
     return sorted(out, key=lambda f: f["start"])
 
@@ -360,18 +360,69 @@ def page(f, d, nxt=None):
 """ + foot_html("../../")
 
 
+def load_all_details():
+    det = open(os.path.join(ROOT, "data", "camps.js"), encoding="utf-8").read()
+    return json.loads(det[det.index("{", det.index("BTS_CAMP_DETAILS")):det.rstrip().rstrip(";").rindex("}") + 1])
+
+
+# Past series for the track record. Autumn comes from the event data; summer 2026 needs James's facts (dates, venues).
+PAST_SERIES = [
+    {"key": "autumn", "title": "Autumn Training Series 2026", "line": "Weekend series and race camps at WPNSA and Poole Yacht Club, September to November 2026.",
+     "ids": ["ats1", "ats2", "ats3", "ats4", "race1", "race2", "ats5"]},
+]
+
+
+def track_record(det):
+    """'Already on the water': the series we have run, each camp ticked off (12 Dec, James: history gives the programme authority)."""
+    ev = {f["id"]: f for f in all_events(include_past=True)}
+    allw = load_all_details()
+    blocks = []
+    for sr in PAST_SERIES:
+        fs = [ev[i] for i in sr["ids"] if i in ev and ev[i]["end"] < TODAY]
+        if not fs:
+            continue
+        days = sum(days_n(f) for f in fs)
+        venues = sorted({TOWNS.get(f["venue"], f["venue"]) for f in fs})
+        chips = "".join(f"""
+            <li><span class="cx-tick" aria-hidden="true">✓</span><b>{e(' '.join(when(f)))}</b><span>{e(allw.get(f['id'], {}).get('focus') or f.get('note', ''))}</span><small>{e(f['name'])} · {e(TOWNS.get(f['venue'], f['venue']))}</small></li>""" for f in fs)
+        blocks.append(f"""
+        <div class="cx-past">
+          <div class="cx-past-head">
+            <h3>{e(sr['title'])} <span class="cx-pill is-done">Completed</span></h3>
+            <p>{e(sr['line'])}</p>
+            <dl class="cx-past-stats"><div><dt>Camps</dt><dd>{len(fs)}</dd></div><div><dt>Coached days</dt><dd>{days}</dd></div><div><dt>Venues</dt><dd>{len(venues)}</dd></div></dl>
+          </div>
+          <ol class="cx-past-list">{chips}
+          </ol>
+        </div>""")
+    if not blocks:
+        return ""
+    return f"""
+    <section class="cx-track" aria-labelledby="cx-track-h">
+      <div class="wrap">
+        <div class="cx-sechead">
+          <p class="cx-kicker">Already on the water</p>
+          <h2 id="cx-track-h" class="cx-h">Our track record</h2>
+          <p>Every camp below has run, with the same two coaches. The winter programme carries on from here.</p>
+        </div>{''.join(blocks)}
+      </div>
+    </section>"""
+
+
 def hub(camps):
     """/camps/: every upcoming camp, as an advert for the programme (design pass 12 Dec)."""
     det = {f["id"]: d for f, d in camps}
     evs = all_events()
+    every = all_events(include_past=True)
     items, cards, stops = [], [], []
     nxt = next((f for f in evs if f["id"] in det), None)
     feb = next((f for f in evs if f["id"] == "winterFebruary"), None)
     stop_list = ([feb] if feb else []) + [f for f in evs if (det.get(f["id"], {}).get("season") == "summer") or f["id"] in ("bts-pre-nats", "volos-support")]
     total = len(stop_list)
-    for f in evs:
-        d = det.get(f["id"])
-        if d and d.get("season") == "winter":
+    allwin = load_all_details()
+    for f in every:
+        d = det.get(f["id"]) or (allwin.get(f["id"]) if allwin.get(f["id"], {}).get("season") == "winter" else None)
+        if d and d.get("season") == "winter" and d.get("slug"):
             dd, mon = when(f)
             n = days_n(f)
             ph = d.get("photo") or "fleet"
@@ -379,7 +430,7 @@ def hub(camps):
             tag = '<span class="cx-pill is-next">Next up</span>' if nxt and f["id"] == nxt["id"] else ('<span class="cx-pill">Half-term</span>' if f["id"] == "winterFebruary" else "")
             wi = len(cards) + 1
             cards.append(f"""
-          <li class="cx-stop" id="{d['slug']}" data-stop>
+          <li class="cx-stop" id="{d['slug']}" data-stop data-start="{f['start']}" data-end="{f['end']}" data-when="{e(dd)} {e(mon)}">
             <span class="cx-stop-pin" aria-hidden="true">{wi}</span>
             <a class="cx-stop-card" href="{d['slug']}/">
               <span class="cx-stop-img"><img src="../img/camps/{ph}-700.webp" alt="" loading="lazy" decoding="async"><span class="cx-credit">{PHOTO_CREDIT_JF}</span></span>
@@ -415,7 +466,7 @@ def hub(camps):
             pills += '<span class="cx-pill">Pre-Nationals</span>'
         sid = f' id="{d["slug"]}"' if d and d.get("season") == "summer" else (' id="volos-worlds-2027"' if f["id"] == "volos-support" else "")
         stops.append(f"""
-          <li class="cx-stop{' is-goal' if f['id'] == 'volos-support' else ''}"{sid} data-stop>
+          <li class="cx-stop{' is-goal' if f['id'] == 'volos-support' else ''}"{sid} data-stop data-start="{f['start']}" data-end="{f['end']}" data-when="{e(dd)} {e(mon)}">
             <span class="cx-stop-pin" aria-hidden="true">{i + 1}</span>
             <a class="cx-stop-card" href="{e(href)}">
               <span class="cx-stop-img"><img src="../{img}" alt="" loading="lazy" decoding="async"><span class="cx-credit">{re.sub(r"<[^>]+>", "", credit)}</span></span>
@@ -439,7 +490,7 @@ def hub(camps):
         ph = d.get("photo") or "fleet"
         name = d["title"].replace("Winter Training Series - ", "")
         feat = f"""
-    <section class="cx-feature" aria-labelledby="cx-feature-h" data-start="{nxt['start']}">
+    <section class="cx-feature" aria-labelledby="cx-feature-h" data-start="{nxt['start']}" data-end="{nxt['end']}">
       <div class="wrap">
         <div class="cx-feature-card">
           <a class="cx-feature-img" href="{d['slug']}/" tabindex="-1" aria-hidden="true"><img src="../img/camps/{ph}-1200.webp" alt="" width="1200" height="672" loading="lazy" decoding="async"><span class="cx-card-date is-big"><b>{e(dd)}</b>{e(mon)}</span></a>
@@ -504,6 +555,7 @@ def hub(camps):
       </dl>
     </div>
 {feat}
+{track_record(det)}
 {winter}
     <section class="cx-road" id="summer" aria-labelledby="cx-road-h">
       <div class="wrap">
