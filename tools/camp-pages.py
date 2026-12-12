@@ -17,6 +17,7 @@ FORM = "https://forms.gle/X7offBwNaL24wZ4t7"
 STAMP = re.search(r"beta\.css\?v=([0-9a-z]+)", open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()).group(1)
 VENUE_INFO = {  # address shown on the page; venue guide link when the guide is public
     "WPNSA": ("Weymouth and Portland National Sailing Academy, Osprey Quay, Portland DT5 1SA", "venues/weymouth/"),
+    "Largs SC": ("Largs Sailing Club, Largs, North Ayrshire", None),
     "Poole Yacht Club": ("Poole Yacht Club, The Yacht Haven, New Harbour Road West, Hamworthy, Poole BH15 4AQ", None),
 }
 HAND_BUILT = ["volos-worlds-2027"]  # Volos coaching package (Kai's [02] copy), built by hand 2 Dec 2026
@@ -125,6 +126,10 @@ COACHES = [  # (name, role, image, width, height, focus) — wording as on the h
 NUM_WORDS = {1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine"}
 
 
+WA_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.3-.5 0-1 .3-3.3-.7a11.5 11.5 0 0 1-4.5-4c-.3-.5-1-1.5-1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 .9c.3.2.5.2.5.4.1.1.1.7-.1 1.3z"/></svg>'
+GROUP_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.6 0 4.4 1.4 5 4.3"/></svg>'
+
+
 def days_n(f):
     return (datetime.date.fromisoformat(f["end"]) - datetime.date.fromisoformat(f["start"])).days + 1
 
@@ -193,10 +198,10 @@ def foot_html(up):
 
 def coaches_html(up, heading_tag="h2"):
     cards = "".join(f"""
-        <figure class="cx-coach">
+        <a class="cx-coach" href="{up}#coach-{n.split()[0].lower()}" aria-label="About {e(n)}">
           <img src="{up}{img}" alt="Coach {e(n)}" width="{w}" height="{h}" loading="lazy" decoding="async" style="object-position:{fp}">
-          <figcaption><small>{e(r)}</small><b>{e(n)}</b></figcaption>
-        </figure>""" for n, r, img, w, h, fp in COACHES)
+          <span class="cx-coach-cap"><small>{e(r)}</small><b>{e(n)}</b><span class="cx-coach-more">About {e(n.split()[0])} <span aria-hidden="true">→</span></span></span>
+        </a>""" for n, r, img, w, h, fp in COACHES)
     return f"""
     <section class="cx-coaches" aria-labelledby="cx-coaches-h">
       <div class="wrap cx-coaches-in">
@@ -222,7 +227,7 @@ def ask_band(up, text_q):
         </div>
         <div class="cx-askband-btns">
           <a class="btn cx-btn-wa" href="{WHATSAPP}?text={text_q}" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.3-.5 0-1 .3-3.3-.7a11.5 11.5 0 0 1-4.5-4c-.3-.5-1-1.5-1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 .9c.3.2.5.2.5.4.1.1.1.7-.1 1.3z"/></svg>Message James on WhatsApp</a>
-          <a class="btn cx-btn-ghost" href="{INFO_GROUP}" target="_blank" rel="noopener">Join the information group</a>
+          <a class="btn cx-btn-wa" href="{INFO_GROUP}" target="_blank" rel="noopener">{GROUP_ICON}Join the information group</a>
         </div>
       </div>
     </section>"""
@@ -328,8 +333,11 @@ def page(f, d, nxt=None):
           <p class="cx-bookcard-meta">{n} coached days · {e(town)} · {e(rigs)}</p>
           {deadline_html(f, d)}
           <a class="btn btn-accent cx-btn-book" href="/book/?camp={e(f['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
-          <a class="btn cx-btn-wa" href="{WHATSAPP}?text={ask_q}" target="_blank" rel="noopener">Message James on WhatsApp</a>
-          <a class="cx-textlink" href="{INFO_GROUP}" target="_blank" rel="noopener">Join the information group</a>
+          <p class="cx-bookcard-or">Questions first? Both open WhatsApp:</p>
+          <div class="cx-wa-pair">
+            <a class="btn cx-btn-wa" href="{INFO_GROUP}" target="_blank" rel="noopener">{GROUP_ICON}Join the info group</a>
+            <a class="btn cx-btn-wa" href="{WHATSAPP}?text={ask_q}" target="_blank" rel="noopener">{WA_ICON}Message James</a>
+          </div>
         </aside>
       </div>
     </section>
@@ -497,7 +505,7 @@ def hub(camps):
         <div class="cx-sechead is-dark">
           <p class="cx-kicker">Summer 2027 · booking open</p>
           <h2 id="cx-road-h" class="cx-h">The road to Volos</h2>
-          <p>{total} stops from the February half-term to the ILCA 6 Youth Worlds in Volos, Greece. <a href="../advice/road-to-volos/">Why each venue, and how it fits together</a>.</p>
+          <p>{total} stops from the February half-term to the ILCA 6 Youth Worlds in Volos, Greece. <a href="../advice/road-to-volos/">Why each venue, and how it fits together</a>, and <a href="../advice/volos-guide/">Kai's Guide to Volos</a> for the trip itself.</p>
         </div>
         <ol class="cx-stops" data-road>
           <li class="cx-road-line" aria-hidden="true"><i data-road-fill></i></li>{''.join(stops)}

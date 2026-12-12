@@ -181,9 +181,9 @@
 .cx-coaches-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px; align-items: center; }
 .cx-coaches-copy p { color: var(--ink-2); font-size: 1.05rem; }
 .cx-coach-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.cx-coach { position: relative; margin: 0; aspect-ratio: 4 / 5; border-radius: var(--radius); overflow: hidden; background: var(--navy-800); }
+.cx-coach { position: relative; display: block; margin: 0; aspect-ratio: 4 / 5; color: #fff; text-decoration: none; transition: transform .25s var(--ease), box-shadow .25s; border-radius: var(--radius); overflow: hidden; background: var(--navy-800); }
 .cx-coach img { width: 100%; height: 100%; object-fit: cover; }
-.cx-coach figcaption { position: absolute; inset: auto 0 0; padding: 40px 16px 14px; background: linear-gradient(transparent, rgba(3, 19, 46, .92)); color: #fff; }
+.cx-coach-cap { position: absolute; inset: auto 0 0; padding: 40px 16px 14px; background: linear-gradient(transparent, rgba(3, 19, 46, .92)); color: #fff; }
 .cx-coach small { display: block; font-size: .62rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #ffd27a; }
 .cx-coach b { display: block; font-family: var(--font-display); font-size: 1.8rem; line-height: 1; text-transform: uppercase; }
 @media (max-width: 860px) { .cx-coaches-in { grid-template-columns: 1fr; gap: 26px; } }
@@ -227,3 +227,32 @@
 .cx-next-credit { position: absolute; right: 10px; bottom: 6px; opacity: .8; }
 .cx-hero, .cx-road, .cx-askband, .cx-next { --heading: #fff; --ink: #fff; }
 .cx-hero .cx-title { color: #fff; }
+
+/* 12 Dec, James's round: equal WhatsApp buttons, clickable + shorter coach photos, tighter phones */
+.cx-bookcard-or { margin: 6px 0 0; font-size: .82rem; font-weight: 600; color: var(--muted); text-align: center; }
+.cx-wa-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cx-wa-pair .btn { padding: 12px 8px; font-size: .72rem; gap: 6px; }
+.cx-askband-btns .btn { min-width: 300px; }
+.cx-coach:hover, .cx-coach:focus-visible { transform: translateY(-4px); box-shadow: var(--shadow); }
+.cx-coach:hover img { transform: scale(1.04); }
+.cx-coach img { transition: transform .5s var(--ease); }
+.cx-coach-more { display: block; margin-top: 6px; font-size: .74rem; font-weight: 700; color: #8fb5ff; }
+@media (min-width: 861px) { .cx-coach { aspect-ratio: 1 / 1; max-height: 340px; } .cx-coach-pair { max-width: 620px; justify-self: end; width: 100%; } }
+.cx-faces-pics { flex: none; }
+.cx-hud dd span { display: block; margin-top: 4px; font-size: .7rem; }
+@media (max-width: 640px) {
+  .cx-body { padding: 44px 0 20px; }
+  .cx-h3 { margin-top: 26px; }
+  .cx-coaches { padding: 40px 0; }
+  .cx-venue { padding: 0 0 30px; }
+  .cx-nextwrap { padding-bottom: 24px; }
+  .cx-more { padding: 16px 0 34px; }
+  .cx-feature { padding-top: 48px; }
+  .cx-winter, .cx-incl { padding: 52px 0; }
+  .cx-incl { padding-bottom: 10px; }
+  .cx-road { padding: 60px 0 70px; }
+  .cx-askband { padding: 46px 0; }
+  .cx-askband-btns .btn { min-width: 0; }
+  .cx-coach-more { display: none; }
+}
+@media (max-width: 380px) { .cx-wa-pair { grid-template-columns: 1fr; } }

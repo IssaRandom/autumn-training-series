@@ -69,6 +69,8 @@ VENUES = {
     "WPNSA": {"@type": "Place", "name": "Weymouth and Portland National Sailing Academy (WPNSA)",
               "address": {"@type": "PostalAddress", "streetAddress": "Osprey Quay", "addressLocality": "Portland",
                           "addressRegion": "Dorset", "postalCode": "DT5 1SA", "addressCountry": "GB"}},
+    "Largs SC": {"@type": "Place", "name": "Largs Sailing Club",
+                 "address": {"@type": "PostalAddress", "addressLocality": "Largs", "addressRegion": "North Ayrshire", "addressCountry": "GB"}},
     "Poole Yacht Club": {"@type": "Place", "name": "Poole Yacht Club",
                          "address": {"@type": "PostalAddress",
                                      "streetAddress": "The Yacht Haven, New Harbour Road West, Hamworthy",
