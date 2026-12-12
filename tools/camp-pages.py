@@ -383,18 +383,18 @@ def track_record(det):
             continue
         days = sum(days_n(f) for f in fs)
         venues = sorted({TOWNS.get(f["venue"], f["venue"]) for f in fs})
-        chips = "".join(f"""
-            <li><span class="cx-tick" aria-hidden="true">✓</span><b>{e(' '.join(when(f)))}</b><span>{e(allw.get(f['id'], {}).get('focus') or f.get('note', ''))}</span><small>{e(f['name'])} · {e(TOWNS.get(f['venue'], f['venue']))}</small></li>""" for f in fs)
+        rows = "".join(f"""
+            <li><span class="cx-tick" aria-hidden="true">✓</span><b>{e(' '.join(when(f)))}</b><span class="cx-past-focus">{e(allw.get(f['id'], {}).get('focus') or f.get('note', ''))}</span><small>{e(TOWNS.get(f['venue'], f['venue']))}</small></li>""" for f in fs)
         blocks.append(f"""
-        <div class="cx-past">
-          <div class="cx-past-head">
-            <h3>{e(sr['title'])} <span class="cx-pill is-done">Completed</span></h3>
-            <p>{e(sr['line'])}</p>
-            <dl class="cx-past-stats"><div><dt>Camps</dt><dd>{len(fs)}</dd></div><div><dt>Coached days</dt><dd>{days}</dd></div><div><dt>Venues</dt><dd>{len(venues)}</dd></div></dl>
-          </div>
-          <ol class="cx-past-list">{chips}
+        <details class="cx-past">
+          <summary>
+            <span class="cx-tick" aria-hidden="true">✓</span>
+            <span class="cx-past-title"><strong>{e(sr['title'])}</strong><span>{len(fs)} camps · {days} coached days · {e(' & '.join(venues))}</span></span>
+            <span class="cx-past-more" aria-hidden="true"><span class="cx-past-open">See every camp</span><span class="cx-past-close">Hide</span></span>
+          </summary>
+          <ol class="cx-past-list">{rows}
           </ol>
-        </div>""")
+        </details>""")
     if not blocks:
         return ""
     return f"""
@@ -403,7 +403,7 @@ def track_record(det):
         <div class="cx-sechead">
           <p class="cx-kicker">Already on the water</p>
           <h2 id="cx-track-h" class="cx-h">Our track record</h2>
-          <p>Every camp below has run, with the same two coaches. The winter programme carries on from here.</p>
+          <p>Already run, with the same two coaches. The winter programme carries on from here.</p>
         </div>{''.join(blocks)}
       </div>
     </section>"""
