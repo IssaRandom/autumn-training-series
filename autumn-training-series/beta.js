@@ -152,7 +152,7 @@
   if (inline.addEventListener) inline.addEventListener("change", () => { const c = cards.find(x => x.classList.contains("is-selected")); if (c) setSelected(c); else ensureSel(); });
 
   /* Round 2 (12 Dec): camps with their own page open it; anything else still opens in the homepage list. */
-  const campLink = e => D && D[e.id] && D[e.id].slug ? `href="camps/${C.esc(D[e.id].slug)}/"` : e.id === "volos-support" ? 'href="camps/volos-worlds-2027/"' : `href="#dates" data-select="${C.esc(e.id)}"`;
+  const campLink = e => D && D[e.id] && D[e.id].slug ? `href="camps/${C.esc(D[e.id].slug)}/"` : e.id === "volos-support" ? 'href="camps/volos-worlds-2027/"' : 'href="camps/"';
 
   /* Links with data-select (hero "Next camps", "Next trainings") scroll to #dates and open that camp. */
   document.addEventListener("click", ev => {
@@ -175,7 +175,7 @@
     const nDays = e => Math.round((C.parse(e.end) - C.parse(e.start)) / 864e5) + 1;
     const away = e => { const d = Math.round((C.parse(e.start) - C.today) / 864e5); return d <= 0 ? "On the water now" : d === 1 ? "Starts tomorrow" : d < 15 ? `Starts in ${d} days` : `Starts in ${Math.round(d / 7)} weeks`; };
     const town = v => String(v).replace(/ (Yacht|Sailing) Club.*| SC.*| \(TBC\)/, "").replace("WPNSA", "Weymouth");
-    list.className = "cx-stops cx-home-stops";
+    list.className = "cx-stops is-light cx-home-stops";
     list.setAttribute("data-road", "");
     list.innerHTML = next.length ? `<li class="cx-road-line" aria-hidden="true"><i data-road-fill></i></li>` + next.map((e, i) => {
       const d = D[e.id] || {};
@@ -214,6 +214,9 @@
     }
     showPlaces();
     document.addEventListener("bts:places", showPlaces);
+    /* "Training camps" door: the next camp and how soon it starts */
+    const dn = document.querySelector("[data-door-next]");
+    if (dn && next[0]) { dn.textContent = `Next: ${(D[next[0].id] || {}).focus && !/block/i.test(D[next[0].id].focus) ? D[next[0].id].focus : next[0].name} · ${away(next[0]).toLowerCase()}`; dn.hidden = false; }
   }
 
   /* ---------- Hero "Next camps" strip (live .next-camps), from events.js ---------- */

@@ -502,10 +502,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="beta.css?v=20261212j">
-  <link rel="stylesheet" href="fx.css?v=20261212j">
-  <link rel="stylesheet" href="camps/camps.css?v=20261212j">
-  <script src="vt.js?v=20261212j"></script>
+  <link rel="stylesheet" href="beta.css?v=20261212l">
+  <link rel="stylesheet" href="fx.css?v=20261212l">
+  <link rel="stylesheet" href="camps/camps.css?v=20261212l">
+  <script src="vt.js?v=20261212l"></script>
 </head>
 <body>
   <a class="sr-only" href="#main">Skip to content</a>
@@ -561,8 +561,8 @@
     <section class="section doors" aria-label="Where to start">
       <div class="wrap">
         <div class="doors-grid">
-          <a class="card door" href="camps/"><div class="card-body"><span class="tag">Already racing ILCA 4 or 6</span><h3>Training camps</h3><p>Winter camps at Poole, then a summer programme from Poole to Weymouth on the road to Volos.</p><span class="arrow">See camp dates </span></div></a>
-          <a class="card door" href="advice/new-to-ilca/"><div class="card-body"><span class="tag">Moving up from Optimist or Topper</span><h3>New to ILCAs</h3><p>Which rig, buying a boat, kit, towing, and what a first season of training and racing looks like.</p><span class="arrow">Start here </span></div></a>
+          <a class="card door ax-card dx-card" href="camps/"><img src="img/camps/plane-1200.webp" alt="" loading="lazy" decoding="async"><span class="ax-body"><span class="ax-tag">Already racing ILCA 4 or 6</span><strong>Training camps</strong><span class="ax-desc">Winter camps at Poole, then a summer programme from Poole to Weymouth on the road to Volos.</span><span class="dx-next" data-door-next hidden></span><span class="ax-go">See the camps <span aria-hidden="true">→</span></span></span><span class="ax-credit">Photo: James Foster</span></a>
+          <a class="card door ax-card dx-card" href="advice/new-to-ilca/"><img src="img/camps/smile-1200.webp" alt="" loading="lazy" decoding="async"><span class="ax-body"><span class="ax-tag">Moving up from Optimist or Topper</span><strong>New to ILCAs</strong><span class="ax-desc">Which rig, buying a boat, kit, towing, and what a first season of training and racing looks like.</span><span class="dx-next">Free guide · 10-minute read</span><span class="ax-go">Start here <span aria-hidden="true">→</span></span></span><span class="ax-credit">Photo: James Foster</span></a>
         </div>
       </div>
     </section>
@@ -623,7 +623,7 @@
     </section>
 
     <!-- 3. NEXT 3 TRAININGS (from data/events.js, type bts-camp) -->
-    <section class="section bg-navy" id="trainings">
+    <section class="section cx-home-light" id="trainings">
       <div class="wrap">
         <div class="section-head reveal">
           <div>
@@ -632,7 +632,7 @@
           </div>
           <a class="link-more arrow" href="camps/">All dates &amp; prices</a>
         </div>
-        <ol class="cx-stops cx-home-stops" data-next-trainings data-road></ol>
+        <ol class="cx-stops is-light cx-home-stops" data-next-trainings data-road></ol>
         <div class="cx-home-more"><a class="btn btn-accent cx-btn-book" href="camps/">See every camp <span aria-hidden="true">→</span></a></div>
       </div>
     </section>
@@ -699,34 +699,6 @@
       </div>
     </section>
 
-    <!-- 7. TRAINING DATES: the live "Autumn + winter training dates" section rebuilt (James, 15 Nov).
-         List from data/events.js (bts-camp, soonest first, completed collapsed) + data/camps.js details; panel on desktop,
-         accordion on phones. Hero "Next camps" and "Next trainings" scroll here and open that camp. -->
-    <section class="section dates" id="dates" aria-labelledby="dates-title">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <div>
-            <p class="eyebrow">Winter 2026/27 booking now open</p>
-            <h2 class="h2" id="dates-title">Autumn + winter training dates</h2>
-            <p class="lede">Soonest camps first. Select a camp to explore its focus, format and booking information.</p>
-          </div>
-        </div>
-        <div class="schedule">
-          <div class="event-list" role="list" aria-label="Training camps" data-event-list></div>
-          <aside class="camp-panel" aria-live="polite" aria-atomic="true" data-camp-panel>
-            <figure class="camp-photo"><img data-camp-img src="img/camps/spray-700.webp" alt="" width="700" height="392" loading="lazy" decoding="async"><figcaption class="credit">Photo: James Foster</figcaption></figure>
-            <div class="camp-panel-body" data-camp-detail></div>
-          </aside>
-        </div>
-        <!-- Summer 2027 programme teaser (19 Nov 2026): glows while the dates are new -->
-        <a class="summer-teaser reveal" href="advice/road-to-volos/">
-          <span class="summer-teaser__new">New</span>
-          <span class="summer-teaser__t"><b>Summer 2027: the road to Volos</b><span>Eight stops from the February half-term to the ILCA 6 Youth Worlds. Booking open.</span></span>
-          <span class="summer-teaser__go" aria-hidden="true">→</span>
-        </a>
-      </div>
-    </section>
-
     <!-- 8. FINAL CTA: live "Ready to take the next step?" with photo + WhatsApp card (James, 15 Nov) -->
     <section class="final-cta" aria-labelledby="cta-title">
       <picture>
@@ -785,12 +757,12 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
-  <script src="data/events.js?v=20261212j"></script>
-  <script src="data/camps.js?v=20261212j"></script>
-  <script src="booking/config.js?v=20261212j"></script>
-  <script src="booking/api.js?v=20261212j"></script>
-  <script src="calendar/cal-core.js?v=20261212j"></script>
-  <script src="beta.js?v=20261212j"></script>
-  <script src="fx.js?v=20261212j" defer></script>
+  <script src="data/events.js?v=20261212l"></script>
+  <script src="data/camps.js?v=20261212l"></script>
+  <script src="booking/config.js?v=20261212l"></script>
+  <script src="booking/api.js?v=20261212l"></script>
+  <script src="calendar/cal-core.js?v=20261212l"></script>
+  <script src="beta.js?v=20261212l"></script>
+  <script src="fx.js?v=20261212l" defer></script>
 </body>
 </html>

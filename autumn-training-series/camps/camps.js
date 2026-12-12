@@ -79,6 +79,12 @@
     else { const io = new IntersectionObserver(([en]) => { if (en.isIntersecting) { vl.classList.add("is-in"); io.disconnect(); } }, { threshold: .3 }); io.observe(vl); }
   }
 
+  /* Browser toolbars that cover the page bottom (Chrome on iPhone): how much of the layout viewport is hidden. */
+  if (window.visualViewport) {
+    const vv = visualViewport, gap = () => document.documentElement.style.setProperty("--vv-gap", (vv.scale > 1.01 ? 0 : Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop))) + "px");
+    vv.addEventListener("resize", gap); vv.addEventListener("scroll", gap); gap();
+  }
+
   /* Phone booking bar: shows once the hero's Book button has scrolled away, hides again at the booking card. */
   const bar = document.querySelector("[data-bookbar]"), heroCtas = document.querySelector(".cx-hero .cx-ctas"), card = document.querySelector(".cx-bookcard");
   if (bar && heroCtas && "IntersectionObserver" in window) {

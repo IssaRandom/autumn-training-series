@@ -400,3 +400,31 @@
   .ax-card.is-feature strong { font-size: clamp(2.2rem, 4vw, 3.2rem); }
 }
 @media (prefers-reduced-motion: reduce) { .ax-card.is-feature, .ax-card.is-feature .ax-go span { animation: none; } }
+
+/* 12 Dec round 2 (James): start cards as photo cards, white Next trainings, advice feature across the top */
+.dx-card { min-height: 340px; }
+.dx-card strong { font-size: clamp(2.2rem, 4.4vw, 3.2rem); }
+.dx-next { align-self: flex-start; margin-top: 8px; padding: 5px 12px; border-radius: 999px; background: rgba(36, 99, 235, .9); color: #fff; font-size: .72rem; font-weight: 800; letter-spacing: .06em; }
+.dx-card + .dx-card .dx-next { background: rgba(255, 255, 255, .18); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+@media (max-width: 640px) { .dx-card { min-height: 300px; } }
+
+.cx-home-light { background: #fff; color: #0a1830;
+  --bg: #fff; --mist: #f6f8fc; --surface: #fff; --ink: #0a1830; --ink-2: #26374f; --heading: #0a1830; --muted: #52627a;
+  --line: #d8e1ee; --line-strong: #bfd0ee; --blue-600: #2463eb; --blue-300: #2463eb; --info-bg: #e7efff; --info-tx: #1f55c9;
+  --shadow: 0 16px 44px rgba(5, 24, 55, .12); --shadow-sm: 0 4px 14px rgba(5, 24, 55, .05); }
+.cx-home-light .link-more { color: var(--blue-600); }
+
+@media (min-width: 641px) {
+  .ax-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; }
+  .ax-card { min-height: 280px; }
+  .ax-card.is-feature { grid-column: 1 / -1; grid-row: auto; min-height: 320px; }
+  .ax-card.is-feature .ax-body { max-width: 560px; padding: 26px 30px 32px; }
+  .ax-card.is-feature::before { background: linear-gradient(90deg, rgba(3, 19, 46, .94) 0%, rgba(3, 19, 46, .7) 40%, rgba(3, 19, 46, .05) 75%); }
+  .ax-card.is-feature > img { object-position: 50% 60%; }
+}
+@media (min-width: 641px) and (max-width: 980px) { .ax-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Phone booking bar: Chrome on iPhone puts its toolbar over the bottom of the page, so lift the bar by that
+   overlap (--vv-gap from camps.js) and hide it properly while it's off, so no sliver shows. */
+.cx-bar { bottom: calc(12px + env(safe-area-inset-bottom) + var(--vv-gap, 0px)); visibility: hidden; opacity: 0; transition: transform .35s var(--ease), opacity .25s, visibility 0s linear .35s; }
+.cx-bar.is-on { visibility: visible; opacity: 1; transition: transform .35s var(--ease), opacity .25s, visibility 0s; }
