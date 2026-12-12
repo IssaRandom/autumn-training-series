@@ -72,6 +72,13 @@
     }
   });
 
+  /* Volos doors: slide in and start glowing when they scroll into view. */
+  const vl = document.querySelector("[data-vlinks]");
+  if (vl) {
+    if (!("IntersectionObserver" in window)) vl.classList.add("is-in");
+    else { const io = new IntersectionObserver(([en]) => { if (en.isIntersecting) { vl.classList.add("is-in"); io.disconnect(); } }, { threshold: .3 }); io.observe(vl); }
+  }
+
   /* Phone booking bar: shows once the hero's Book button has scrolled away, hides again at the booking card. */
   const bar = document.querySelector("[data-bookbar]"), heroCtas = document.querySelector(".cx-hero .cx-ctas"), card = document.querySelector(".cx-bookcard");
   if (bar && heroCtas && "IntersectionObserver" in window) {

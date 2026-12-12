@@ -417,7 +417,7 @@ def hub(camps):
     items, cards, stops = [], [], []
     nxt = next((f for f in evs if f["id"] in det), None)
     feb = next((f for f in evs if f["id"] == "winterFebruary"), None)
-    stop_list = ([feb] if feb else []) + [f for f in evs if (det.get(f["id"], {}).get("season") == "summer") or f["id"] in ("bts-pre-nats", "volos-support")]
+    stop_list = [f for f in evs if (det.get(f["id"], {}).get("season") == "summer") or f["id"] in ("bts-pre-nats", "volos-support")]
     total = len(stop_list)
     allwin = load_all_details()
     for f in every:
@@ -562,8 +562,30 @@ def hub(camps):
         <div class="cx-sechead is-dark">
           <p class="cx-kicker">Summer 2027 · booking open</p>
           <h2 id="cx-road-h" class="cx-h">The road to Volos</h2>
-          <p>{total} stops from the February half-term to the ILCA 6 Youth Worlds in Volos, Greece. <a href="../advice/road-to-volos/">Why each venue, and how it fits together</a>, and <a href="../advice/volos-guide/">Kai's Guide to Volos</a> for the trip itself.</p>
+          <p>{total} summer stops, building to the ILCA 6 Youth Worlds in Volos, Greece.</p>
         </div>
+        <div class="cx-vlinks" data-vlinks>
+          <a class="cx-vlink is-guide" href="../advice/volos-guide/">
+            <span class="cx-vlink-img"><img src="../advice/road-to-volos/img/volos-800.webp" alt="" loading="lazy" decoding="async"></span>
+            <span class="cx-vlink-badge">Start here</span>
+            <span class="cx-vlink-body">
+              <span class="cx-vlink-k">Kai's Guide to Volos</span>
+              <strong>Everything for the trip</strong>
+              <span>Entry, travel, accommodation, charter boats and coaching for the 2027 Youth Worlds.</span>
+              <span class="cx-vlink-go">Open the guide <span aria-hidden="true">→</span></span>
+            </span>
+          </a>
+          <a class="cx-vlink" href="../advice/road-to-volos/">
+            <span class="cx-vlink-img"><img src="../advice/road-to-volos/img/volos-bay-750.webp" alt="" loading="lazy" decoding="async"></span>
+            <span class="cx-vlink-body">
+              <span class="cx-vlink-k">The road to Volos</span>
+              <strong>Why each venue</strong>
+              <span>How the summer camps fit together on the way to the Worlds.</span>
+              <span class="cx-vlink-go">Read the plan <span aria-hidden="true">→</span></span>
+            </span>
+          </a>
+        </div>
+        <p class="cx-vlink-credit">Photos: <a href="https://commons.wikimedia.org/wiki/File:Volos_Promenade_City@20171022.JPG" target="_blank" rel="noopener">Hajotthu</a> and <a href="https://commons.wikimedia.org/wiki/File:Volos_view_from_Pelion.JPG" target="_blank" rel="noopener">Tsints</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></p>
         <ol class="cx-stops" data-road>
           <li class="cx-road-line" aria-hidden="true"><i data-road-fill></i></li>{''.join(stops)}
         </ol>

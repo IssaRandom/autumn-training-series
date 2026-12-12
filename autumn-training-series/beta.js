@@ -171,18 +171,47 @@
   const list = document.querySelector("[data-next-trainings]");
   if (list && C) {
     const next = events.filter(e => e.type === "bts-camp" && !e.placeholder && C.parse(e.end) >= C.today).sort((a, b) => C.parse(a.start) - C.parse(b.start)).slice(0, 3);
-    list.innerHTML = next.length ? next.map(e => `
-      <li class="reveal"><a class="training" ${campLink(e)}>
-        <span class="training-date">${C.esc(C.range(e).replace(/ \d{4}/g, ""))}</span>
-        <span><span class="training-name">${C.esc(e.name)}</span><br><span class="training-venue">${C.esc(e.venue)} · ${C.esc(C.rigText(e))}</span></span>
-        <span class="arrow" aria-hidden="true"></span>
-      </a></li>`).join("") : `<li class="training">New dates coming soon.</li>`;
-    /* Places left (live rule, or the booking sheet once online booking answers). Tapping opens the camp in #dates. */
+    /* 12 Dec: the same timeline as /camps/ (numbered pins, a blue line that fills as you scroll, photo cards). */
+    const nDays = e => Math.round((C.parse(e.end) - C.parse(e.start)) / 864e5) + 1;
+    const away = e => { const d = Math.round((C.parse(e.start) - C.today) / 864e5); return d <= 0 ? "On the water now" : d === 1 ? "Starts tomorrow" : d < 15 ? `Starts in ${d} days` : `Starts in ${Math.round(d / 7)} weeks`; };
+    const town = v => String(v).replace(/ (Yacht|Sailing) Club.*| SC.*| \(TBC\)/, "").replace("WPNSA", "Weymouth");
+    list.className = "cx-stops cx-home-stops";
+    list.setAttribute("data-road", "");
+    list.innerHTML = next.length ? `<li class="cx-road-line" aria-hidden="true"><i data-road-fill></i></li>` + next.map((e, i) => {
+      const d = D[e.id] || {};
+      return `
+      <li class="cx-stop" data-stop>
+        <span class="cx-stop-pin" aria-hidden="true">${i + 1}</span>
+        <a class="cx-stop-card" ${campLink(e)}>
+          <span class="cx-stop-img"><img src="img/camps/${C.esc(d.photo || "fleet")}-700.webp" alt="" loading="lazy" decoding="async"><span class="cx-credit">Photo: James Foster</span></span>
+          <span class="cx-stop-body">
+            <span class="cx-stop-k">${C.esc(C.range(e).replace(/ \d{4}/g, ""))}${i === 0 ? ` <span class="cx-pill is-next">${away(e)}</span>` : ""}<span class="cx-places"></span></span>
+            <strong class="cx-stop-town">${C.esc(d.focus && !/block/i.test(d.focus) ? d.focus : e.name)}</strong>
+            <span class="cx-stop-when">${nDays(e)} ${nDays(e) === 1 ? "day" : "days"} · ${C.esc(town(e.venue))}${d.price ? " · " + C.esc(d.price) : ""}</span>
+            ${d.intro ? `<span class="cx-stop-name">${C.esc(d.intro)}</span>` : ""}
+            <span class="cx-stop-go">See the camp <span aria-hidden="true">→</span></span>
+          </span>
+        </a>
+      </li>`; }).join("") : `<li class="training">New dates coming soon.</li>`;
+    /* Places left (live rule, or the booking sheet once online booking answers). */
     const showPlaces = () => next.forEach((e, i) => {
-      const a = list.querySelectorAll("a.training")[i], p = places(e.id);
+      const a = list.querySelectorAll(".cx-places")[i], p = places(e.id);
       if (!a || !p) return;
-      a.querySelector(".arrow").innerHTML = `<span class="places${p.low ? " is-full" : ""}">${C.esc(p.label)}</span>`;
+      a.innerHTML = `<span class="cx-pill${p.low ? " is-low" : ""}">${C.esc(p.label)}</span>`;
     });
+    /* line fills and pins light as you scroll (all lit with reduced motion) */
+    const stops = [...list.querySelectorAll("[data-stop]")], fill = list.querySelector("[data-road-fill]");
+    if (fill) {
+      if (reduce) stops.forEach(st => st.classList.add("is-lit"));
+      else {
+        let raf = 0;
+        const upd = () => { raf = 0; const r = list.getBoundingClientRect(), mark = innerHeight * .6;
+          fill.style.setProperty("--fill", (Math.max(0, Math.min(1, (mark - r.top) / r.height)) * 100).toFixed(1) + "%");
+          stops.forEach(st => { const b = st.getBoundingClientRect(); st.classList.toggle("is-lit", b.top + b.height / 2 < mark); }); };
+        addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(upd); }, { passive: true });
+        upd();
+      }
+    }
     showPlaces();
     document.addEventListener("bts:places", showPlaces);
   }
