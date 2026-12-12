@@ -71,145 +71,7 @@ def load():
     return out
 
 
-def page(f, d, nxt=None):
-    rigs = " and ".join(f"ILCA {r}" for r in f["rigs"]) or "ILCA"
-    addr, guide = VENUE_INFO.get(f["venue"], (f["venue"], None))
-    town = TOWNS.get(f["venue"], f["venue"])
-    name = d["title"].replace("Winter Training Series - ", "")
-    # Google cuts titles at about 60 characters: short months, no years, and drop the dates if still too long
-    short = re.sub(r"\s*\b(19|20)\d\d\b", "", d["date"])
-    short = re.sub(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b", r"\1", short)
-    title = f"{name}, {short} | {rigs.replace(' and ILCA ', ' & ')}, {town}"
-    if len(title) > 60:
-        title = f"{name} | {rigs.replace(' and ILCA ', ' & ')} training, {town}"
-    desc = (f"{d['title']}: {rigs} training at {f['venue']}, {d['date']}. {d['price']}. "
-            f"Coached by James Foster and Kai Wolgram. {d['intro']}")
-    if len(desc) > 160:
-        desc = desc[:157].rsplit(" ", 1)[0] + "…"
-    ph = d.get("photo") or "fleet"
-    expect = "".join(f"<li>{e(x)}</li>" for x in d["expect"])
-    guide_link = f'<a href="../../{guide}">{e(town)} venue guide</a>\n        ' if guide else ""
-    if d.get("season") == "summer":
-        guide_link += '<a href="../../advice/road-to-volos/">The road to Volos: the whole summer programme</a>\n        '
-    tbc = '<p class="camp-deadline"><strong>Venue to be confirmed.</strong></p>\n        ' if f.get("status") == "provisional" else ""
-    # Round 2 (approved 12 Dec): a question route under Book, and the next camp after this one
-    ask_text = urllib.parse.quote(f"Hi James, I have a question about the {name} ({d['date']}): ")
-    ask = (f'<div class="camp-ask"><p><strong>Got a question first?</strong> Times, boats, where to stay: ask James directly.</p>'
-           f'<div class="camp-ask-btns"><a class="btn btn-wa" href="{WHATSAPP}?text={ask_text}" target="_blank" rel="noopener">Message James on WhatsApp</a>'
-           f'<a class="camp-ask-group" href="{INFO_GROUP}" target="_blank" rel="noopener">Join the information group</a></div></div>')
-    nxt_html = ""
-    if nxt:
-        nf, nhref, nname = nxt
-        days, mon = when(nf)
-        nxt_html = (f'\n      <a class="camp-next" href="{nhref}"><span class="camp-next-k">Next camp</span>'
-                    f'<span class="camp-next-date"><b>{e(days)}</b> {e(mon)}</span><span class="camp-next-name">{e(nname)}</span>'
-                    f'<span class="camp-next-meta">{e(TOWNS.get(nf["venue"], nf["venue"]))} <span aria-hidden="true">→</span></span></a>')
-    return f"""<!doctype html>
-<html lang="en-GB">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{e(title)}</title>
-  <meta name="description" content="{e(desc)}">
-  <link rel="icon" href="../../icons/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="../../icons/favicon-32.png" sizes="32x32" type="image/png">
-  <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
-  <link rel="manifest" href="../../site.webmanifest">
-  <meta name="theme-color" content="#03132e">
-  <meta name="application-name" content="Beyond the Shift">
-  <script>document.documentElement.classList.add("js");</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../beta.css?v={STAMP}">
-  <link rel="stylesheet" href="../../fx.css?v={STAMP}">
-  <link rel="stylesheet" href="../camps.css?v={STAMP}">
-  <script src="../../vt.js?v={STAMP}"></script>
-</head>
-<body class="legal-page camp-page">
-  <a class="sr-only" href="#main">Skip to content</a>
-  <header class="nav is-solid" data-nav>
-    <div class="wrap nav-inner">
-      <a class="logo" href="../../">Beyond the <b>Shift</b></a>
-      <nav aria-label="Main">
-        <ul class="nav-links" id="nav-links">
-          <li><a href="../../advice/">Advice</a></li>
-          <li><a href="../../calendar/">Calendar</a></li>
-          <li><a href="../../venues/">Venues</a></li>
-          <li><a href="../../#about">About</a></li>
-          <li><a href="../../account/">My bookings</a></li>
-          <li class="mobile-only"><a href="../../">Home</a></li>
-        </ul>
-      </nav>
-      <a class="btn btn-accent nav-cta" href="../../#dates">Book a camp</a>
-      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" data-nav-toggle><span class="nt-word" aria-hidden="true"><span>Menu</span><span>Close</span></span><span class="nt-sail" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr-only">Menu</span></button>
-    </div>
-  </header>
-
-  <main id="main" class="legal">
-    <div class="wrap legal-wrap camp-wrap">
-      <nav class="legal-crumbs" aria-label="Breadcrumb"><a href="../../">Home</a> <span aria-hidden="true">/</span> <a href="../">Training camps</a> <span aria-hidden="true">/</span> {e(d['short'])}: {e(d['focus'])}</nav>
-      <article class="legal-card camp-card">
-        <figure class="camp-hero">
-          <img src="../../img/camps/{ph}-1200.webp" srcset="../../img/camps/{ph}-700.webp 700w, ../../img/camps/{ph}-1200.webp 1200w" sizes="(max-width: 860px) 100vw, 820px" width="1200" height="672" alt="ILCA sailors training with Beyond the Shift" fetchpriority="high" decoding="async">
-          <figcaption class="credit">Photo: James Foster</figcaption>
-        </figure>
-        <p class="eyebrow">{e(rigs)} training camp · {e(f['venue'])}</p>
-        <h1>{e(d['title'])}</h1>
-        <dl class="camp-facts">
-          <div><dt>Dates</dt><dd>{e(d['date'])}</dd></div>
-          <div><dt>Price</dt><dd>{e(d['price'])}</dd></div>
-          <div><dt>Boats</dt><dd>{e(rigs)}</dd></div>
-          <div><dt>Coaches</dt><dd><a href="../../#about">James Foster and Kai Wolgram</a></dd></div>
-          <div class="is-wide"><dt>Venue</dt><dd>{e(addr)}</dd></div>
-        </dl>
-        <p class="camp-lede">{e(d['intro'])}</p>
-        <h2>Main focus</h2>
-        <p>{e(d['detailFocus'])}</p>
-        <h2>What to expect</h2>
-        <ul>{expect}</ul>
-        <p class="camp-suitable"><strong>Suitable for:</strong> ILCA 4 and 6 sailors, primarily those racing nationally with international aspirations.</p>
-        {tbc}{deadline_html(f, d)}
-        <div class="camp-actions">
-          <a class="btn btn-accent" href="/book/?camp={e(f['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
-          <a class="btn btn-ghost" href="../">See all camp dates</a>
-        </div>
-        {ask}
-      </article>{nxt_html}
-      <nav class="legal-more" aria-label="Before you book">
-        <a href="../../calendar/">ILCA season calendar 2026/27</a>
-        {guide_link}<a href="../../advice/new-to-ilca/">New to ILCAs</a>
-        <a href="../../cancellation/">Cancellation policy</a>
-        <a href="../../terms/">Terms and conditions</a>
-      </nav>
-    </div>
-  </main>
-
-  <footer class="footer">
-    <div class="wrap footer-inner">
-      <span>© <span data-year>2026</span> Beyond the Shift · James Foster &amp; Kai Wolgram</span>
-      <ul>
-        <li><a href="../../calendar/">Calendar</a></li>
-        <li><a href="../../privacy/">Privacy</a></li>
-        <li><a href="../../terms/">Terms</a></li>
-        <li><a href="../../cancellation/">Cancellation</a></li>
-      </ul>
-    </div>
-  </footer>
-  <script>
-    (() => {{
-      const nav = document.querySelector("[data-nav]"), t = document.querySelector("[data-nav-toggle]");
-      t.addEventListener("click", () => t.setAttribute("aria-expanded", nav.classList.toggle("is-open")));
-      document.querySelectorAll("[data-year]").forEach(el => {{ el.textContent = new Date().getFullYear(); }});
-      const dl = document.querySelector("[data-late]"), t0 = new Date(), today = t0.getFullYear() + "-" + String(t0.getMonth() + 1).padStart(2, "0") + "-" + String(t0.getDate()).padStart(2, "0");
-      if (dl && today > dl.dataset.late) dl.textContent = dl.dataset.lateText;
-    }})();
-  </script>
-  <script src="../../fx.js?v={STAMP}" defer></script>
-</body>
-</html>
-"""
-
+# page() lives with hub() below (design pass 12 Dec).
 
 MON3 = [m[:3] for m in MONTHS]
 
@@ -237,81 +99,65 @@ def all_events():
     return sorted(out, key=lambda f: f["start"])
 
 
-def hub(camps):
-    """/camps/: every upcoming camp on one server-rendered page (marketing audit 10 Dec, approved by James 11 Dec)."""
-    det = {f["id"]: d for f, d in camps}
-    rows = {"winter": [], "summer": []}
-    items = []
-    first = True
-    for f in all_events():
-        d = det.get(f["id"])
-        days, mon = when(f)
-        town = TOWNS.get(f["venue"], f["venue"])
-        if f["id"] == "volos-support":
-            href, name, meta, season = "volos-worlds-2027/", "ILCA 6 Youth Worlds coaching package", "Volos, Greece · ILCA 6 · pre-training and race support", "summer"
-            focus = "Five days of pre-training, a rest day and six days of race support at the Worlds."
-        elif d:
-            href, name, season = f"{d['slug']}/", d["title"].replace("Winter Training Series - ", ""), d.get("season", "winter")
-            n = (datetime.date.fromisoformat(f["end"]) - datetime.date.fromisoformat(f["start"])).days + 1
-            meta = f"{town} · ILCA {' & '.join(re.findall(r'\d', f.get('rigs', '') or '46')) or '4 & 6'} · {n} {'day' if n == 1 else 'days'} · {d['price']}"
-            focus = d["intro"]
-        elif f.get("prog"):
-            href, name, season = "../advice/road-to-volos/" + f["prog"], f["name"], "summer"
-            meta, focus = f"{town} · ILCA 4 & 6", f.get("note", "").split(" · ")[-1].split(". ")[0].rstrip(".") + "."
-        else:
-            continue
-        tags = []
-        if first:
-            tags.append('<span class="ch-tag is-next">Next up</span>')
-        if f.get("status") == "provisional":
-            tags.append('<span class="ch-tag">Venue TBC</span>')
-        first = False
-        rows[season].append(f"""          <li class="ch-row">
-            <a class="ch-link" href="{e(href)}">
-              <span class="ch-date"><b>{e(days)}</b><small>{e(mon)}</small></span>
-              <span class="ch-main"><strong>{e(name)}</strong>{''.join(tags)}<small>{e(meta)}</small><span class="ch-focus">{e(focus)}</span></span>
-              <span class="ch-go">See camp <span aria-hidden="true">→</span></span>
-            </a>
-          </li>""")
-        if not href.startswith(".."):
-            items.append(f"{SITE}/camps/{href}")
-    ld = json.dumps({"@context": "https://schema.org", "@type": "ItemList", "name": "Beyond the Shift ILCA training camps",
-                     "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": u} for i, u in enumerate(items)]}, ensure_ascii=False)
-    winter = "\n".join(rows["winter"])
-    summer = "\n".join(rows["summer"])
-    win_block = f"""        <section class="ch-season" aria-labelledby="ch-winter">
-          <h2 id="ch-winter">Winter 2026/27 <span>Poole Yacht Club</span></h2>
-          <ol class="ch-list">
-{winter}
-          </ol>
-        </section>
-""" if winter else ""
+# ---------- Design (12 Dec 2026): camps as adverts. Photo heroes, reel-style road to Volos, coach faces, clear CTAs ----------
+PHOTO_CREDIT_JF = "Photo: James Foster"
+VENUE_PHOTOS = {  # venue photo for the road and the venue block: (path from site root, credit HTML)
+    "Poole Yacht Club": ("venues/photos/poole-800.webp", 'Photo: <a href="https://www.directferries.co.uk/england/things-to-do/poole" target="_blank" rel="noopener">Direct Ferries</a>'),
+    "WPNSA": ("venues/photos/portland-1024.webp", 'Photo: <a href="https://www.portland-port.co.uk/marine-information/port-capabilities/" target="_blank" rel="noopener">Portland Port</a>'),
+    "Hayling Island SC (TBC)": ("venues/photos/hayling-800.webp", 'Photo: <a href="https://www.portsmouth.co.uk/news/this-hampshire-beach-is-one-of-the-best-in-the-uk-8759489" target="_blank" rel="noopener">The Portsmouth News</a>'),
+    "Royal Lymington YC (TBC)": ("advice/road-to-volos/img/lymington-800.webp", 'Photo: <a href="https://commons.wikimedia.org/wiki/File:Dinghy_sailing_in_the_Solent,_off_Lymington,_Hampshire,_England.jpg" target="_blank" rel="noopener">ITookSomePhotos</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>'),
+    "Largs SC": ("advice/road-to-volos/img/largs-800.webp", 'Photo: <a href="https://commons.wikimedia.org/wiki/File:Largs_Yacht_Haven_-_geograph.org.uk_-_5164119.jpg" target="_blank" rel="noopener">Raibeart MacAoidh</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener">CC BY-SA 2.0</a>'),
+    "Volos, Greece": ("advice/road-to-volos/img/volos-800.webp", 'Photo: <a href="https://commons.wikimedia.org/wiki/File:Volos_Promenade_City@20171022.JPG" target="_blank" rel="noopener">Hajotthu</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>, cropped'),
+}
+TOWNS.update({"Largs SC": "Largs", "Volos, Greece": "Volos"})
+EXPECT_ICONS = [  # simple line icons for the "what to expect" tiles, in order
+    '<path d="M3 17c3-2 6-2 9 0s6 2 9 0M12 3v10M12 3l6 8h-6"/>',
+    '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>',
+    '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+    '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h4"/>',
+]
+COACHES = [  # (name, role, image, width, height, focus) — wording as on the homepage coach cards
+    ("Kai Wolgram", "ILCA 7 · British Sailing Squad", "assets/images/kai-wolgram.webp", 900, 900, "50% 8%"),
+    ("James Foster", "ILCA 7 · British Sailing Squad", "assets/images/james-foster-portrait.webp", 1200, 900, "50% 22%"),
+]
+
+
+NUM_WORDS = {1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine"}
+
+
+def days_n(f):
+    return (datetime.date.fromisoformat(f["end"]) - datetime.date.fromisoformat(f["start"])).days + 1
+
+
+def head(title, desc, up, extra=""):
     return f"""<!doctype html>
 <html lang="en-GB">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ILCA 4 &amp; 6 training camps 2026/27 | Beyond the Shift</title>
-  <meta name="description" content="ILCA 4 and 6 training camps at Poole and Weymouth, winter 2026/27 and summer 2027, coached by British Sailing Squad sailors James Foster and Kai Wolgram.">
-  <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="../icons/favicon-32.png" sizes="32x32" type="image/png">
-  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
-  <link rel="manifest" href="../site.webmanifest">
+  <title>{e(title)}</title>
+  <meta name="description" content="{e(desc)}">
+  <link rel="icon" href="{up}icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="{up}icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="{up}icons/apple-touch-icon.png">
+  <link rel="manifest" href="{up}site.webmanifest">
   <meta name="theme-color" content="#03132e">
   <meta name="application-name" content="Beyond the Shift">
   <script>document.documentElement.classList.add("js");</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../beta.css?v={STAMP}">
-  <link rel="stylesheet" href="../fx.css?v={STAMP}">
-  <link rel="stylesheet" href="camps.css?v={STAMP}">
-  <script type="application/ld+json">{ld}</script>
-  <script src="../vt.js?v={STAMP}"></script>
+  <link rel="stylesheet" href="{up}beta.css?v={STAMP}">
+  <link rel="stylesheet" href="{up}fx.css?v={STAMP}">
+  <link rel="stylesheet" href="{up}camps/camps.css?v={STAMP}">{extra}
+  <script src="{up}vt.js?v={STAMP}"></script>
 </head>
-<body class="legal-page camp-page camps-hub">
-  <a class="sr-only" href="#main">Skip to content</a>
-  <header class="nav is-solid" data-nav>
+"""
+
+
+def nav_html(up):
+    return f"""  <a class="sr-only" href="#main">Skip to content</a>
+  <header class="nav" data-nav>
     <div class="wrap nav-inner">
       <a class="logo" href="/">Beyond the <b>Shift</b></a>
       <nav aria-label="Main">
@@ -323,62 +169,366 @@ def hub(camps):
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" data-nav-toggle><span class="nt-word" aria-hidden="true"><span>Menu</span><span>Close</span></span><span class="nt-sail" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr-only">Menu</span></button>
     </div>
   </header>
+"""
 
-  <main id="main" class="legal">
-    <div class="wrap legal-wrap camp-wrap">
-      <nav class="legal-crumbs" aria-label="Breadcrumb"><a href="../">Home</a> <span aria-hidden="true">/</span> Training camps</nav>
-      <article class="legal-card camp-card ch-card">
-        <p class="eyebrow">ILCA 4 &amp; 6 · Poole, Weymouth and the road to Volos</p>
-        <h1>ILCA 4 &amp; 6 training camps</h1>
-        <p class="camp-lede">The same two British Sailing Squad coaches, every camp. For ILCA 4 and 6 sailors with national and international ambition.</p>
-        <p class="ch-incl">Every camp is coached by <a href="../#about">James Foster and Kai Wolgram</a>, with video and GPS analysis, individual feedback and a personalised post-camp summary.</p>
-{win_block}        <section class="ch-season" aria-labelledby="ch-summer">
-          <h2 id="ch-summer">Summer 2027 <span>the road to Volos</span></h2>
-          <p class="ch-sub">Eight stops from the February half-term to the ILCA 6 Youth Worlds. <a href="../advice/road-to-volos/">Why each venue, and how it fits together</a>.</p>
-          <ol class="ch-list">
-{summer}
-          </ol>
-        </section>
-        <aside class="ch-ask" aria-label="Questions about a camp">
-          <h2>Questions about a camp?</h2>
-          <p>Message James on WhatsApp and he'll get back to you, or join the information group for camp dates and updates first.</p>
-          <div class="camp-actions">
-            <a class="btn btn-accent" href="{WHATSAPP}" target="_blank" rel="noopener">Message James on WhatsApp</a>
-            <a class="btn btn-ghost" href="{INFO_GROUP}" target="_blank" rel="noopener">Join the information group</a>
-          </div>
-        </aside>
-      </article>
-      <nav class="legal-more" aria-label="Before you book">
-        <a href="../calendar/">ILCA season calendar 2026/27</a>
-        <a href="../advice/new-to-ilca/">New to ILCAs</a>
-        <a href="../cancellation/">Cancellation policy</a>
-        <a href="../terms/">Terms and conditions</a>
-      </nav>
-    </div>
-  </main>
 
-  <footer class="footer">
+def foot_html(up):
+    return f"""  <footer class="footer">
     <div class="wrap footer-inner">
       <span>© <span data-year>2026</span> Beyond the Shift · James Foster &amp; Kai Wolgram</span>
       <ul>
-        <li><a href="../calendar/">Calendar</a></li>
-        <li><a href="../privacy/">Privacy</a></li>
-        <li><a href="../terms/">Terms</a></li>
-        <li><a href="../cancellation/">Cancellation</a></li>
+        <li><a href="{up}calendar/">Calendar</a></li>
+        <li><a href="{up}privacy/">Privacy</a></li>
+        <li><a href="{up}terms/">Terms</a></li>
+        <li><a href="{up}cancellation/">Cancellation</a></li>
       </ul>
     </div>
   </footer>
-  <script>
-    (() => {{
-      const nav = document.querySelector("[data-nav]"), t = document.querySelector("[data-nav-toggle]");
-      t.addEventListener("click", () => t.setAttribute("aria-expanded", nav.classList.toggle("is-open")));
-      document.querySelectorAll("[data-year]").forEach(el => {{ el.textContent = new Date().getFullYear(); }});
-    }})();
-  </script>
-  <script src="../fx.js?v={STAMP}" defer></script>
+  <script src="{up}camps/camps.js?v={STAMP}" defer></script>
+  <script src="{up}fx.js?v={STAMP}" defer></script>
 </body>
 </html>
 """
+
+
+def coaches_html(up, heading_tag="h2"):
+    cards = "".join(f"""
+        <figure class="cx-coach">
+          <img src="{up}{img}" alt="Coach {e(n)}" width="{w}" height="{h}" loading="lazy" decoding="async" style="object-position:{fp}">
+          <figcaption><small>{e(r)}</small><b>{e(n)}</b></figcaption>
+        </figure>""" for n, r, img, w, h, fp in COACHES)
+    return f"""
+    <section class="cx-coaches" aria-labelledby="cx-coaches-h">
+      <div class="wrap cx-coaches-in">
+        <div class="cx-coaches-copy">
+          <p class="cx-kicker">Your coaches, every camp</p>
+          <{heading_tag} id="cx-coaches-h" class="cx-h">Kai Wolgram &amp; James Foster</{heading_tag}>
+          <p>Two current British Sailing Squad sailors. One shared approach to clear, modern and technically detailed coaching.</p>
+          <a class="cx-textlink" href="{up}#about">Read about the coaches <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="cx-coach-pair">{cards}
+        </div>
+      </div>
+    </section>"""
+
+
+def ask_band(up, text_q):
+    return f"""
+    <section class="cx-askband" aria-labelledby="cx-ask-h">
+      <div class="wrap cx-askband-in">
+        <div>
+          <h2 id="cx-ask-h" class="cx-h">Got a question first?</h2>
+          <p>Times, boats, where to stay, which camp suits your sailor: message James directly, or join the information group for camp dates and updates.</p>
+        </div>
+        <div class="cx-askband-btns">
+          <a class="btn cx-btn-wa" href="{WHATSAPP}?text={text_q}" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.3-.5 0-1 .3-3.3-.7a11.5 11.5 0 0 1-4.5-4c-.3-.5-1-1.5-1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 .9c.3.2.5.2.5.4.1.1.1.7-.1 1.3z"/></svg>Message James on WhatsApp</a>
+          <a class="btn cx-btn-ghost" href="{INFO_GROUP}" target="_blank" rel="noopener">Join the information group</a>
+        </div>
+      </div>
+    </section>"""
+
+
+def page(f, d, nxt=None):
+    """One camp page, built as an advert for the camp (design pass 12 Dec)."""
+    rigs = " and ".join(f"ILCA {r}" for r in f["rigs"]) or "ILCA"
+    rigs_short = "ILCA " + " & ".join(f["rigs"]) if f["rigs"] else "ILCA"
+    addr, guide = VENUE_INFO.get(f["venue"], (f["venue"], None))
+    town = TOWNS.get(f["venue"], f["venue"])
+    name = d["title"].replace("Winter Training Series - ", "")
+    series = "Winter Training Series" if d.get("season") == "winter" else "Summer 2027 · the road to Volos"
+    short = re.sub(r"\s*\b(19|20)\d\d\b", "", d["date"])
+    short = re.sub(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b", r"\1", short)
+    title = f"{name}, {short} | {rigs.replace(' and ILCA ', ' & ')}, {town}"
+    if len(title) > 60:
+        title = f"{name} | {rigs.replace(' and ILCA ', ' & ')} training, {town}"
+    desc = (f"{d['title']}: {rigs} training at {f['venue']}, {d['date']}. {d['price']}. "
+            f"Coached by James Foster and Kai Wolgram. {d['intro']}")
+    if len(desc) > 160:
+        desc = desc[:157].rsplit(" ", 1)[0] + "…"
+    ph = d.get("photo") or "fleet"
+    n = days_n(f)
+    dd, mon = when(f)
+    tiles = "".join(f'<li><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{EXPECT_ICONS[i % 4]}</svg><span>{e(x)}</span></li>' for i, x in enumerate(d["expect"]))
+    provisional = f.get("status") == "provisional"
+    ask_q = urllib.parse.quote(f"Hi James, I have a question about the {name} ({d['date']}): ")
+    vimg, vcredit = VENUE_PHOTOS.get(f["venue"], (None, ""))
+    venue_guide = f'<a class="cx-textlink" href="../../{guide}">{e(town)} venue guide <span aria-hidden="true">→</span></a>' if guide else ""
+    venue_block = f"""
+    <section class="cx-venue" aria-labelledby="cx-venue-h">
+      <div class="wrap cx-venue-in">
+        <figure class="cx-venue-img"><img src="../../{vimg}" alt="" width="800" height="533" loading="lazy" decoding="async"><figcaption class="cx-credit">{vcredit}</figcaption></figure>
+        <div>
+          <p class="cx-kicker">The venue</p>
+          <h2 id="cx-venue-h" class="cx-h">{e(town)}</h2>
+          <p>{e(addr)}{'. The club will be confirmed before booking closes.' if provisional else ''}</p>
+          {venue_guide}
+        </div>
+      </div>
+    </section>""" if vimg else ""
+    summer_link = '<a href="../../advice/road-to-volos/">The road to Volos: the whole summer programme</a>\n        ' if d.get("season") == "summer" else ""
+    nxt_html = ""
+    if nxt:
+        nf, nhref, nname = nxt
+        ndd, nmon = when(nf)
+        nimg, ncred = VENUE_PHOTOS.get(nf["venue"], (None, ""))
+        nimg = f'<img src="../../{nimg}" alt="" loading="lazy" decoding="async"><span class="cx-credit cx-next-credit">{re.sub(r"<[^>]+>", "", ncred)}</span>' if nimg else ""
+        nxt_html = f"""
+    <section class="cx-nextwrap" aria-label="Next camp">
+      <div class="wrap">
+        <a class="cx-next" href="{nhref}">{nimg}
+          <span class="cx-next-k">Next camp</span>
+          <span class="cx-next-date"><b>{e(ndd)}</b> {e(nmon)}</span>
+          <span class="cx-next-name">{e(nname)}</span>
+          <span class="cx-next-meta">{e(TOWNS.get(nf["venue"], nf["venue"]))} · {days_n(nf)} days <span aria-hidden="true">→</span></span>
+        </a>
+      </div>
+    </section>"""
+    return head(title, desc, "../../") + f"""<body class="cx cx-page" data-start="{f['start']}">
+{nav_html("../../")}
+  <main id="main">
+    <section class="cx-hero" aria-labelledby="cx-title">
+      <img class="cx-hero-img" src="../../img/camps/{ph}-1200.webp" srcset="../../img/camps/{ph}-700.webp 700w, ../../img/camps/{ph}-1200.webp 1200w" sizes="100vw" width="1200" height="672" alt="ILCA sailors training with Beyond the Shift" fetchpriority="high" decoding="async">
+      <div class="wrap cx-hero-in">
+        <nav class="cx-crumbs" aria-label="Breadcrumb"><a href="../../">Home</a> <span aria-hidden="true">/</span> <a href="../">Training camps</a></nav>
+        <p class="cx-eyebrow">{e(series)}</p>
+        <h1 id="cx-title" class="cx-title">{e(name)}</h1>
+        <p class="cx-status" data-countdown><span class="cx-dot" aria-hidden="true"></span><span data-countdown-text>Booking open</span>{' · <b>Venue TBC</b>' if provisional else ''}</p>
+        <p class="cx-hero-lede">{e(d['intro'])}</p>
+        <div class="cx-ctas">
+          <a class="btn btn-accent cx-btn-book" href="/book/?camp={e(f['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
+          <a class="btn cx-btn-wa" href="{WHATSAPP}?text={ask_q}" target="_blank" rel="noopener">Ask James a question</a>
+        </div>
+      </div>
+      <p class="cx-credit cx-hero-credit">{PHOTO_CREDIT_JF}</p>
+    </section>
+
+    <div class="wrap">
+      <dl class="cx-hud" aria-label="Camp at a glance">
+        <div><dt>Dates</dt><dd><b>{e(dd)}</b> {e(mon)}</dd></div>
+        <div><dt>Coached days</dt><dd><b>{n}</b></dd></div>
+        <div><dt>Venue</dt><dd><b class="cx-hud-town">{e(town)}</b></dd></div>
+        <div><dt>Boats</dt><dd><b>{e(rigs_short.replace('ILCA ', ''))}</b> ILCA</dd></div>
+        <div class="cx-hud-price"><dt>Price</dt><dd><b>{e(d['price'])}</b></dd></div>
+      </dl>
+    </div>
+
+    <section class="cx-body">
+      <div class="wrap cx-body-in">
+        <div class="cx-body-main">
+          <p class="cx-kicker">Main focus</p>
+          <h2 class="cx-h">{e(NUM_WORDS.get(n, str(n)))} days at {e(town)}</h2>
+          <p class="cx-lede">{e(d['detailFocus'])}</p>
+          <h3 class="cx-h3">What to expect</h3>
+          <ul class="cx-tiles">{tiles}</ul>
+          <p class="cx-suit"><strong>Suitable for:</strong> ILCA 4 and 6 sailors, primarily those racing nationally with international aspirations.</p>
+        </div>
+        <aside class="cx-bookcard" aria-label="Book this camp">
+          <p class="cx-bookcard-k">{e(d['date'])}</p>
+          <p class="cx-bookcard-price">{e(d['price'])} <small>per sailor</small></p>
+          <p class="cx-bookcard-meta">{n} coached days · {e(town)} · {e(rigs)}</p>
+          {deadline_html(f, d)}
+          <a class="btn btn-accent cx-btn-book" href="/book/?camp={e(f['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
+          <a class="btn cx-btn-wa" href="{WHATSAPP}?text={ask_q}" target="_blank" rel="noopener">Message James on WhatsApp</a>
+          <a class="cx-textlink" href="{INFO_GROUP}" target="_blank" rel="noopener">Join the information group</a>
+        </aside>
+      </div>
+    </section>
+{coaches_html("../../")}
+{venue_block}
+{nxt_html}
+    <nav class="wrap cx-more" aria-label="Before you book">
+      <a href="../">See every camp</a>
+      <a href="../../calendar/">ILCA season calendar 2026/27</a>
+      {summer_link}<a href="../../advice/new-to-ilca/">New to ILCAs</a>
+      <a href="../../cancellation/">Cancellation policy</a>
+      <a href="../../terms/">Terms and conditions</a>
+    </nav>
+  </main>
+
+  <div class="cx-bar" data-bookbar aria-hidden="true">
+    <span><b>{e(d['price'])}</b> · {e(dd)} {e(mon)}</span>
+    <a class="btn btn-accent" href="/book/?camp={e(f['id'])}" tabindex="-1">Book</a>
+  </div>
+""" + foot_html("../../")
+
+
+def hub(camps):
+    """/camps/: every upcoming camp, as an advert for the programme (design pass 12 Dec)."""
+    det = {f["id"]: d for f, d in camps}
+    evs = all_events()
+    items, cards, stops = [], [], []
+    nxt = next((f for f in evs if f["id"] in det), None)
+    feb = next((f for f in evs if f["id"] == "winterFebruary"), None)
+    stop_list = ([feb] if feb else []) + [f for f in evs if (det.get(f["id"], {}).get("season") == "summer") or f["id"] in ("bts-pre-nats", "volos-support")]
+    total = len(stop_list)
+    for f in evs:
+        d = det.get(f["id"])
+        if d and d.get("season") == "winter":
+            dd, mon = when(f)
+            n = days_n(f)
+            ph = d.get("photo") or "fleet"
+            name = d["title"].replace("Winter Training Series - ", "")
+            tag = '<span class="cx-tag is-next">Next up</span>' if nxt and f["id"] == nxt["id"] else ('<span class="cx-tag">Half-term</span>' if f["id"] == "winterFebruary" else "")
+            cards.append(f"""
+          <li>
+            <a class="cx-card" href="{d['slug']}/">
+              <span class="cx-card-img"><img src="../img/camps/{ph}-700.webp" alt="" width="700" height="392" loading="lazy" decoding="async"><span class="cx-card-date"><b>{e(dd)}</b>{e(mon)}</span>{tag}</span>
+              <span class="cx-card-body">
+                <strong class="cx-card-name">{e(name)}</strong>
+                <span class="cx-card-meta">{n} days · {e(TOWNS.get(f['venue'], f['venue']))} · {e(d['price'])}</span>
+                <span class="cx-card-focus">{e(d['intro'])}</span>
+                <span class="cx-card-go">See the camp <span aria-hidden="true">→</span></span>
+              </span>
+            </a>
+          </li>""")
+            items.append(f"{SITE}/camps/{d['slug']}/")
+    for i, f in enumerate(stop_list):
+        d = det.get(f["id"])
+        dd, mon = when(f)
+        town = TOWNS.get(f["venue"], f["venue"])
+        img, credit = VENUE_PHOTOS.get(f["venue"], ("", ""))
+        if d and f["venue"] == "Poole Yacht Club":  # home venue: show our own camp photo, not the same harbour shot three times
+            img, credit = f"img/camps/{d.get('photo') or 'fleet'}-700.webp", PHOTO_CREDIT_JF
+        if f["id"] == "volos-support":
+            href, label = "volos-worlds-2027/", "ILCA 6 Youth Worlds coaching package"
+        elif d:
+            href, label = f"{d['slug']}/", d["title"].replace("Winter Training Series - ", "")
+        else:
+            href, label = "../advice/road-to-volos/" + f.get("prog", ""), f["name"]
+        pills = ""
+        if f["id"] == "volos-support":
+            pills += '<span class="cx-pill is-goal">The goal</span>'
+        if f.get("status") == "provisional":
+            pills += '<span class="cx-pill">Venue TBC</span>'
+        if f["id"] == "bts-pre-nats":
+            pills += '<span class="cx-pill">Pre-Nationals</span>'
+        stops.append(f"""
+          <li class="cx-stop{' is-goal' if f['id'] == 'volos-support' else ''}" data-stop>
+            <span class="cx-stop-pin" aria-hidden="true">{i + 1}</span>
+            <a class="cx-stop-card" href="{e(href)}">
+              <span class="cx-stop-img"><img src="../{img}" alt="" loading="lazy" decoding="async"><span class="cx-credit">{re.sub(r"<[^>]+>", "", credit)}</span></span>
+              <span class="cx-stop-body">
+                <span class="cx-stop-k">Stop {i + 1}<i>/{total}</i>{pills}</span>
+                <strong class="cx-stop-town">{e(town)}</strong>
+                <span class="cx-stop-when">{e(dd)} {e(mon)} · {days_n(f)} days</span>
+                <span class="cx-stop-name">{e(label)} <span aria-hidden="true">→</span></span>
+              </span>
+            </a>
+          </li>""")
+        if not href.startswith(".."):
+            items.append(f"{SITE}/camps/{href}")
+    ld = json.dumps({"@context": "https://schema.org", "@type": "ItemList", "name": "Beyond the Shift ILCA training camps",
+                     "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": u} for i, u in enumerate(dict.fromkeys(items))]}, ensure_ascii=False)
+    venues = len({f["venue"] for f in evs if f["id"] in det or f["id"] in ("bts-pre-nats", "volos-support")})
+    feat = ""
+    if nxt:
+        d = det[nxt["id"]]
+        dd, mon = when(nxt)
+        ph = d.get("photo") or "fleet"
+        name = d["title"].replace("Winter Training Series - ", "")
+        feat = f"""
+    <section class="cx-feature" aria-labelledby="cx-feature-h" data-start="{nxt['start']}">
+      <div class="wrap">
+        <div class="cx-feature-card">
+          <a class="cx-feature-img" href="{d['slug']}/" tabindex="-1" aria-hidden="true"><img src="../img/camps/{ph}-1200.webp" alt="" width="1200" height="672" loading="lazy" decoding="async"><span class="cx-card-date is-big"><b>{e(dd)}</b>{e(mon)}</span></a>
+          <div class="cx-feature-body">
+            <p class="cx-status is-dark" data-countdown><span class="cx-dot" aria-hidden="true"></span><span data-countdown-text>Next up</span></p>
+            <h2 id="cx-feature-h" class="cx-h">{e(name)}</h2>
+            <p class="cx-feature-meta">{e(d['date'])} · {days_n(nxt)} coached days · {e(TOWNS.get(nxt['venue'], nxt['venue']))} · {e(d['price'])}</p>
+            <p>{e(d['intro'])}</p>
+            <div class="cx-ctas">
+              <a class="btn btn-accent" href="/book/?camp={e(nxt['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
+              <a class="btn cx-btn-line" href="{d['slug']}/">See the camp</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>"""
+    winter = f"""
+    <section class="cx-winter" id="winter" aria-labelledby="cx-winter-h">
+      <div class="wrap">
+        <div class="cx-sechead">
+          <p class="cx-kicker">Winter 2026/27 · booking open</p>
+          <h2 id="cx-winter-h" class="cx-h">Winter at Poole</h2>
+          <p>Weekend blocks and school-holiday weeks at Poole Yacht Club, building through the winter towards the spring season.</p>
+        </div>
+        <ol class="cx-cards">{''.join(cards)}
+        </ol>
+      </div>
+    </section>""" if cards else ""
+    q = urllib.parse.quote("Hi James, I have a question about the camps: ")
+    hero_img = "plane"
+    return head("ILCA 4 & 6 training camps 2026/27 | Beyond the Shift",
+                "ILCA 4 and 6 training camps at Poole and Weymouth, winter 2026/27 and summer 2027, coached by British Sailing Squad sailors James Foster and Kai Wolgram.",
+                "../", f'\n  <script type="application/ld+json">{ld}</script>') + f"""<body class="cx cx-hub">
+{nav_html("../")}
+  <main id="main">
+    <section class="cx-hero is-hub" aria-labelledby="cx-title">
+      <img class="cx-hero-img" src="../img/camps/{hero_img}-1200.webp" srcset="../img/camps/{hero_img}-700.webp 700w, ../img/camps/{hero_img}-1200.webp 1200w" sizes="100vw" width="1200" height="672" alt="ILCA sailor planing downwind at a Beyond the Shift camp" fetchpriority="high" decoding="async">
+      <div class="wrap cx-hero-in">
+        <nav class="cx-crumbs" aria-label="Breadcrumb"><a href="../">Home</a> <span aria-hidden="true">/</span> Training camps</nav>
+        <p class="cx-eyebrow">ILCA 4 &amp; 6 · Poole · Weymouth · the road to Volos</p>
+        <h1 id="cx-title" class="cx-title"><span>ILCA 4 &amp; 6</span> Training camps</h1>
+        <p class="cx-hero-lede"><b>The same two British Sailing Squad coaches, every camp.</b> For ILCA 4 and 6 sailors with national and international ambition.</p>
+        <div class="cx-faces">
+          <span class="cx-faces-pics" aria-hidden="true"><img src="../{COACHES[0][2]}" alt="" style="object-position:{COACHES[0][5]}"><img src="../{COACHES[1][2]}" alt="" style="object-position:{COACHES[1][5]}"></span>
+          <span>Coached by <b>Kai Wolgram</b> &amp; <b>James Foster</b></span>
+        </div>
+        <div class="cx-ctas">
+          <a class="btn btn-accent cx-btn-book" href="#winter">See the camps <span aria-hidden="true">↓</span></a>
+          <a class="btn cx-btn-wa" href="{WHATSAPP}?text={q}" target="_blank" rel="noopener">Message James</a>
+        </div>
+      </div>
+      <p class="cx-credit cx-hero-credit">{PHOTO_CREDIT_JF}</p>
+    </section>
+
+    <div class="wrap">
+      <dl class="cx-hud" aria-label="The programme at a glance">
+        <div><dt>Camps</dt><dd><b>{len(items)}</b></dd></div>
+        <div><dt>Venues</dt><dd><b>{venues}</b></dd></div>
+        <div><dt>Coaches</dt><dd><b>2</b> every camp</dd></div>
+        <div class="cx-hud-price"><dt>Next camp</dt><dd data-hud-next data-start="{nxt['start'] if nxt else ''}"><b>{e(when(nxt)[0] + ' ' + when(nxt)[1]) if nxt else '—'}</b></dd></div>
+      </dl>
+    </div>
+{feat}
+{winter}
+    <section class="cx-road" id="summer" aria-labelledby="cx-road-h">
+      <div class="wrap">
+        <div class="cx-sechead is-dark">
+          <p class="cx-kicker">Summer 2027 · booking open</p>
+          <h2 id="cx-road-h" class="cx-h">The road to Volos</h2>
+          <p>{total} stops from the February half-term to the ILCA 6 Youth Worlds in Volos, Greece. <a href="../advice/road-to-volos/">Why each venue, and how it fits together</a>.</p>
+        </div>
+        <ol class="cx-stops" data-road>
+          <li class="cx-road-line" aria-hidden="true"><i data-road-fill></i></li>{''.join(stops)}
+        </ol>
+      </div>
+    </section>
+
+    <section class="cx-incl" aria-labelledby="cx-incl-h">
+      <div class="wrap">
+        <div class="cx-sechead">
+          <p class="cx-kicker">At every camp</p>
+          <h2 id="cx-incl-h" class="cx-h">What you get</h2>
+        </div>
+        <ul class="cx-tiles is-4">
+          <li><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{EXPECT_ICONS[0]}</svg><span>High-intensity on-water sessions</span></li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{EXPECT_ICONS[1]}</svg><span>Video analysis</span></li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{EXPECT_ICONS[2]}</svg><span>Individual feedback</span></li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{EXPECT_ICONS[3]}</svg><span>Personalised post-camp summary</span></li>
+        </ul>
+      </div>
+    </section>
+{coaches_html("../")}
+{ask_band("../", q)}
+    <nav class="wrap cx-more" aria-label="Before you book">
+      <a href="../calendar/">ILCA season calendar 2026/27</a>
+      <a href="../advice/new-to-ilca/">New to ILCAs</a>
+      <a href="../cancellation/">Cancellation policy</a>
+      <a href="../terms/">Terms and conditions</a>
+    </nav>
+  </main>
+""" + foot_html("../")
 
 
 def main():

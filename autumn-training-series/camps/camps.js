@@ -1,0 +1,61 @@
+/* /camps/ and camp pages (design pass 12 Dec 2026): nav, countdowns, late-booking line,
+   the road to Volos lighting up as you scroll, and the phone booking bar. No libraries. */
+(() => {
+  const nav = document.querySelector("[data-nav]"), toggle = document.querySelector("[data-nav-toggle]");
+  if (toggle) toggle.addEventListener("click", () => toggle.setAttribute("aria-expanded", nav.classList.toggle("is-open")));
+  const solid = () => nav && nav.classList.toggle("is-solid", scrollY > 60);
+  solid();
+  addEventListener("scroll", solid, { passive: true });
+  document.querySelectorAll("[data-year]").forEach(el => { el.textContent = new Date().getFullYear(); });
+
+  const t0 = new Date(), iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const today = iso(t0);
+  const daysTo = s => Math.round((new Date(s + "T00:00:00") - new Date(today + "T00:00:00")) / 864e5);
+  const away = n => n <= 0 ? "On now" : n === 1 ? "Starts tomorrow" : n < 15 ? `Starts in ${n} days` : n < 60 ? `Starts in ${Math.round(n / 7)} weeks` : `Starts in ${Math.round(n / 30.4)} months`;
+
+  /* Late-booking line swaps on the day (the generator writes it for the day it ran). */
+  const dl = document.querySelector("[data-late]");
+  if (dl && today > dl.dataset.late) dl.textContent = dl.dataset.lateText;
+
+  /* "Starts in 7 days" pills: camp page hero + hub feature. */
+  document.querySelectorAll("[data-countdown]").forEach(el => {
+    const host = el.closest("[data-start]") || document.body;
+    const s = host.dataset.start;
+    const tx = el.querySelector("[data-countdown-text]");
+    if (s && tx) tx.textContent = (el.closest(".cx-feature") ? "Next up · " : "Booking open · ") + away(daysTo(s));
+  });
+  const hn = document.querySelector("[data-hud-next]");
+  if (hn && hn.dataset.start) { const n = daysTo(hn.dataset.start); if (n > 0 && n < 60) hn.insertAdjacentHTML("beforeend", ` <span>${n < 15 ? n + " days" : Math.round(n / 7) + " wks"}</span>`); }
+
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* Road to Volos: stops light up and the blue line fills as you scroll (all lit with reduced motion). */
+  const road = document.querySelector("[data-road]");
+  if (road) {
+    const stops = [...road.querySelectorAll("[data-stop]")], fill = road.querySelector("[data-road-fill]");
+    if (reduce || !("IntersectionObserver" in window)) stops.forEach(s => s.classList.add("is-lit"));
+    else {
+      fill.style.setProperty("--fill", "0%");
+      let raf = 0;
+      const update = () => {
+        raf = 0;
+        const r = road.getBoundingClientRect(), mark = innerHeight * 0.6;
+        const p = Math.max(0, Math.min(1, (mark - r.top) / r.height));
+        fill.style.setProperty("--fill", (p * 100).toFixed(1) + "%");
+        stops.forEach(s => { const b = s.getBoundingClientRect(); s.classList.toggle("is-lit", b.top + b.height / 2 < mark); });
+      };
+      addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
+      addEventListener("resize", update);
+      update();
+    }
+  }
+
+  /* Phone booking bar: shows once the hero's Book button has scrolled away, hides again at the booking card. */
+  const bar = document.querySelector("[data-bookbar]"), heroCtas = document.querySelector(".cx-hero .cx-ctas"), card = document.querySelector(".cx-bookcard");
+  if (bar && heroCtas && "IntersectionObserver" in window) {
+    let heroGone = false, cardIn = false;
+    const set = () => { const on = heroGone && !cardIn; bar.classList.toggle("is-on", on); bar.setAttribute("aria-hidden", String(!on)); bar.querySelector("a").tabIndex = on ? 0 : -1; };
+    new IntersectionObserver(([en]) => { heroGone = !en.isIntersecting && en.boundingClientRect.top < 0; set(); }).observe(heroCtas);
+    if (card) new IntersectionObserver(([en]) => { cardIn = en.isIntersecting; set(); }).observe(card);
+  }
+})();
