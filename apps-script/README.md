@@ -64,6 +64,28 @@ same camp get one email. Each sailor goes into **Online bookings** with a refere
 is marked `Sent`, so it is never sent twice.
 If that sailor is already counted in the camp's `signups_offline`, lower that number by one so they aren't counted twice.
 
+## 5d. Website questions by email (4 Dec 2026)
+The "Ask a question" forms (Contact page, Guide to Volos, Volos coaching page) now send to this script instead of
+opening WhatsApp. Each question is saved on a new **Website contacts** tab with the page and section it came from
+and the page the person was on before, and James and Kai (`notify_emails`) get an email. Press **Reply** in that
+email to answer the person (Reply-To is their address). Nothing is emailed to the address typed into the form.
+**Install:** paste the new `Code.gs`, save, run **setup** once (adds the tab), then Deploy ▸ Manage deployments ▸
+✏ ▸ New version (same URL). Until then the forms fall back to offering WhatsApp with the message written out.
+Use the `status` column (New / Replied / Call booked) to keep track.
+
+## 5e. Deadline reminder emails (14 Dec 2026)
+**Remind me** on a calendar deadline (or on a Worlds/Euros event) now puts the person's email on a list: that event's
+deadlines, plus any others they tick (all ILCA 4 / 6 / 7 deadlines, other events). They're saved on a new
+**Deadline reminders** tab (one row per email, `lists` like `ev:senior-euros,rig:6`). They get a "you're on the list"
+email straight away, then an email at **9am UK time the day before** each deadline. Every email links to
+`/reminders/?t=…`, where they change lists or unsubscribe (`status` becomes Unsubscribed).
+Deadlines are read from the live site's `data/events.js` each morning, so fixing a date on the site fixes the email.
+New lists appear by themselves when deadline rows (type "deadline" with `of: "<event id>"`) are added to events.js.
+**Install:** paste the new `Code.gs`, save, run **setup** once (adds the tab and the daily 9am trigger
+`sendDeadlineReminders`), then Deploy ▸ Manage deployments ▸ ✏ ▸ New version (same URL). Google will ask to allow
+**external requests** (it reads events.js): allow it. Check with **testDeadlineReminder** (emails a sample to you only).
+If the site can't be read one morning, James and Kai get an email and nothing is sent that day.
+
 ### Optional: bot check on sign-in (Cloudflare Turnstile, free)
 Stops scripts from requesting sign-in codes in bulk (which would use up the 100-a-day email limit and lock
 parents out). Most parents never see it; occasionally Cloudflare shows a single tick box.

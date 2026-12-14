@@ -931,6 +931,7 @@
     cal: `<svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 9v3.4M6.3 10.7h3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`,
     bell: `<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`
   };
+  const RM = window.BTSRemind; // email reminder lists (remind-lists.js)
   function openSheet(id) {
     const e = byId[id];
     if (!e) return;
@@ -1002,7 +1003,9 @@
     }
     else if (e.type === "bts-camp" && !finished) actions.push(`<a class="btn btn-accent arrow" href="../book/?camp=${encodeURIComponent(e.id)}">Book with BTS${online ? ` <span class="beta-tag">Online</span>` : ""}</a>`);
     else if (e.type !== "bts-camp" && e.url && !(e.links && e.links.length)) actions.push(`<a class="btn btn-accent" href="${C.esc(e.url)}" target="_blank" rel="noopener">Event page ↗</a>`);
-    if (cl && clDays >= 1) actions.push(`<button type="button" class="act-btn" data-pop="remind" aria-expanded="false">${ICON.bell}<span>Remind me</span></button>`);
+    // Remind me: an email list for this event's deadlines (RM), or a calendar nudge where the close is only an estimate
+    const rmKey = RM && RM.keyFor(e), rmOn = rmKey && RM.mine().lists.includes(rmKey);
+    if (rmKey || (cl && clDays >= 1)) actions.push(`<button type="button" class="act-btn${rmOn ? " is-set" : ""}" data-pop="remind" aria-expanded="false">${ICON.bell}<span>${rmOn ? "Reminders on ✓" : "Remind me"}</span></button>`);
     if (!finished) actions.push(`<button type="button" class="act-btn act-ic" data-pop="cal" aria-expanded="false" aria-label="Add to calendar" title="Add to calendar">${ICON.cal}</button>`);
     $("[data-sheet-actions]").innerHTML = actions.join("");
     const pop = $("[data-sheet-pop]");
@@ -1027,6 +1030,8 @@
         <a class="btn btn-line" href="${C.esc(C.gcal(e))}" target="_blank" rel="noopener">Google</a>
         <button type="button" class="btn btn-line" data-ics>Apple</button>
         <button type="button" class="btn btn-line" data-ics>Outlook</button></div>`;
+    } else if (RM && RM.keyFor(e)) {
+      remindPanel(pop, e);
     } else {
       const cl = closeOf(e);
       pop.innerHTML = `<p>We'll nudge you at 9am on ${fmtDay(C.addDays(cl.date, -1))}, the day before ${e.type === "deadline" ? "the deadline" : "entries close"}. No more “wait, it closed?!”</p><div class="pop-btns">
@@ -1038,6 +1043,91 @@
     btn.setAttribute("aria-expanded", "true");
     if (!reduce) pop.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: EASE });
   }
+
+  /* ---------- Email deadline reminders (14 Dec 2026, James) ----------
+     Remind me = join an email list: this event's deadlines, emailed at 9am the day before each one
+     (apps-script/Code.gs sendDeadlineReminders). Then offer the other lists (all ILCA 4/6/7 deadlines,
+     other events). Lists: remind-lists.js. Removing is from the link in every email (/reminders/). */
+
+  const dayOf = iso => fmtDay(C.parse(iso));
+  const rmItems = (list, key) => `<ul class="rm-items">${list.map(d => `<li><b>${dayOf(d.start)}</b><span>${C.esc(RM.shortName(d, key))}</span></li>`).join("")}</ul>`;
+  function remindPanel(pop, e) {
+    const key = RM.keyFor(e), me = RM.mine();
+    if (me.lists.includes(key)) return remindMore(pop, e, me, true);
+    pop.innerHTML = `<p class="rm-lead">We’ll email you at <b>9am the day before</b> each ${C.esc(RM.label(key))} deadline:</p>
+      ${rmItems(RM.upcoming(RM.itemsFor(key)), key)}
+      <form class="rm-form" data-rm-form novalidate>
+        <label class="sr-only" for="rm-email">Your email</label>
+        <input id="rm-email" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="Your email" value="${C.esc(me.email)}">
+        <input class="rm-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="btn btn-accent" type="submit">Remind me</button>
+      </form>
+      <p class="rm-msg" data-rm-msg role="status"></p>
+      <p class="rm-small">Just these reminders, nothing else. Unsubscribe from any of the emails.</p>`;
+  }
+  /* After joining: the deadlines you'll get, plus other lists to add */
+  function remindMore(pop, e, me, already) {
+    const lists = RM.all(), mineNow = new Set(me.lists);
+    const next = RM.merged(me.lists)[0];
+    pop.innerHTML = `<p class="rm-done">✓ ${already ? "You’re on the list" : "Done! You’re on the list"}${next ? `: first email 9am ${dayOf(C.iso(C.addDays(C.parse(next.start), -1)))}` : ""}.</p>
+      <p class="rm-sub">Your reminders <span data-rm-count></span></p>
+      <div data-rm-mine></div>
+      <form class="rm-more" data-rm-more>
+        <p class="rm-sub">Add more deadlines</p>
+        <div class="rm-lists">${lists.map(l => `<label class="rm-list${mineNow.has(l.key) ? " is-on" : ""}">
+          <input type="checkbox" value="${l.key}"${mineNow.has(l.key) ? " checked disabled" : ""}>
+          <span><b>${C.esc(l.label)}</b><small>${l.items.length} deadline${l.items.length === 1 ? "" : "s"} · next ${dayOf(l.items[0].start)}</small></span></label>`).join("")}</div>
+        <button class="btn btn-accent" type="submit" disabled>Add these</button>
+        <p class="rm-msg" data-rm-msg role="status"></p>
+      </form>
+      <p class="rm-small">Emails go to ${C.esc(me.email)}. To stop or change them, use the link in any of the emails.</p>`;
+    rmRefresh(pop);
+  }
+  function rmChosen(pop) { return $$(".rm-lists input:checked", pop).map(i => i.value); }
+  function rmRefresh(pop) {
+    const all = RM.merged(rmChosen(pop));
+    $("[data-rm-mine]", pop).innerHTML = rmItems(all);
+    $("[data-rm-count]", pop).textContent = `(${all.length})`;
+    $(".rm-more .btn", pop).disabled = !$$(".rm-lists input:checked:not(:disabled)", pop).length;
+  }
+  async function rmJoin(form, email, lists, hp) {
+    const msg = $("[data-rm-msg]", form.closest(".sheet-pop")), btn = $("button[type=submit]", form);
+    msg.textContent = ""; msg.classList.remove("warn");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { msg.textContent = "Please enter a valid email address."; msg.classList.add("warn"); return null; }
+    btn.disabled = true; btn.classList.add("is-busy");
+    try {
+      if (!BK || BK.mode === "off") throw new Error("Email reminders aren’t switched on yet. Use the calendar button for now.");
+      await BK.call("remindJoin", { email, lists, website: hp || "", page: location.pathname });
+      return RM.remember(email.trim().toLowerCase(), lists);
+    } catch (err) {
+      msg.textContent = err.message || "Something went wrong. Please try again."; msg.classList.add("warn");
+      btn.disabled = false; btn.classList.remove("is-busy");
+      return null;
+    }
+  }
+  sheet.addEventListener("submit", async ev => {
+    const pop = $("[data-sheet-pop]", sheet), e = byId[current], f = ev.target;
+    if (f.matches("[data-rm-form]")) {
+      ev.preventDefault();
+      const me = await rmJoin(f, f.email.value.trim(), [RM.keyFor(e)], f.website.value);
+      if (!me) return;
+      const rb = $('[data-pop="remind"]', sheet);
+      if (rb) { rb.classList.add("is-set"); rb.innerHTML = `${ICON.bell}<span>Reminders on ✓</span>`; }
+      remindMore(pop, e, me, false);
+    } else if (f.matches("[data-rm-more]")) {
+      ev.preventDefault();
+      const add = $$(".rm-lists input:checked:not(:disabled)", pop).map(i => i.value);
+      const me = await rmJoin(f, RM.mine().email, add);
+      if (!me) return;
+      remindMore(pop, e, me, true);
+      $("[data-rm-msg]", pop).textContent = `Added ${add.length === 1 ? RM.label(add[0]) : add.length + " lists"} ✓`;
+    }
+  });
+  sheet.addEventListener("change", ev => {
+    const box = ev.target.closest(".rm-lists input");
+    if (box) { box.closest(".rm-list").classList.toggle("is-on", box.checked); rmRefresh($("[data-sheet-pop]", sheet)); }
+  });
+
 
   /* ---------- Entry-close reminder ----------
      `entryClose` (ISO) on an event wins. National Opens without one close, as a rule, on the Sunday

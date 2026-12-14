@@ -165,6 +165,29 @@
       return { camp: campOut(db, c), booked: list.length + (c.signups_offline || 0), listed: list.map(b => sailors[b.sailor_id]).filter(s => s && s.show_on_list).map(s => ({ name: `${s.first_name} ${s.surname[0]}.`, club: s.club, rig: s.rig })) };
     },
     signOut: (db, r) => { delete db.sessions[r.token]; return { signedOut: true }; },
+    /* Email deadline reminders (apps-script remindJoin_ etc.). Mock token for /reminders/?t=MOCK is "MOCK". */
+    remindJoin: (db, r) => {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email || "")) fail("Please enter a valid email address.");
+      const lists = (r.lists || []).filter(k => /^(ev:[a-z0-9-]{1,40}|rig:[467])$/.test(k));
+      if (!lists.length) fail("Pick at least one list of deadlines.");
+      db.reminders = db.reminders || {};
+      const email = r.email.trim().toLowerCase(), cur = db.reminders[email] || { lists: [], token: "MOCK" };
+      db.reminders[email] = { ...cur, email, lists: [...new Set(cur.lists.concat(lists))], status: "Active" };
+      console.info("[mock] reminders for", email, db.reminders[email].lists, "manage: /reminders/?t=MOCK");
+      return { joined: true };
+    },
+    remindGet: (db, r) => {
+      const row = Object.values(db.reminders || {}).find(x => x.token === r.t);
+      if (!row) fail("That link has expired or isn't right. Sign up again from the calendar.", "NOTFOUND");
+      return { email: row.email, lists: row.status === "Active" ? row.lists : [] };
+    },
+    remindSave: (db, r) => {
+      const row = Object.values(db.reminders || {}).find(x => x.token === r.t);
+      if (!row) fail("That link has expired or isn't right.", "NOTFOUND");
+      row.lists = (r.lists || []).filter(k => /^(ev:[a-z0-9-]{1,40}|rig:[467])$/.test(k));
+      row.status = row.lists.length ? "Active" : "Unsubscribed";
+      return { email: row.email, lists: row.lists };
+    },
   };
 
   window.BTS_MOCK = function (req) {
