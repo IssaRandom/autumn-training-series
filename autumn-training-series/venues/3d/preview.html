@@ -22,6 +22,8 @@
     .copy p { font-size: 14px; }
     .fade { background: linear-gradient(180deg, rgba(3,19,46,.92), rgba(3,19,46,.5) 30%, rgba(3,19,46,0) 46%); }
   }
+  .band:has(.v3d-active) .copy, .band:has(.v3d-active) .fade { opacity: 0; }
+  .copy, .fade { transition: opacity .4s; }
   .gap { padding: 40px 24px; text-align: center; color: #8fa7c9; font-size: 13px; }
 </style>
 </head>
@@ -33,7 +35,7 @@
   </div>
   <div class="fade"></div>
   <div class="copy"><span class="k">Venue guide</span><h2>Know the venue before you arrive</h2>
-    <p>Portland Harbour, Weymouth Bay and the open water off the Bill, with the real heights and depths.</p></div>
+    <p>Portland Harbour, Weymouth Bay, the cliffs to White Nothe and the White Horse, with the real heights and depths. Drag it round.</p></div>
 </section>
 <p class="gap">Night version</p>
 <section class="band">

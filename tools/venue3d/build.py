@@ -54,7 +54,7 @@ def main(name):
     out = os.path.join(ROOT, os.path.dirname(v['geo']), '3d')
     os.makedirs(out, exist_ok=True)
     X0, Y0, X1, Y1 = v['box']
-    TW = 2048; TH = int(round(TW * (Y1 - Y0) / (X1 - X0)))          # texture grid (~7.3 m)
+    TW = 4096; TH = int(round(TW * (Y1 - Y0) / (X1 - X0)))          # texture grid (~4.6 m)
     xs = X0 + (np.arange(TW) + .5) * (X1 - X0) / TW
     ys = Y0 + (np.arange(TH) + .5) * (Y1 - Y0) / TH
     GX, GY = np.meshgrid(xs, ys)
@@ -161,7 +161,7 @@ def main(name):
     # ---- baked light: hillshade from the NW, land x2.2, seabed x4 ----
     ex = np.where(land, 2.2, 4.0)
     Z = H * ex
-    gy, gx = np.gradient(ndimage.gaussian_filter(Z, .8), px_m)
+    gy, gx = np.gradient(ndimage.gaussian_filter(Z, 1.5 if LAND_SRC == 'ea' else 5), px_m)   # OS 50 m: smooth the terraces
     az, alt = math.radians(315), math.radians(38)
     lx, ly, lz = math.cos(alt) * math.sin(az), -math.cos(alt) * math.cos(az), math.sin(alt)   # y is south
     shade = (-gx * lx - gy * ly + lz) / np.sqrt(gx * gx + gy * gy + 1)
@@ -172,22 +172,42 @@ def main(name):
         return a * (1 - t) + b * t
     C = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)
 
-    # land: chart-blue ramp by height, modulated by the imagery's light/dark detail
-    th = np.clip(H / 140, 0, 1)[..., None]
-    base = mix(C('#3d5f8f'), C('#9db6d6'), th ** .7)
-    detail = np.clip((lum - ndimage.uniform_filter(lum, 25)) * 1.8 + 1, .7, 1.3)[..., None]
+    # ---- summer colour (14 Dec v2: James wants real satellite colour, vivid, summery) ----
+    # land: the Sentinel-2 colour itself, lifted and saturated, greens pushed lush, relief from the hillshade
+    g = np.clip(sat * 1.35, 0, 1) ** .8
+    gl = (g @ np.array([.3, .59, .11], np.float32))[..., None]
+    g = np.clip(gl + (g - gl) * 1.6, 0, 1)
+    veg = np.clip((g[..., 1] - g[..., 0]) * 6 + .3, 0, 1) * np.clip((g[..., 1] - g[..., 2]) * 6, 0, 1)
+    g = mix(g, g * np.array([.88, 1.07, .7], np.float32) + np.array([.03, .04, 0], np.float32), veg * .6)
     urban = np.clip((lum - .32) * 4, 0, 1) * np.clip(1 - chroma * 5, 0, 1)   # grey + bright = buildings/roads
-    landc = base * detail * (.62 + .5 * shade[..., None])
-    landc = mix(landc, C('#c9d6e8') * (.7 + .3 * shade[..., None]), urban * .2)
-    # sea: depth ramp, 5 m contour hairlines, a light shallow fringe
+    g = mix(g, C('#d9cfc0'), urban * .35)                                   # Portland-stone town, warm not grey
+    # cliffs: steep land pale limestone/chalk; beaches: a sand fringe on the low shore
+    slope = np.hypot(*np.gradient(ndimage.gaussian_filter(np.maximum(H, 0), 1.5 if LAND_SRC == 'ea' else 4), px_m))
+    dist_land = ndimage.distance_transform_edt(land) * px_m
+    cliff = np.clip((slope - .18) * 3, 0, 1) * land * np.clip(1 - dist_land / 180, 0, 1)
+    g = mix(g, C('#ece3cf'), cliff * .8)
+    beach = land * np.clip(1 - dist_land / 22, 0, 1) * np.clip(1 - (H - 2) / 10, 0, 1) * (1 - cliff)
+    g = mix(g, C('#eadcb4'), beach * .85)
+    landc = g * (.5 + .6 * shade[..., None])
+    # sea: turquoise shallows to deep blue, a little of the imagery's texture, soft 5 m contours
     d = np.clip(-H, 0, 60)
-    sea = mix(C('#2a6fb4'), C('#0a2652'), np.clip(d / 28, 0, 1) ** .75)
-    sea = sea * (.85 + .25 * shade[..., None])
+    sea = mix(C('#43d3cf'), C('#1593c9'), np.clip(d / 7, 0, 1) ** .8)
+    sea = mix(sea, C('#0b4d9b'), np.clip((d - 7) / 28, 0, 1) ** .8)
+    sea = sea * (.88 + .22 * shade[..., None]) * np.clip((lum - ndimage.uniform_filter(lum, 25)) * 1.2 + 1, .9, 1.1)[..., None]
     frac = np.abs(((d + 2.5) % 5) - 2.5)
     contour = np.clip(1 - frac / .22, 0, 1) * (d > 2)
-    sea = mix(sea, C('#8fb4de'), contour * .12)
-    sea = mix(sea, C('#6fa3d8'), np.clip(1 - dist_sea / 45, 0, 1) * .5)
+    sea = mix(sea, C('#bfeaf2'), contour * .07)
+    sea = mix(sea, C('#bff3ec'), np.clip(1 - dist_sea / 30, 0, 1) * .55)    # surf line
     day = mix(sea, landc, landA)
+
+    # the Osmington White Horse, painted crisp from its OSM outline (rings: outer, then holes)
+    if v.get('figure'):
+        rings = json.load(open(os.path.join(HERE, v['figure'])))
+        fi = Image.new('L', (TW * SS, TH * SS), 0); fd = ImageDraw.Draw(fi)
+        for k, r in enumerate(rings):
+            fd.polygon(tp(r), fill=0 if k else 255)
+        fa = np.asarray(fi.resize((TW, TH), Image.BOX), np.float32) / 255
+        day = mix(day, C('#fbf8ef') * (.82 + .22 * shade[..., None]), fa)
 
     # crisp lines: coastline + breakwaters
     lines = Image.new('L', (TW * SS, TH * SS), 0); ld = ImageDraw.Draw(lines)
@@ -206,7 +226,8 @@ def main(name):
     day = mix(day, C('#f4f8fd'), wa)
 
     # night: same world, moonlit navy, warm town lights
-    night = day * np.array([.30, .37, .56], np.float32)
+    dl = (day @ np.array([.3, .59, .11], np.float32))[..., None]
+    night = mix(day, dl, .75) * np.array([.30, .37, .56], np.float32)
     night = mix(night, C('#020b1c'), 0.12)
     rng = np.random.default_rng(7)
     lights = (urban * land * (rng.random(urban.shape) < .07 + .35 * urban)).astype(np.float32)
@@ -214,10 +235,13 @@ def main(name):
     night = night + np.clip(glow, 0, 1.2)[..., None] * C('#ffc46b') * .9
     night = mix(night, C('#9fb6d6'), wa * .35)
 
-    for nm, arr in (('day', day), ('night', night)):
+    for f in glob.glob(os.path.join(out, '*-1024.jpg')) + glob.glob(os.path.join(out, '*-2048.jpg')) + glob.glob(os.path.join(out, '*-4096.jpg')):
+        os.remove(f)
+    for nm, arr, sizes in (('day', day, (4096, 2048)), ('night', night, (2048, 1024))):
         im = Image.fromarray((np.clip(arr, 0, 1) * 255).astype(np.uint8))
-        im.save(os.path.join(out, f'{nm}-2048.jpg'), quality=82, optimize=True, progressive=True)
-        im.resize((1024, int(TH / 2)), Image.LANCZOS).save(os.path.join(out, f'{nm}-1024.jpg'), quality=82, optimize=True, progressive=True)
+        for w in sizes:
+            (im if w == TW else im.resize((w, int(round(TH * w / TW))), Image.LANCZOS)).save(
+                os.path.join(out, f'{nm}-{w}.jpg'), quality=80, optimize=True, progressive=True)
 
     def ground(x, y):
         i = int(np.clip((x - X0) / (X1 - X0) * TW, 0, TW - 1)); j = int(np.clip((y - Y0) / (Y1 - Y0) * TH, 0, TH - 1))
@@ -228,6 +252,7 @@ def main(name):
         'labels': [[t, x, y, ground(x, y)] for t, x, y in v['labels']],
         'light': {**v['light'], 'ground': ground(*v['light']['xy'])},
         'walls': walls,
+        'figure': json.load(open(os.path.join(HERE, v['figure']))) if v.get('figure') else None,
         'credits': ('Heights: Environment Agency LIDAR Composite DTM (OGL v3). ' if LAND_SRC == 'ea' else 'Heights: contains OS data \u00a9 Crown copyright and database right 2026 (OS Terrain 50, OGL v3). ') + 'Depths: EMODnet Bathymetry (CC BY 4.0). '
                    'Imagery: Sentinel-2 cloudless 2016 by EOX IT Services GmbH, contains modified Copernicus Sentinel data (CC BY 4.0). '
                    'Coastline: © OpenStreetMap contributors (ODbL).',

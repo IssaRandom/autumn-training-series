@@ -21,3 +21,36 @@
 .v3d-labels .gold { color: #ffca3a; }
 .v3d-credit { position: absolute; z-index: 2; right: 8px; bottom: 6px; font: 500 9.5px/1.3 Montserrat, system-ui, sans-serif; color: rgba(214, 226, 243, .55); max-width: 60%; text-align: right; }
 .v3d-credit a { color: inherit; }
+
+/* explore controls (14 Dec v2) */
+.v3d-mouse .v3d-canvas { cursor: grab; }
+.v3d-dragging .v3d-canvas { cursor: grabbing; }
+.v3d-ui { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 26px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; opacity: 0; transition: opacity .6s ease .4s; }
+.v3d-live .v3d-ui { opacity: 1; }
+.v3d-ui button { pointer-events: auto; font: 600 12px/1 Montserrat, system-ui, sans-serif; letter-spacing: .03em; color: #eef3fb;
+  background: rgba(3, 19, 46, .72); border: 1px solid rgba(143, 181, 255, .35); border-radius: 12px; padding: 9px 12px; cursor: pointer;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.v3d-ui button:hover { border-color: rgba(143, 181, 255, .8); }
+.v3d-ui button:focus-visible { outline: 2px solid #ffca3a; outline-offset: 2px; }
+.v3d-go { font-size: 13px; padding: 11px 16px; }
+.v3d-tools { display: none; flex-direction: column; gap: 8px; align-items: flex-start; }
+.v3d-spots, .v3d-pad { display: flex; flex-wrap: wrap; gap: 6px; }
+.v3d-pad button { min-width: 38px; font-size: 15px; }
+.v3d-pad .v3d-done { font-size: 12px; }
+.v3d-hint { margin: 0; font: 500 11px/1.3 Montserrat, system-ui, sans-serif; color: rgba(214, 226, 243, .75); text-shadow: 0 1px 3px rgba(3, 19, 46, .9); }
+/* mouse: tools always there, no Explore/Done; touch: Explore first, then tools + Done, page scroll paused inside */
+.v3d-mouse .v3d-go, .v3d-mouse .v3d-done { display: none; }
+.v3d-mouse .v3d-tools, .v3d-active .v3d-tools { display: flex; }
+.v3d-active .v3d-go { display: none; }
+.v3d .v3d-canvas { touch-action: pan-y; }
+.v3d.v3d-active .v3d-canvas { touch-action: none; }
+.v3d-active .v3d-credit { display: none; }
+@media (max-width: 760px) {
+  .v3d-ui { left: 10px; right: 0; bottom: 14px; gap: 6px; }
+  .v3d-tools { width: 100%; }
+  .v3d-spots { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-right: 10px; scrollbar-width: none; touch-action: pan-x; }
+  .v3d-spots::-webkit-scrollbar { display: none; }
+  .v3d-spots button { flex: none; }
+  .v3d-ui button { font-size: 11.5px; padding: 8px 10px; }
+  .v3d-pad button { min-width: 34px; font-size: 14px; }
+}

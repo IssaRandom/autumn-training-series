@@ -5,6 +5,8 @@
      <script type="module" src="/venues/3d/venue3d.js"></script>
    Loads three.js + the baked data only when the block comes near the screen. Reduced motion or no WebGL:
    the still image stays. Day renders only while the camera moves; night runs while on screen (the light).
+   Explore: drag to move, right-drag / two fingers to turn and tilt, wheel / pinch to zoom, place buttons fly there.
+   On touch screens the page keeps scrolling until "Explore the 3D map" is tapped.
    Data: tools/venue3d/build.py. Tidal-stream particles (Poole) plug into addLayer() later, see tools/venue3d/PLAN.md. */
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PHONE = matchMedia('(max-width: 760px)').matches;
@@ -66,7 +68,7 @@ async function build(el) {
   const THREE = await (threeP ||= import(THREE_URL));
   const base = el.dataset.venue3d, night = el.dataset.mode === 'night';
   const [meta, H] = await Promise.all([fetch(base + 'meta.json').then(r => r.json()), heights(base + 'height.png')]);
-  const tex = await new THREE.TextureLoader().loadAsync(base + (night ? 'night' : 'day') + (PHONE ? '-1024.jpg' : '-2048.jpg'));
+  const tex = await new THREE.TextureLoader().loadAsync(base + (night ? (PHONE ? 'night-1024' : 'night-2048') : (PHONE ? 'day-2048' : 'day-4096')) + '.jpg');
   tex.colorSpace = THREE.SRGBColorSpace;
 
   const [X0, Y0, X1, Y1] = meta.box, W = (X1 - X0) / 1000, D = (Y1 - Y0) / 1000;
@@ -92,9 +94,9 @@ async function build(el) {
   const navy = new THREE.Color(0x03132e);
   const LP = toW(...meta.light.xy, lift(meta.light.ground) + 43 * ex.land);
   const uni = {
-    map: { value: tex }, fogCol: { value: navy }, fogNear: { value: 12 }, fogFar: { value: 30 },
+    map: { value: tex }, fogCol: { value: navy }, fogNear: { value: 18 }, fogFar: { value: 40 },
     night: { value: night ? 1 : 0 }, time: { value: 0 }, rot: { value: 0 }, lightPos: { value: LP },
-    edge: { value: new THREE.Vector2(.16, .14) },
+    edge: { value: new THREE.Vector2(.07, .06) },
   };
   const scene = new THREE.Scene(); scene.background = navy;
   scene.add(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: uni, vertexShader: VERT, fragmentShader: FRAG })));
@@ -154,32 +156,61 @@ async function build(el) {
     lay.appendChild(s); return { s, p: toW(x, y, lift(Math.max(h, 0)) + 30) };
   });
 
+  // the Osmington White Horse: a crisp draped shape from its OSM outline, sharp at any zoom
+  if (meta.figure) {
+    const ring = r => r.map(([x, y]) => { const w = toW(x, y, 0); return new THREE.Vector2(w.x, w.z); });
+    const shape = new THREE.Shape(ring(meta.figure[0]));
+    meta.figure.slice(1).forEach(r => shape.holes.push(new THREE.Path(ring(r))));
+    const sg = new THREE.ShapeGeometry(shape), sp = sg.attributes.position;
+    for (let k = 0; k < sp.count; k++) {
+      const wx = sp.getX(k), wz = sp.getY(k);
+      sp.setXYZ(k, wx, lift(hAt(wx * KM + cx, wz * KM + cy)) / KM + .004, wz);
+    }
+    sg.computeBoundingSphere();
+    scene.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: night ? 0x8d99ad : 0xfbf8ef, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })));
+  }
+
   // renderer + camera
   const ren = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
   ren.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.75 : 2));
   tex.anisotropy = ren.capabilities.getMaxAnisotropy();
   ren.domElement.className = 'v3d-canvas'; ren.domElement.setAttribute('aria-hidden', 'true');
-  const cam = new THREE.PerspectiveCamera(30, 1, .05, 80);
-  const target = toW(-250, 1300, 0);
-  let wid = 0, hei = 0, yaw = 0, pitch = 0, tYaw = 0, tPitch = 0, scrollP = .5, moving = true, onScreen = true;
+  const cam = new THREE.PerspectiveCamera(30, 1, .01, 90);
+  const HOME = { t: toW(-250, 1300, 0), az: Math.PI + .2, el: .68, d: 0 };
+  const view = { t: HOME.t.clone(), az: HOME.az, el: HOME.el, d: 0 };   // d = 0: fit to the frame
+  let wid = 0, hei = 0, scrollP = .5, moving = true, onScreen = true, touched = false, fly = null;
+  const fitDist = () => 12.5 / Math.min(1, Math.pow(cam.aspect / 1.55, cam.aspect < 1 ? .5 : .7));
   const fit = () => {
     wid = el.clientWidth; hei = el.clientHeight; ren.setSize(wid, hei, false);
     cam.aspect = wid / hei;
-    // tall frames (phones): copy sits on top, so drop the model into the lower part of the frame
-    if (cam.aspect < 1) cam.setViewOffset(wid, hei, 0, -hei * .13, wid, hei); else cam.clearViewOffset();
+    // tall frames (phones): copy sits on top, so drop the model into the lower part of the frame (until explored)
+    if (cam.aspect < 1 && !el.classList.contains('v3d-active')) cam.setViewOffset(wid, hei, 0, -hei * .13, wid, hei); else cam.clearViewOffset();
     cam.updateProjectionMatrix();
     labels.forEach(l => { l.s.style.fontSize = (wid < 500 ? 10 : 11.5) + 'px'; l.w = 0; });
     moving = true;
   };
+  const clampView = () => {
+    view.d = Math.min(Math.max(view.d || fitDist(), .5), 32);
+    view.el = Math.min(Math.max(view.el, .16), 1.5);
+    view.t.x = Math.min(Math.max(view.t.x, -W / 2), W / 2); view.t.z = Math.min(Math.max(view.t.z, -D / 2), D / 2);
+    view.t.y = Math.max(0, lift(hAt(view.t.x * KM + cx, view.t.z * KM + cy)) / KM);
+  };
   const place = () => {
-    // viewer in the north over Weymouth, looking south to Portland; phones stand further back
-    const dist = 12.5 / Math.min(1, Math.pow(cam.aspect / 1.55, cam.aspect < 1 ? .5 : .7)) * (1.04 - .08 * scrollP);
-    const az = Math.PI + .2 + yaw + (scrollP - .5) * .32, el2 = .68 + pitch - (scrollP - .5) * .06;
-    cam.position.set(target.x + Math.sin(az) * Math.cos(el2) * dist, target.y + Math.sin(el2) * dist, target.z + Math.cos(az) * Math.cos(el2) * dist);
-    cam.lookAt(target);
+    // until someone drags it, the view drifts a little with the page scroll (viewer north over Weymouth, looking south)
+    const drift = touched ? 0 : scrollP - .5;
+    const d = (view.d || fitDist()) * (touched ? 1 : 1.04 - .08 * scrollP), az = view.az + drift * .32, e2 = view.el - drift * .06, t = view.t;
+    cam.position.set(t.x + Math.sin(az) * Math.cos(e2) * d, t.y + Math.sin(e2) * d, t.z + Math.cos(az) * Math.cos(e2) * d);
+    cam.lookAt(t);
+    uni.fogNear.value = d + 6; uni.fogFar.value = d * 1.6 + 20;
   };
   const v = new THREE.Vector3();
   const draw = t => {
+    if (fly) {   // eased flight between views
+      const k = Math.min(1, (t - fly.t0) / fly.dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      view.t.lerpVectors(fly.a.t, fly.b.t, e); view.d = fly.a.d + (fly.b.d - fly.a.d) * e;
+      view.az = fly.a.az + (fly.b.az - fly.a.az) * e; view.el = fly.a.el + (fly.b.el - fly.a.el) * e;
+      if (k >= 1) fly = null;
+    }
     place(); uni.time.value = t;
     if (beams) { const r = t * Math.PI * 2 / 20; beams.rotation.y = -r; uni.rot.value = r; }
     ren.render(scene, cam);
@@ -192,31 +223,98 @@ async function build(el) {
   };
   el.append(ren.domElement, lay); fit();
   new ResizeObserver(fit).observe(el);
-  el.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse') return;
-    const r = el.getBoundingClientRect();
-    tYaw = ((e.clientX - r.left) / r.width - .5) * .22; tPitch = ((e.clientY - r.top) / r.height - .5) * -.08; moving = true;
+
+  // ---- explore: drag to move, right-drag / two fingers to turn and tilt, wheel / pinch to zoom ----
+  const flyTo = (b, dur = 1.3) => {
+    touched = true;
+    const a = { t: view.t.clone(), d: view.d || fitDist(), az: view.az, el: view.el };
+    const bb = { t: b.t.clone(), d: b.d || fitDist(), az: b.az, el: b.el };
+    bb.az = a.az + (((bb.az - a.az) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;   // shortest turn
+    fly = { a, b: bb, t0: performance.now() / 1000, dur }; moving = true;
+  };
+  const spot = (x, y, d, az = Math.PI, e2 = .6) => ({ t: toW(x, y, 0), d, az, el: e2 });
+  const SPOTS = (meta.spots || [
+    ['Harbour', -300, 600, 4.2], ['Bay', 2800, -2600, 7.5], ['White Horse', 2520, -8110, 1.9, .15, .36],
+    ['Cliffs', 6900, -5000, 4.6, -.6, .3], ['Portland Bill', -1200, 8300, 3.2, .4, .5],
+  ]).map(([n, x, y, d, az, e2]) => [n, spot(x, y, d, az, e2)]);
+  const ui = document.createElement('div'); ui.className = 'v3d-ui';
+  ui.innerHTML = '<button type="button" class="v3d-go">Explore the 3D map</button>' +
+    '<div class="v3d-tools" role="toolbar" aria-label="3D map controls">' +
+    '<div class="v3d-spots">' + SPOTS.map(([n], k) => `<button type="button" data-spot="${k}">${n}</button>`).join('') + '</div>' +
+    '<div class="v3d-pad"><button type="button" data-z="-1" aria-label="Zoom in">+</button><button type="button" data-z="1" aria-label="Zoom out">&minus;</button>' +
+    '<button type="button" data-r="1" aria-label="Turn left">&#8634;</button><button type="button" data-r="-1" aria-label="Turn right">&#8635;</button>' +
+    '<button type="button" data-home aria-label="Reset view">&#8962;</button><button type="button" class="v3d-done">Done</button></div>' +
+    '<p class="v3d-hint">' + (matchMedia('(pointer: coarse)').matches ? 'One finger to move, two to turn, tilt and zoom' : 'Drag to move \u00b7 right-drag to turn and tilt \u00b7 scroll to zoom') + '</p></div>';
+  el.append(ui);
+  const setActive = on => { el.classList.toggle('v3d-active', on); fit(); };
+  // mouse: always live; touch: only once "Explore" is on, so the page still scrolls past it
+  if (!matchMedia('(pointer: coarse)').matches) el.classList.add('v3d-mouse');
+  ui.querySelector('.v3d-go').onclick = () => { setActive(true); if (!touched) flyTo(HOME); };
+  ui.querySelector('.v3d-done').onclick = () => setActive(false);
+  ui.querySelector('[data-home]').onclick = () => flyTo({ ...HOME, d: 0 });
+  ui.querySelectorAll('[data-spot]').forEach(b => b.onclick = () => flyTo(SPOTS[+b.dataset.spot][1]));
+  ui.querySelectorAll('[data-z]').forEach(b => b.onclick = () => flyTo({ ...view, t: view.t.clone(), d: (view.d || fitDist()) * (b.dataset.z > 0 ? 1.6 : .62) }, .5));
+  ui.querySelectorAll('[data-r]').forEach(b => b.onclick = () => flyTo({ ...view, t: view.t.clone(), az: view.az + b.dataset.r * .6 }, .6));
+
+  const live = () => el.classList.contains('v3d-active') || el.classList.contains('v3d-mouse');
+  const ptrs = new Map(); let last2 = null;
+  const pan = (dx, dy) => {   // screen pixels -> ground km, along the view direction
+    const d = view.d || fitDist(), s = 2 * d * Math.tan(cam.fov * Math.PI / 360) / hei;
+    const sa = Math.sin(view.az), ca = Math.cos(view.az);
+    view.t.x -= (dx * ca + dy * sa / Math.sin(Math.max(view.el, .3))) * s;   // right = (cos az, -sin az); forward = -(sin az, cos az)
+    view.t.z -= (-dx * sa + dy * ca / Math.sin(Math.max(view.el, .3))) * s;
+  };
+  const two = () => { const [a, b] = [...ptrs.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x) }; };
+  ren.domElement.addEventListener('contextmenu', e => e.preventDefault());
+  ren.domElement.addEventListener('pointerdown', e => {
+    if (!live()) return;
+    ren.domElement.setPointerCapture(e.pointerId);
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, turn: e.button === 2 || e.shiftKey || e.ctrlKey });
+    if (!touched) { touched = true; view.d = view.d || fitDist(); }
+    fly = null; last2 = ptrs.size === 2 ? two() : null; el.classList.add('v3d-dragging');
   });
-  el.addEventListener('pointerleave', () => { tYaw = tPitch = 0; moving = true; });
+  ren.domElement.addEventListener('pointermove', e => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (ptrs.size === 1) {
+      if (p.turn) { view.az -= dx * .006; view.el += dy * .004; } else pan(dx, dy);
+    }
+    p.x = e.clientX; p.y = e.clientY;
+    if (ptrs.size === 2) {
+      const n = two();
+      if (last2) {
+        view.d *= last2.d / Math.max(n.d, 1);
+        view.az += n.a - last2.a;
+        view.el += (n.y - last2.y) * .004;
+        pan(n.x - last2.x, 0);
+      }
+      last2 = n;
+    }
+    clampView(); moving = true;
+  });
+  const up = e => { ptrs.delete(e.pointerId); last2 = ptrs.size === 2 ? two() : null; if (!ptrs.size) el.classList.remove('v3d-dragging'); };
+  ren.domElement.addEventListener('pointerup', up); ren.domElement.addEventListener('pointercancel', up);
+  ren.domElement.addEventListener('wheel', e => {
+    if (!live()) return;
+    e.preventDefault(); touched = true; fly = null;
+    view.d = (view.d || fitDist()) * Math.exp(e.deltaY * (e.deltaMode ? .05 : .0015)); clampView(); moving = true;
+  }, { passive: false });
+
   const onScroll = () => {
     const r = el.getBoundingClientRect();
-    scrollP = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight + r.height))); moving = true;
+    scrollP = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight + r.height))); if (!touched) moving = true;
   };
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
   new IntersectionObserver(es => { onScreen = es[0].isIntersecting; if (onScreen) { moving = true; requestAnimationFrame(loop); } }).observe(el);
-  let last = performance.now(), sp = scrollP;
   function loop(now) {
     if (!onScreen) return;
-    const dt = Math.min(.05, (now - last) / 1000); last = now;
-    const k = 1 - Math.pow(.02, dt);
-    yaw += (tYaw - yaw) * k; pitch += (tPitch - pitch) * k;
-    const still = Math.abs(tYaw - yaw) < 1e-4 && Math.abs(tPitch - pitch) < 1e-4 && sp === scrollP;
-    sp = scrollP;
-    if (night || moving || !still) { draw(now / 1000); moving = !still; }
+    if (night || moving || fly) { draw(now / 1000); moving = false; }
     requestAnimationFrame(loop);
   }
+  clampView(); view.d = 0;
   draw(0);
   el.classList.add('v3d-live');
+  el.v3d = { flyTo, spots: SPOTS, view };   // handy for previews and tests
   requestAnimationFrame(loop);
 }
 

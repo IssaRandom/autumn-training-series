@@ -1,6 +1,9 @@
 # 3D venue models: plan
 
-Status 14 Dec 2026: Weymouth & Portland built (day + night), on a sign-off board, NOT on the site.
+Status 14 Dec 2026 (round 2): Weymouth & Portland, summer satellite colour, drag/zoom controls, box widened to the
+White Horse + White Nothe cliffs; on the sign-off board, NOT on any page. Night stays off pages (James: not yet).
+White Horse = crisp draped shape from OSM relation 18899260 (`white-horse.json`, also in meta.figure).
+Place buttons (Harbour, Bay, White Horse, Cliffs, Portland Bill) live in venue3d.js SPOTS (or meta.spots).
 
 ## Pipeline (per venue)
 1. `venues.py`: box in local metres (same origin/axes as the venue's `geo.js`), lon/lat box, BNG box, labels, light.
@@ -8,9 +11,11 @@ Status 14 Dec 2026: Weymouth & Portland built (day + night), on a sign-off board
    EA LIDAR Composite DTM at 10 m (WCS, 4 km tiles; the service rate-limits hard, 429s: rerun later, it resumes).
    Fallback for land: OS Terrain 50 (`cache/os/terr50.zip`, whole GB, 162 MB, open; unzip the needed 10 km tiles to `cache/os/asc/`).
 3. `build.py <venue>` → `autumn-training-series/venues/<venue>/3d/`: `height.png` (RG 16-bit, v = (h+60)*250),
-   `day|night-1024|2048.jpg` (baked hillshade, chart-blue palette, imagery as light/dark detail, crisp coast + walls),
+   `day-4096|2048.jpg`, `night-2048|1024.jpg` (Sentinel-2 colour lifted for summer + hillshade, pale steep coast, sand fringe, turquoise→deep-blue sea, crisp coast + walls + White Horse),
    `meta.json` (box, grid, labels with ground heights, light, walls, credits). Uses EA tiles if present, else OS Terrain 50.
-4. Stills (`still-<mode>-1280|750.webp`): headless Chromium screenshot of `venues/3d/preview.html` (scratch script `stills.py`).
+4. Stills (`still-<mode>-1280|750.webp`): headless Chromium (--use-angle=swiftshader) screenshot of the `.v3d` block in
+   `venues/3d/preview.html` with copy/labels/UI hidden. Delete `cache/<venue>/emodnet.tif` whenever the box grows (it is
+   cached and won't refetch; stale depth = stripy sea at the new edges).
 5. Page: `<div class="v3d" data-venue3d="/venues/<venue>/3d/" data-mode="day|night">` + still `<picture>`, `venue3d.css`,
    `<script type="module" src="/venues/3d/venue3d.js">`. three.js r170 vendored at `/assets/vendor/three-0.170.min.js` (MIT),
    loaded only when the block nears the screen; reduced motion / no WebGL keep the still.
