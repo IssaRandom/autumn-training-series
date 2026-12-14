@@ -53,6 +53,8 @@ html.cal-lock.cal-intro-seen .cal-intro { animation: cal-intro-out .3s var(--eas
 @keyframes cal-intro-out { to { opacity: 0; transform: translateY(8px); visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { html.cal-lock .cal-intro { animation-duration: .01s; } }
 .cal-source { font-size: 12px; color: var(--muted); padding: 18px 0 40px; }
+.sheet-disc { font-size: 12px; line-height: 1.45; color: var(--muted); margin: -4px 0 14px; }
+.sheet-disc[hidden] { display: none; }
 
 /* ---------- Year plan ---------- */
 .yp {

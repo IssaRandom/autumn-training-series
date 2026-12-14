@@ -1,0 +1,56 @@
+# Daily calendar source check (James, 14 Dec 2026).
+# Re-reads every deadline's source (Notice of Race PDFs, EurILCA pages) and writes
+# autumn-training-series/data/checks.js, so the calendar can say "checked daily, last <date>".
+# It never changes a date: if a source moved, the calendar warns visitors and an issue is opened for James.
+# A push to master redeploys the site on Cloudflare.
+name: Calendar source check
+
+on:
+  schedule:
+    - cron: "15 5 * * *" # 05:15 UTC every day
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: check-sources
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - name: Install pdftotext
+        run: sudo apt-get update -q && sudo apt-get install -y -q poppler-utils
+
+      - name: Check sources
+        run: python3 tools/check-sources.py --report problems.md
+
+      - name: Commit the result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add autumn-training-series/data/checks.js
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Calendar: daily source check"
+          git pull --rebase origin master
+          git push origin HEAD:master
+
+      - name: Flag problems for James
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -s problems.md ] || { echo "all sources match"; exit 0; }
+          open=$(gh issue list --state open --label source-check --json number --jq '.[0].number')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file problems.md
+          else
+            gh label create source-check --color B60205 --description "Daily calendar source check" 2>/dev/null || true
+            gh issue create --title "Calendar: a deadline source has changed" --label source-check --body-file problems.md
+          fi
