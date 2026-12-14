@@ -18,30 +18,20 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/beta.css?v=20261214d">
-  <link rel="stylesheet" href="/booking/booking.css?v=20261214d">
-  <script src="/vt.js?v=20261214d"></script>
+  <link rel="stylesheet" href="/beta.css?v=20261214e">
+  <link rel="stylesheet" href="/booking/booking.css?v=20261214e">
+  <link rel="stylesheet" href="/calendar/remind.css?v=20261214e">
+  <script src="/vt.js?v=20261214e"></script>
   <style>
-    /* Deadline reminders: change lists or unsubscribe (link in every reminder email, 14 Dec 2026) */
+    /* Deadline reminders: change lists or unsubscribe (link in every reminder email, 14 Dec 2026).
+       The chooser is remind-lists.js picker() + calendar/remind.css, same as the calendar panel. */
     .rmp { min-height: 100svh; padding: 110px 0 70px; background: radial-gradient(120% 90% at 50% 0%, var(--navy-800) 0%, var(--bg) 60%); }
     .rmp .wrap { max-width: 620px; }
     .rmp h1 { font-size: clamp(32px, 6vw, 52px); font-weight: 800; margin: 0 0 10px; }
     .rmp .lede { margin: 0 0 24px; }
     .rmp-card { padding: 18px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
-    .rmp-sub { margin: 18px 0 8px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: rgba(255, 255, 255, .7); }
-    .rmp-sub:first-child { margin-top: 0; }
-    .rm-lists { display: grid; gap: 8px; }
-    .rm-list { display: flex; gap: 12px; align-items: center; padding: 11px 13px; border-radius: 10px; border: 1.5px solid var(--line); cursor: pointer; }
-    .rm-list:hover { border-color: var(--blue-300); }
-    .rm-list.is-on { border-color: var(--t-no); background: rgba(255, 255, 255, .04); }
-    .rm-list input { flex: none; width: 19px; height: 19px; accent-color: var(--t-no); }
-    .rm-list span { display: grid; gap: 2px; }
-    .rm-list b { font-size: 15px; }
-    .rm-list small { font-size: 12.5px; color: rgba(255, 255, 255, .62); }
-    .rm-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
-    .rm-items li { display: flex; gap: 12px; font-size: 14px; }
-    .rm-items b { flex: none; min-width: 84px; color: var(--t-champ); font-variant-numeric: tabular-nums; }
     .rmp-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+    .rmp-actions .btn:disabled { opacity: .45; cursor: default; }
     .rmp-msg { margin: 14px 0 0; font-weight: 700; }
     .rmp-msg:empty { display: none; }
     .rmp-msg.warn { color: var(--t-champ); }
@@ -63,12 +53,9 @@
       <p class="lede" data-lede>Loading your reminders…</p>
       <div class="rmp-card" data-card hidden>
         <form data-form>
-          <p class="rmp-sub">Email me about</p>
-          <div class="rm-lists" data-lists></div>
-          <p class="rmp-sub">Your reminders <span data-count></span></p>
-          <div data-items></div>
+          <div data-pick></div>
           <div class="rmp-actions">
-            <button class="btn btn-accent" type="submit">Save changes</button>
+            <button class="btn btn-accent" type="submit" disabled>Save changes</button>
             <button class="btn btn-ghost" type="button" data-stop>Unsubscribe from all</button>
           </div>
           <p class="rmp-msg" data-msg role="status"></p>
@@ -78,55 +65,46 @@
     </div>
   </main>
 
-  <script src="/data/events.js?v=20261214d"></script>
-  <script src="/booking/config.js?v=20261214d"></script>
-  <script src="/booking/api.js?v=20261214d"></script>
-  <script src="/calendar/remind-lists.js?v=20261214d"></script>
+  <script src="/data/events.js?v=20261214e"></script>
+  <script src="/booking/config.js?v=20261214e"></script>
+  <script src="/booking/api.js?v=20261214e"></script>
+  <script src="/calendar/remind-lists.js?v=20261214e"></script>
   <script>
   (function () {
     const RM = window.BTSRemind, BK = window.BTSBook;
-    const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+    const $ = s => document.querySelector(s);
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    const M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], W = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    const day = iso => { const [y, m, d] = iso.split("-").map(Number), t = new Date(y, m - 1, d); return `${W[t.getDay()]} ${d} ${M[m - 1]}`; };
     const t = new URLSearchParams(location.search).get("t") || "";
     // keep the token out of the address bar (and out of any screenshot) once read
     if (t) history.replaceState(null, "", location.pathname);
     const msg = (text, kind) => { const m = $("[data-msg]"); m.textContent = text; m.className = "rmp-msg" + (kind ? " " + kind : ""); };
-    let email = "";
+    const saveBtn = $("[data-form] [type=submit]"), stopBtn = $("[data-stop]");
+    let email = "", pick = null;
 
     function render(on) {
-      const set = new Set(on);
-      $("[data-lists]").innerHTML = RM.all().map(l => `<label class="rm-list${set.has(l.key) ? " is-on" : ""}"><input type="checkbox" value="${l.key}"${set.has(l.key) ? " checked" : ""}>
-        <span><b>${esc(l.label)}</b><small>${l.items.length} deadline${l.items.length === 1 ? "" : "s"} · next ${day(l.items[0].start)}</small></span></label>`).join("");
-      refresh();
-    }
-    const chosen = () => $$("[data-lists] input:checked").map(i => i.value);
-    function refresh() {
-      const all = RM.merged(chosen());
-      $("[data-items]").innerHTML = all.length ? `<ul class="rm-items">${all.map(d => `<li><b>${day(d.start)}</b><span>${esc(d.name)}</span></li>`).join("")}</ul>` : `<p>None: you won't get any reminder emails.</p>`;
-      $("[data-count]").textContent = `(${all.length})`;
+      pick = RM.picker($("[data-pick]"), { chosen: on });
+      saveBtn.disabled = true;
+      pick.onChange(() => { saveBtn.disabled = !pick.changed(); msg(""); });
     }
     async function save(lists) {
-      const btns = $$(".rmp-actions .btn"); btns.forEach(b => b.disabled = true);
+      saveBtn.disabled = stopBtn.disabled = true;
       try {
         const out = await BK.call("remindSave", { t, lists });
-        if (RM.mine().email === email) localStorage.setItem("bts.remind", JSON.stringify({ email, lists: out.lists }));
+        // keep the calendar's "Reminders on" in step on this device
+        if (RM.mine().email === email) RM.replace(email, out.lists, RM.mine().t);
         render(out.lists);
         msg(out.lists.length ? "Saved ✓" : "You’re unsubscribed. We won’t email you again unless you sign up on the calendar.", "ok");
-      } catch (err) { msg(err.message, "warn"); }
-      btns.forEach(b => b.disabled = false);
+      } catch (err) { msg(err.message, "warn"); saveBtn.disabled = false; }
+      stopBtn.disabled = false;
     }
-
-    $("[data-lists]").addEventListener("change", ev => { ev.target.closest(".rm-list").classList.toggle("is-on", ev.target.checked); refresh(); msg(""); });
-    $("[data-form]").addEventListener("submit", ev => { ev.preventDefault(); save(chosen()); });
-    $("[data-stop]").addEventListener("click", () => save([]));
+    $("[data-form]").addEventListener("submit", ev => { ev.preventDefault(); save(pick.chosen()); });
+    stopBtn.addEventListener("click", () => save([]));
 
     if (!t) { $("[data-lede]").innerHTML = `Open this page from the link in one of your reminder emails. To sign up, tap any deadline on the <a href="/calendar/">season calendar</a> and choose Remind me.`; return; }
     if (!BK || BK.mode === "off") { $("[data-lede]").textContent = "Reminders aren’t switched on yet."; return; }
     BK.call("remindGet", { t }).then(out => {
       email = out.email;
-      $("[data-lede]").innerHTML = `Emails go to <b>${esc(email)}</b>. Tick the deadlines you want, untick the ones you don’t.`;
+      $("[data-lede]").innerHTML = `Emails go to <b>${esc(email)}</b>. Tick what you want, untick what you don’t, then save.`;
       $("[data-card]").hidden = false;
       render(out.lists);
     }).catch(err => { $("[data-lede]").textContent = err.message; });

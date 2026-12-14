@@ -172,9 +172,10 @@
       if (!lists.length) fail("Pick at least one list of deadlines.");
       db.reminders = db.reminders || {};
       const email = r.email.trim().toLowerCase(), cur = db.reminders[email] || { lists: [], token: "MOCK" };
-      db.reminders[email] = { ...cur, email, lists: [...new Set(cur.lists.concat(lists))], status: "Active" };
+      const fresh = cur.status !== "Active" || !cur.lists.length;
+      db.reminders[email] = { ...cur, email, lists: [...new Set((fresh ? [] : cur.lists).concat(lists))], status: "Active" };
       console.info("[mock] reminders for", email, db.reminders[email].lists, "manage: /reminders/?t=MOCK");
-      return { joined: true };
+      return fresh ? { joined: true, t: cur.token } : { joined: true };
     },
     remindGet: (db, r) => {
       const row = Object.values(db.reminders || {}).find(x => x.token === r.t);

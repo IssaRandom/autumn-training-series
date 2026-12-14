@@ -1,0 +1,57 @@
+/* Email deadline reminders (14 Dec 2026): calendar Remind me panel + /reminders/ page.
+   Chooser markup comes from remind-lists.js picker(). Dark theme only. */
+.rm-items { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }
+.rm-items li { display: flex; gap: 10px; align-items: baseline; font-size: 13.5px; line-height: 1.35; }
+.rm-items b { flex: none; min-width: 78px; color: var(--t-champ); font-weight: 800; font-variant-numeric: tabular-nums; }
+.rm-form { display: flex; gap: 8px; }
+.rm-form input[type=email] { flex: 1 1 auto; min-width: 0; height: 46px; padding: 0 12px; border-radius: var(--radius-sm); border: 1.5px solid var(--line-strong); background: rgba(255, 255, 255, .06); color: #fff; font: inherit; font-size: 16px; }
+.rm-form input[type=email]:focus { outline: 2px solid var(--blue-300); outline-offset: 1px; border-color: transparent; }
+.rm-form .btn { flex: none; height: 46px; }
+.rm-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+p.rm-msg { margin: 8px 0 0; font-weight: 700; }
+p.rm-msg:empty { display: none; }
+p.rm-msg.warn { color: var(--t-champ); }
+p.rm-small { margin: 10px 0 0; font-size: 12px; color: rgba(255, 255, 255, .62); }
+p.rm-done { font-weight: 800; color: var(--t-no); }
+p.rm-sub, .rm-sub { display: block; margin: 14px 0 6px; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: rgba(255, 255, 255, .7); }
+
+/* Your reminders: folded to one line once it gets long */
+.rmk-mine { border-radius: 10px; background: rgba(255, 255, 255, .04); border: 1px solid var(--line); padding: 0 12px; }
+.rmk-mine summary { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 0; cursor: pointer; list-style: none; }
+.rmk-mine summary::-webkit-details-marker { display: none; }
+.rmk-mine summary .rm-sub { margin: 0; }
+.rmk-mine summary b { font-size: 13px; text-align: right; }
+.rmk-mine summary b::after { content: " ▾"; color: var(--blue-300); }
+.rmk-mine[open] summary b::after { content: " ▴"; }
+.rmk-mine .rm-items { margin-bottom: 10px; }
+
+/* Whole rig: three chips in a row */
+.rmk-rigs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.rmk-chip { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 6px; height: 42px; padding: 0 8px; border-radius: 999px; border: 1.5px solid var(--line-strong); cursor: pointer; font-size: 13.5px; }
+.rmk-chip input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.rmk-chip b { align-self: center; }
+.rmk-chip small { align-self: center; font-size: 11.5px; color: rgba(255, 255, 255, .6); }
+.rmk-chip:hover { border-color: var(--blue-300); }
+.rmk-chip.is-on { border-color: var(--t-no); background: color-mix(in srgb, var(--t-no) 18%, transparent); }
+.rmk-chip.is-on b::before { content: "✓ "; color: var(--t-no); }
+.rmk-chip:has(input:focus-visible) { outline: 2px solid var(--blue-300); outline-offset: 2px; }
+.rmk-chip.is-locked, .rmk-chip.is-locked input { cursor: default; }
+
+/* Single events: one rig at a time */
+.rmk-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255, 255, 255, .06); margin-bottom: 8px; }
+.rmk-tabs button { flex: 1 1 0; height: 34px; border: 0; border-radius: 8px; background: transparent; color: rgba(255, 255, 255, .75); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.rmk-tabs button[aria-selected="true"] { background: var(--surface-2, #12284d); color: #fff; box-shadow: 0 1px 0 rgba(255, 255, 255, .08) inset, 0 1px 3px rgba(0, 0, 0, .3); }
+p.rmk-group { margin: 10px 0 6px; font-size: 12px; font-weight: 700; color: var(--blue-300); }
+p.rmk-group:first-child { margin-top: 2px; }
+.rmk-evs { display: grid; gap: 6px; }
+.rm-list { display: flex; gap: 10px; align-items: center; padding: 9px 11px; border-radius: 10px; border: 1.5px solid var(--line); cursor: pointer; }
+.rm-list:hover { border-color: var(--blue-300); }
+.rm-list.is-on { border-color: var(--t-no); background: rgba(255, 255, 255, .04); }
+.rm-list.is-covered { border-style: dashed; cursor: default; }
+.rm-list input { flex: none; width: 18px; height: 18px; accent-color: var(--t-no); }
+.rm-list span { display: grid; gap: 1px; min-width: 0; }
+.rm-list b { font-size: 13.5px; }
+.rm-list small { font-size: 12px; color: rgba(255, 255, 255, .62); }
+.rm-more > .btn { width: 100%; justify-content: center; margin-top: 12px; }
+.rm-more > .btn:disabled { opacity: .45; cursor: default; }
+@media (max-width: 420px) { .rm-form { flex-wrap: wrap; } .rm-form .btn { flex: 1 1 100%; } }

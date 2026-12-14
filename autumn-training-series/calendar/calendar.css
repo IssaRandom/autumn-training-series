@@ -407,35 +407,6 @@ html.cal-lock .cal-source { display: none; }
 .sheet-pop p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.4; color: var(--ink); }
 .pop-btns { display: flex; gap: 8px; }
 .pop-btns .btn { flex: 1 1 0; justify-content: center; padding: 9px 8px; font-size: 13px; }
-/* Email deadline reminders (14 Dec 2026): join this event's list, then add more lists */
-.rm-items { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }
-.rm-items li { display: flex; gap: 10px; align-items: baseline; font-size: 13.5px; line-height: 1.35; }
-.rm-items b { flex: none; min-width: 78px; color: var(--t-champ); font-weight: 800; font-variant-numeric: tabular-nums; }
-.rm-form { display: flex; gap: 8px; }
-.rm-form input[type=email] { flex: 1 1 auto; min-width: 0; height: 46px; padding: 0 12px; border-radius: var(--radius-sm); border: 1.5px solid var(--line-strong); background: rgba(255, 255, 255, .06); color: #fff; font: inherit; font-size: 16px; }
-.rm-form input[type=email]:focus { outline: 2px solid var(--blue-300); outline-offset: 1px; border-color: transparent; }
-.rm-form .btn { flex: none; height: 46px; }
-.rm-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-.sheet-pop .rm-msg { margin: 8px 0 0; min-height: 0; font-weight: 700; }
-.sheet-pop .rm-msg:empty { display: none; }
-.sheet-pop .rm-msg.warn { color: var(--t-champ); }
-.sheet-pop .rm-small { margin: 10px 0 0; font-size: 12px; color: var(--muted-on-dark, rgba(255, 255, 255, .62)); }
-.sheet-pop .rm-done { font-weight: 800; color: var(--t-no); }
-.sheet-pop .rm-sub { margin: 12px 0 6px; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: rgba(255, 255, 255, .7); }
-.sheet-pop .rm-sub:first-of-type { margin-top: 0; }
-.rm-more { margin-top: 4px; }
-.rm-lists { display: grid; gap: 6px; margin-bottom: 10px; }
-.rm-list { display: flex; gap: 10px; align-items: center; padding: 9px 11px; border-radius: 10px; border: 1.5px solid var(--line); cursor: pointer; }
-.rm-list:hover { border-color: var(--blue-300); }
-.rm-list.is-on { border-color: var(--t-no); background: rgba(255, 255, 255, .04); }
-.rm-list input { flex: none; width: 18px; height: 18px; accent-color: var(--t-no); }
-.rm-list input:disabled { opacity: .8; }
-.rm-list span { display: grid; gap: 1px; min-width: 0; }
-.rm-list b { font-size: 13.5px; }
-.rm-list small { font-size: 12px; color: rgba(255, 255, 255, .62); }
-.rm-more .btn { width: 100%; justify-content: center; }
-.rm-more .btn:disabled { opacity: .45; cursor: default; }
-@media (max-width: 420px) { .rm-form { flex-wrap: wrap; } .rm-form .btn { flex: 1 1 100%; } }
 
 /* Venue guide: compact header + square icon tiles */
 .sheet-venue { margin-top: 16px; }

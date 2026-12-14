@@ -1004,7 +1004,7 @@
     else if (e.type === "bts-camp" && !finished) actions.push(`<a class="btn btn-accent arrow" href="../book/?camp=${encodeURIComponent(e.id)}">Book with BTS${online ? ` <span class="beta-tag">Online</span>` : ""}</a>`);
     else if (e.type !== "bts-camp" && e.url && !(e.links && e.links.length)) actions.push(`<a class="btn btn-accent" href="${C.esc(e.url)}" target="_blank" rel="noopener">Event page ↗</a>`);
     // Remind me: an email list for this event's deadlines (RM), or a calendar nudge where the close is only an estimate
-    const rmKey = RM && RM.keyFor(e), rmOn = rmKey && RM.mine().lists.includes(rmKey);
+    const rmKey = RM && RM.keyFor(e), rmOn = rmKey && RM.covers(RM.mine().lists, rmKey);
     if (rmKey || (cl && clDays >= 1)) actions.push(`<button type="button" class="act-btn${rmOn ? " is-set" : ""}" data-pop="remind" aria-expanded="false">${ICON.bell}<span>${rmOn ? "Reminders on ✓" : "Remind me"}</span></button>`);
     if (!finished) actions.push(`<button type="button" class="act-btn act-ic" data-pop="cal" aria-expanded="false" aria-label="Add to calendar" title="Add to calendar">${ICON.cal}</button>`);
     $("[data-sheet-actions]").innerHTML = actions.join("");
@@ -1046,16 +1046,15 @@
 
   /* ---------- Email deadline reminders (14 Dec 2026, James) ----------
      Remind me = join an email list: this event's deadlines, emailed at 9am the day before each one
-     (apps-script/Code.gs sendDeadlineReminders). Then offer the other lists (all ILCA 4/6/7 deadlines,
-     other events). Lists: remind-lists.js. Removing is from the link in every email (/reminders/). */
-
-  const dayOf = iso => fmtDay(C.parse(iso));
-  const rmItems = (list, key) => `<ul class="rm-items">${list.map(d => `<li><b>${dayOf(d.start)}</b><span>${C.esc(RM.shortName(d, key))}</span></li>`).join("")}</ul>`;
+     (apps-script/Code.gs sendDeadlineReminders). Then the chooser (remind-lists.js picker) to add or remove
+     lists: whole rigs, or single events by rig. The browser that signed up keeps the manage token, so it can
+     untick here; anywhere else, removing is from the link in every email (/reminders/). */
+  const dayOf = iso => RM.day(iso);
   function remindPanel(pop, e) {
     const key = RM.keyFor(e), me = RM.mine();
-    if (me.lists.includes(key)) return remindMore(pop, e, me, true);
+    if (RM.covers(me.lists, key)) return remindMore(pop, e, me, "");
     pop.innerHTML = `<p class="rm-lead">We’ll email you at <b>9am the day before</b> each ${C.esc(RM.label(key))} deadline:</p>
-      ${rmItems(RM.upcoming(RM.itemsFor(key)), key)}
+      ${RM.itemsHtml(RM.upcoming(RM.itemsFor(key)), key)}
       <form class="rm-form" data-rm-form novalidate>
         <label class="sr-only" for="rm-email">Your email</label>
         <input id="rm-email" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="Your email" value="${C.esc(me.email)}">
@@ -1065,69 +1064,71 @@
       <p class="rm-msg" data-rm-msg role="status"></p>
       <p class="rm-small">Just these reminders, nothing else. Unsubscribe from any of the emails.</p>`;
   }
-  /* After joining: the deadlines you'll get, plus other lists to add */
-  function remindMore(pop, e, me, already) {
-    const lists = RM.all(), mineNow = new Set(me.lists);
+  /* Signed up: what you'll get, and the chooser. note = the line at the top ("Done! …", "Saved ✓") */
+  let rmPick = null;
+  function remindMore(pop, e, me, note) {
     const next = RM.merged(me.lists)[0];
-    pop.innerHTML = `<p class="rm-done">✓ ${already ? "You’re on the list" : "Done! You’re on the list"}${next ? `: first email 9am ${dayOf(C.iso(C.addDays(C.parse(next.start), -1)))}` : ""}.</p>
-      <p class="rm-sub">Your reminders <span data-rm-count></span></p>
-      <div data-rm-mine></div>
+    const head = note || `✓ You’re on the list${next ? `: next email 9am ${dayOf(C.iso(C.addDays(C.parse(next.start), -1)))}` : ""}.`;
+    pop.innerHTML = `<p class="rm-done">${head}</p>
       <form class="rm-more" data-rm-more>
-        <p class="rm-sub">Add more deadlines</p>
-        <div class="rm-lists">${lists.map(l => `<label class="rm-list${mineNow.has(l.key) ? " is-on" : ""}">
-          <input type="checkbox" value="${l.key}"${mineNow.has(l.key) ? " checked disabled" : ""}>
-          <span><b>${C.esc(l.label)}</b><small>${l.items.length} deadline${l.items.length === 1 ? "" : "s"} · next ${dayOf(l.items[0].start)}</small></span></label>`).join("")}</div>
-        <button class="btn btn-accent" type="submit" disabled>Add these</button>
+        <div data-rm-pick></div>
+        <button class="btn btn-accent" type="submit" disabled>Save changes</button>
         <p class="rm-msg" data-rm-msg role="status"></p>
       </form>
-      <p class="rm-small">Emails go to ${C.esc(me.email)}. To stop or change them, use the link in any of the emails.</p>`;
-    rmRefresh(pop);
+      <p class="rm-small">Emails go to ${C.esc(me.email)}.${me.t ? " Untick anything to stop it." : " To remove a list, use the link in any of the emails."}</p>`;
+    rmPick = RM.picker($("[data-rm-pick]", pop), { chosen: me.lists, locked: me.t ? [] : me.lists, rig: (e.rigs || [])[0] });
+    const btn = $(".rm-more > .btn", pop);
+    rmPick.onChange(() => { btn.disabled = !rmPick.changed(); $("[data-rm-msg]", pop).textContent = ""; });
   }
-  function rmChosen(pop) { return $$(".rm-lists input:checked", pop).map(i => i.value); }
-  function rmRefresh(pop) {
-    const all = RM.merged(rmChosen(pop));
-    $("[data-rm-mine]", pop).innerHTML = rmItems(all);
-    $("[data-rm-count]", pop).textContent = `(${all.length})`;
-    $(".rm-more .btn", pop).disabled = !$$(".rm-lists input:checked:not(:disabled)", pop).length;
+  function rmBusy(form, on) { const b = $("button[type=submit]", form); b.disabled = on; b.classList.toggle("is-busy", on); }
+  function rmFail(pop, form, err) {
+    const msg = $("[data-rm-msg]", pop);
+    msg.textContent = err.message || "Something went wrong. Please try again."; msg.classList.add("warn");
+    rmBusy(form, false);
   }
-  async function rmJoin(form, email, lists, hp) {
-    const msg = $("[data-rm-msg]", form.closest(".sheet-pop")), btn = $("button[type=submit]", form);
-    msg.textContent = ""; msg.classList.remove("warn");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { msg.textContent = "Please enter a valid email address."; msg.classList.add("warn"); return null; }
-    btn.disabled = true; btn.classList.add("is-busy");
-    try {
-      if (!BK || BK.mode === "off") throw new Error("Email reminders aren’t switched on yet. Use the calendar button for now.");
-      await BK.call("remindJoin", { email, lists, website: hp || "", page: location.pathname });
-      return RM.remember(email.trim().toLowerCase(), lists);
-    } catch (err) {
-      msg.textContent = err.message || "Something went wrong. Please try again."; msg.classList.add("warn");
-      btn.disabled = false; btn.classList.remove("is-busy");
-      return null;
-    }
+  function rmLive() { if (!BK || BK.mode === "off") throw new Error("Email reminders aren’t switched on yet. Use the calendar button for now."); }
+  function rmMark(on) {
+    const rb = $('[data-pop="remind"]', sheet);
+    if (rb) { rb.classList.toggle("is-set", on); rb.innerHTML = `${ICON.bell}<span>${on ? "Reminders on ✓" : "Remind me"}</span>`; }
   }
   sheet.addEventListener("submit", async ev => {
     const pop = $("[data-sheet-pop]", sheet), e = byId[current], f = ev.target;
+    if (!f.matches("[data-rm-form], [data-rm-more]")) return;
+    ev.preventDefault();
+    const msg = $("[data-rm-msg]", pop);
+    msg.textContent = ""; msg.classList.remove("warn");
     if (f.matches("[data-rm-form]")) {
-      ev.preventDefault();
-      const me = await rmJoin(f, f.email.value.trim(), [RM.keyFor(e)], f.website.value);
-      if (!me) return;
-      const rb = $('[data-pop="remind"]', sheet);
-      if (rb) { rb.classList.add("is-set"); rb.innerHTML = `${ICON.bell}<span>Reminders on ✓</span>`; }
-      remindMore(pop, e, me, false);
-    } else if (f.matches("[data-rm-more]")) {
-      ev.preventDefault();
-      const add = $$(".rm-lists input:checked:not(:disabled)", pop).map(i => i.value);
-      const me = await rmJoin(f, RM.mine().email, add);
-      if (!me) return;
-      remindMore(pop, e, me, true);
-      $("[data-rm-msg]", pop).textContent = `Added ${add.length === 1 ? RM.label(add[0]) : add.length + " lists"} ✓`;
+      const email = f.email.value.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { msg.textContent = "Please enter a valid email address."; msg.classList.add("warn"); return; }
+      rmBusy(f, true);
+      try {
+        rmLive();
+        const out = await BK.call("remindJoin", { email, lists: [RM.keyFor(e)], website: f.website.value, page: location.pathname });
+        const me = RM.remember(email, [RM.keyFor(e)], out && out.t);
+        rmMark(true);
+        const next = RM.merged(me.lists)[0];
+        remindMore(pop, e, me, `✓ Done! You’re on the list${next ? `: first email 9am ${dayOf(C.iso(C.addDays(C.parse(next.start), -1)))}` : ""}. Check your inbox for a confirmation.`);
+      } catch (err) { rmFail(pop, f, err); }
+      return;
     }
+    // Save changes from the chooser: with the token, the whole set (adds and removes); without, adds only
+    const me = RM.mine(), lists = rmPick.chosen();
+    rmBusy(f, true);
+    try {
+      rmLive();
+      let next;
+      if (me.t) {
+        const out = await BK.call("remindSave", { t: me.t, lists });
+        next = RM.replace(me.email, out.lists, me.t);
+      } else {
+        await BK.call("remindJoin", { email: me.email, lists: rmPick.added(), page: location.pathname });
+        next = RM.remember(me.email, rmPick.added());
+      }
+      rmMark(RM.covers(next.lists, RM.keyFor(e)));
+      if (!next.lists.length) { remindPanel(pop, e); $("[data-rm-msg]", pop).textContent = "You’re unsubscribed from everything. Sign up again any time."; return; }
+      remindMore(pop, e, next, "Saved ✓");
+    } catch (err) { rmFail(pop, f, err); }
   });
-  sheet.addEventListener("change", ev => {
-    const box = ev.target.closest(".rm-lists input");
-    if (box) { box.closest(".rm-list").classList.toggle("is-on", box.checked); rmRefresh($("[data-sheet-pop]", sheet)); }
-  });
-
 
   /* ---------- Entry-close reminder ----------
      `entryClose` (ISO) on an event wins. National Opens without one close, as a rule, on the Sunday

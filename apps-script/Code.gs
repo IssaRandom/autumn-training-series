@@ -1005,7 +1005,9 @@ function remindJoin_(req) {
   if (res.added.length) {
     try { remindWelcome_(email, res, settings_()); } catch (err) { console.error('Reminder welcome email failed: ' + err); }
   }
-  return { joined: true };
+  /* The manage token goes back only on a fresh sign-up (nobody active on this address), so the browser that signed up
+   * can untick lists in the calendar. Typing someone else's active address never hands over control of their lists. */
+  return res.fresh ? { joined: true, t: res.token } : { joined: true };
 }
 function remindGet_(t) {
   const row = remindRow_('token', String(t || '').slice(0, 80));
