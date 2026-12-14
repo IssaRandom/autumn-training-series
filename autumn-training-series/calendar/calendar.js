@@ -1064,21 +1064,36 @@
       <p class="rm-msg" data-rm-msg role="status"></p>
       <p class="rm-small">Just these reminders, nothing else. Unsubscribe from any of the emails.</p>`;
   }
-  /* Signed up: what you'll get, and the chooser. note = the line at the top ("Done! …", "Saved ✓") */
+  /* Signed up: what you'll get, and the chooser. note = the line at the top ("Done! …").
+     No Save button (James, 14 Dec rev 2): a tick says "Saved ✓" at once and goes to the sheet after 10 s of quiet,
+     or straight away if the page is left (rmSaver). Sections start open to match the rig filter. */
   let rmPick = null;
+  const rmSaver = RM ? RM.autosave(async lists => {
+    const me = RM.mine();
+    rmLive();
+    if (me.t) await BK.call("remindSave", { t: me.t, lists }, { keepalive: true });
+    // another device's sign-up: this browser can only add (join is additive; removing is from the email link)
+    else if (lists.length) await BK.call("remindJoin", { email: me.email, lists, page: location.pathname }, { keepalive: true });
+  }, err => { const m = $("[data-rm-msg]", sheet); if (m) { m.textContent = (err.message || "Something went wrong.") + " Tick again to retry."; m.classList.add("warn"); } }) : null;
   function remindMore(pop, e, me, note) {
     const next = RM.merged(me.lists)[0];
     const head = note || `✓ You’re on the list${next ? `: next email 9am ${dayOf(C.iso(C.addDays(C.parse(next.start), -1)))}` : ""}.`;
     pop.innerHTML = `<p class="rm-done">${head}</p>
-      <form class="rm-more" data-rm-more>
+      <div class="rm-more">
+        <p class="rm-sub">Add more</p>
         <div data-rm-pick></div>
-        <button class="btn btn-accent" type="submit" disabled>Save changes</button>
-        <p class="rm-msg" data-rm-msg role="status"></p>
-      </form>
-      <p class="rm-small">Emails go to ${C.esc(me.email)}.${me.t ? " Untick anything to stop it." : " To remove a list, use the link in any of the emails."}</p>`;
-    rmPick = RM.picker($("[data-rm-pick]", pop), { chosen: me.lists, locked: me.t ? [] : me.lists, rig: (e.rigs || [])[0] });
-    const btn = $(".rm-more > .btn", pop);
-    rmPick.onChange(() => { btn.disabled = !rmPick.changed(); $("[data-rm-msg]", pop).textContent = ""; });
+        <p class="rm-saved" data-rm-msg role="status" aria-live="polite"></p>
+      </div>
+      <p class="rm-small">Emails go to ${C.esc(me.email)}.${me.t ? " Untick anything to stop it: it saves as you go." : " To remove a list, use the link in any of the emails."}</p>`;
+    rmPick = RM.picker($("[data-rm-pick]", pop), { chosen: me.lists, locked: me.t ? [] : me.lists, open: state.rig === "all" ? [4, 6, 7] : [Number(state.rig)] });
+    rmPick.onChange(() => {
+      const lists = rmPick.chosen(), m = $("[data-rm-msg]", pop);
+      m.classList.remove("warn"); m.textContent = RM.savedLine(lists);
+      // this browser's record changes now, so reopening the panel inside the 10 s shows the new ticks
+      const me = RM.mine(); RM.replace(me.email, lists, me.t);
+      rmMark(RM.covers(lists, RM.keyFor(e)));
+      rmSaver.queue(lists);
+    });
   }
   function rmBusy(form, on) { const b = $("button[type=submit]", form); b.disabled = on; b.classList.toggle("is-busy", on); }
   function rmFail(pop, form, err) {
@@ -1093,7 +1108,7 @@
   }
   sheet.addEventListener("submit", async ev => {
     const pop = $("[data-sheet-pop]", sheet), e = byId[current], f = ev.target;
-    if (!f.matches("[data-rm-form], [data-rm-more]")) return;
+    if (!f.matches("[data-rm-form]")) return;
     ev.preventDefault();
     const msg = $("[data-rm-msg]", pop);
     msg.textContent = ""; msg.classList.remove("warn");
@@ -1111,23 +1126,6 @@
       } catch (err) { rmFail(pop, f, err); }
       return;
     }
-    // Save changes from the chooser: with the token, the whole set (adds and removes); without, adds only
-    const me = RM.mine(), lists = rmPick.chosen();
-    rmBusy(f, true);
-    try {
-      rmLive();
-      let next;
-      if (me.t) {
-        const out = await BK.call("remindSave", { t: me.t, lists });
-        next = RM.replace(me.email, out.lists, me.t);
-      } else {
-        await BK.call("remindJoin", { email: me.email, lists: rmPick.added(), page: location.pathname });
-        next = RM.remember(me.email, rmPick.added());
-      }
-      rmMark(RM.covers(next.lists, RM.keyFor(e)));
-      if (!next.lists.length) { remindPanel(pop, e); $("[data-rm-msg]", pop).textContent = "You’re unsubscribed from everything. Sign up again any time."; return; }
-      remindMore(pop, e, next, "Saved ✓");
-    } catch (err) { rmFail(pop, f, err); }
   });
 
   /* ---------- Entry-close reminder ----------

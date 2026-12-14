@@ -84,10 +84,13 @@
   };
   const replace = (email, lists, t) => save({ email, lists, t });
 
-  /* ---------- The chooser ----------
-     Your reminders (folded: "16 deadlines · next Sun 3 Jan") → Whole rig chips → events, one rig tab at a time,
-     grouped (Worlds & Europeans now; National Opens when their deadlines go in). An event already covered by a
-     ticked rig shows "In All ILCA 6". opts: { chosen: [keys], locked: [keys that can't be unticked], rig: 4|6|7 }.
+  /* ---------- The chooser (rev 2, 14 Dec 2026, James) ----------
+     Your reminders (folded: "16 deadlines · next Sun 3 Jan"), then one fold-out section per rig: ILCA 4, ILCA 6,
+     ILCA 7. Each holds "Every ILCA 6 deadline" and that rig's events, grouped (Worlds & Europeans; National Opens
+     when their deadlines go in). An event already covered by a ticked rig shows "In every ILCA 6 deadline".
+     Sections start open to match the calendar's rig filter: opts.open = [4, 6, 7] (all) or [6] (ILCA 6 only).
+     No Save button: callers pass onChange to autosave() below.
+     opts: { chosen: [keys], locked: [keys that can't be unticked], open: [rigs] }.
      Returns { chosen(), changed(), onChange(fn) }. */
   const GROUPS = [["Worlds & Europeans", e => e.type !== "national-open"], ["National Opens", e => e.type === "national-open"]];
   function picker(host, opts) {
@@ -99,52 +102,64 @@
     const start = new Set(opts.chosen || []), locked = new Set(opts.locked || []);
     const chosen = new Set(start);
     const rigsOf = l => [...new Set(l.items.flatMap(d => d.rigs || []))];
-    const tabs = RIGS.filter(r => evLists.some(l => rigsOf(l).includes(r)));
-    let tab = tabs.includes(opts.rig) ? opts.rig : tabs[0];
-    let fns = [];
+    const secs = RIGS.filter(r => rigLists.some(l => l.key === "rig:" + r) || evLists.some(l => rigsOf(l).includes(r)));
+    const want = (opts.open || []).map(Number).filter(r => secs.includes(r));
+    const open = new Set(want.length ? want : secs);
+    let mineOpen = null, fns = [];
     const coveredBy = l => rigLists.find(r => chosen.has(r.key) && l.items.every(d => r.items.includes(d)));
+    const n = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
 
-    function draw() {
-      const all = merged([...chosen]);
-      const evs = evLists.filter(l => rigsOf(l).includes(tab));
-      host.innerHTML = `
-        <details class="rmk-mine"${all.length && all.length <= 4 ? " open" : ""}>
-          <summary><span class="rm-sub">Your reminders</span><b>${all.length ? `${all.length} deadline${all.length === 1 ? "" : "s"} · next ${day(all[0].start)}` : "None yet"}</b></summary>
-          ${itemsHtml(all)}
-        </details>
-        <p class="rm-sub">Every deadline for a rig</p>
-        <div class="rmk-rigs">${rigLists.map(l => `<label class="rmk-chip${chosen.has(l.key) ? " is-on" : ""}${locked.has(l.key) ? " is-locked" : ""}">
-          <input type="checkbox" value="${l.key}"${chosen.has(l.key) ? " checked" : ""}${locked.has(l.key) ? " disabled" : ""}>
-          <b>ILCA ${l.key.slice(4)}</b><small>(${l.items.length})</small></label>`).join("")}</div>
-        <p class="rm-sub">Or single events</p>
-        <div class="rmk-tabs" role="tablist" aria-label="Rig">${tabs.map(r => `<button type="button" role="tab" aria-selected="${r === tab}" data-rmk-tab="${r}">ILCA ${r}</button>`).join("")}</div>
-        <div class="rmk-evs" role="tabpanel">${GROUPS.map(([name, test]) => {
-          const g = evs.filter(l => test(byId[l.key.slice(3)] || {}));
-          return g.length ? `<p class="rmk-group">${name}</p>${g.map(l => {
-            const cov = !chosen.has(l.key) && coveredBy(l), on = chosen.has(l.key) || !!cov;
-            return `<label class="rm-list${on ? " is-on" : ""}${cov ? " is-covered" : ""}">
-              <input type="checkbox" value="${l.key}"${on ? " checked" : ""}${locked.has(l.key) || cov ? " disabled" : ""}>
-              <span><b>${esc(l.label)}</b><small>${cov ? `In ${esc(cov.label)}` : `${l.items.length} deadline${l.items.length === 1 ? "" : "s"} · next ${day(l.items[0].start)}`}</small></span></label>`;
-          }).join("")}` : "";
-        }).join("")}</div>`;
+    function row(l, extra) {
+      const cov = !chosen.has(l.key) && coveredBy(l), on = chosen.has(l.key) || !!cov;
+      return `<label class="rm-list${on ? " is-on" : ""}${cov ? " is-covered" : ""}${extra || ""}">
+        <input type="checkbox" value="${l.key}"${on ? " checked" : ""}${locked.has(l.key) || cov ? " disabled" : ""}>
+        <span><b>${esc(extra ? `Every ILCA ${l.key.slice(4)} deadline` : l.label)}</b><small>${cov ? `In every ILCA ${cov.key.slice(4)} deadline` : `${n(l.items.length, "deadline")} · next ${day(l.items[0].start)}`}</small></span></label>`;
     }
+    function status(r) {
+      const rl = rigLists.find(l => l.key === "rig:" + r);
+      if (rl && chosen.has(rl.key)) return `<em class="is-on">✓ All on</em>`;
+      const k = evLists.filter(l => rigsOf(l).includes(r) && chosen.has(l.key)).length;
+      return k ? `<em class="is-on">✓ ${n(k, "event")}</em>` : `<em>None</em>`;
+    }
+    function draw() {
+      const mine = merged([...chosen]);
+      if (mineOpen === null) mineOpen = mine.length > 0 && mine.length <= 4;
+      host.innerHTML = `
+        <details class="rmk-mine"${mineOpen ? " open" : ""}>
+          <summary><span class="rm-sub">Your reminders</span><b>${mine.length ? `${n(mine.length, "deadline")} · next ${day(mine[0].start)}` : "None"}</b></summary>
+          ${mine.length ? itemsHtml(mine) : `<p class="rmk-none">Tick anything below and we’ll email you the day before.</p>`}
+        </details>
+        ${secs.map(r => {
+          const rl = rigLists.find(l => l.key === "rig:" + r);
+          const evs = evLists.filter(l => rigsOf(l).includes(r));
+          return `<details class="rmk-sec" data-rmk-sec="${r}"${open.has(r) ? " open" : ""}>
+            <summary><b>ILCA ${r}</b>${status(r)}</summary>
+            <div class="rmk-body">
+              ${rl ? row(rl, " rmk-all") : ""}
+              ${GROUPS.map(([name, test]) => {
+                const g = evs.filter(l => test(byId[l.key.slice(3)] || {}));
+                return g.length ? `<p class="rmk-group">${name}</p>${g.map(l => row(l)).join("")}` : "";
+              }).join("")}
+            </div>
+          </details>`;
+        }).join("")}`;
+    }
+    // remember which sections are open, so a redraw after a tick never folds anything away
+    host.addEventListener("toggle", ev => {
+      const d = ev.target;
+      if (d.matches(".rmk-mine")) mineOpen = d.open;
+      else if (d.dataset.rmkSec) { const r = Number(d.dataset.rmkSec); d.open ? open.add(r) : open.delete(r); }
+    }, true);
     host.addEventListener("change", ev => {
       const box = ev.target.closest("input[type=checkbox]");
       if (!box) return;
       box.checked ? chosen.add(box.value) : chosen.delete(box.value);
-      const open = host.querySelector(".rmk-mine").open;
+      const sec = box.closest("[data-rmk-sec]"), r = sec && sec.dataset.rmkSec;
       draw();
-      host.querySelector(".rmk-mine").open = open;
+      // keep keyboard focus on the box just ticked (same list, same section)
+      const again = host.querySelector(`[data-rmk-sec="${r}"] input[value="${box.value}"]`) || host.querySelector(`input[value="${box.value}"]`);
+      if (again) again.focus({ preventScroll: true });
       fns.forEach(f => f());
-    });
-    host.addEventListener("click", ev => {
-      const t = ev.target.closest("[data-rmk-tab]");
-      if (!t) return;
-      tab = Number(t.dataset.rmkTab);
-      const open = host.querySelector(".rmk-mine").open;
-      draw();
-      host.querySelector(".rmk-mine").open = open;
-      host.querySelector(`[data-rmk-tab="${tab}"]`).focus();
     });
     draw();
     return {
@@ -155,5 +170,36 @@
     };
   }
 
-  window.BTSRemind = { all, keyFor, itemsFor, upcoming, merged, label, shortName, valid, covers, mine, remember, replace, picker, itemsHtml, day };
+  /* ---------- Saving without a button ----------
+     Every tick is acknowledged at once ("Saved ✓"); the change itself goes to the sheet after `delay` ms of quiet,
+     so a run of ticks is one request (James: "it says it's done, then a 10 or 20 second delay"). Leaving the page
+     or hiding the tab sends it straight away (fetch keepalive). send(lists) does the call and returns a promise.
+     onFail(err) is told if a send fails (the lists stay queued for the next tick or page hide). */
+  function autosave(send, onFail, delay) {
+    let pending = null, timer = 0, busy = null;
+    async function flush() {
+      clearTimeout(timer); timer = 0;
+      if (!pending) return busy;
+      if (busy) { await busy; return flush(); }
+      const lists = pending; pending = null;
+      busy = Promise.resolve().then(() => send(lists)).catch(err => { if (!pending) pending = lists; if (onFail) onFail(err); }).finally(() => { busy = null; });
+      return busy;
+    }
+    const away = () => { if (document.visibilityState === "hidden") flush(); };
+    addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", away);
+    return {
+      queue(lists) { pending = lists; clearTimeout(timer); timer = setTimeout(flush, delay == null ? 10000 : delay); },
+      flush,
+      pending: () => !!pending,
+    };
+  }
+  /* The line under the chooser after a tick */
+  function savedLine(lists) {
+    const m = merged(lists);
+    if (!lists.length) return "✓ Done. You’re unsubscribed: no more emails unless you tick something again.";
+    return `✓ Saved. ${m.length ? `${m.length} deadline${m.length === 1 ? "" : "s"}, next email 9am the day before ${day(m[0].start)}.` : "Nothing coming up yet on these lists."}`;
+  }
+
+  window.BTSRemind = { all, keyFor, itemsFor, upcoming, merged, label, shortName, valid, covers, mine, remember, replace, picker, autosave, savedLine, itemsHtml, day };
 })();

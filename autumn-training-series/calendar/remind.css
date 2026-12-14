@@ -25,25 +25,22 @@ p.rm-sub, .rm-sub { display: block; margin: 14px 0 6px; font-size: 11.5px; font-
 .rmk-mine[open] summary b::after { content: " ▴"; }
 .rmk-mine .rm-items { margin-bottom: 10px; }
 
-/* Whole rig: three chips in a row */
-.rmk-rigs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.rmk-chip { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 6px; height: 42px; padding: 0 8px; border-radius: 999px; border: 1.5px solid var(--line-strong); cursor: pointer; font-size: 13.5px; }
-.rmk-chip input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.rmk-chip b { align-self: center; }
-.rmk-chip small { align-self: center; font-size: 11.5px; color: rgba(255, 255, 255, .6); }
-.rmk-chip:hover { border-color: var(--blue-300); }
-.rmk-chip.is-on { border-color: var(--t-no); background: color-mix(in srgb, var(--t-no) 18%, transparent); }
-.rmk-chip.is-on b::before { content: "✓ "; color: var(--t-no); }
-.rmk-chip:has(input:focus-visible) { outline: 2px solid var(--blue-300); outline-offset: 2px; }
-.rmk-chip.is-locked, .rmk-chip.is-locked input { cursor: default; }
+/* One fold-out section per rig (rev 2): starts open to match the calendar's rig filter */
+.rmk-sec { margin-top: 8px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); }
+.rmk-sec > summary { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px; cursor: pointer; list-style: none; border-radius: 10px; }
+.rmk-sec > summary::-webkit-details-marker { display: none; }
+.rmk-sec > summary::before { content: ""; flex: none; width: 7px; height: 7px; border-right: 2px solid var(--blue-300); border-bottom: 2px solid var(--blue-300); transform: rotate(-45deg); transition: transform .2s ease; }
+.rmk-sec[open] > summary::before { transform: rotate(45deg) translate(-2px, -1px); }
+.rmk-sec > summary b { font-size: 15px; font-weight: 800; }
+.rmk-sec > summary em { margin-left: auto; font-style: normal; font-size: 12.5px; font-weight: 700; color: rgba(255, 255, 255, .55); }
+.rmk-sec > summary em.is-on { color: var(--t-no); }
+.rmk-sec > summary:focus-visible { outline: 2px solid var(--blue-300); outline-offset: 2px; }
+.rmk-body { display: grid; gap: 6px; padding: 0 10px 10px; }
+.rmk-all { background: rgba(255, 255, 255, .04); }
+.rmk-none { margin: 0 0 10px; font-size: 13px; color: rgba(255, 255, 255, .62); }
+@media (prefers-reduced-motion: reduce) { .rmk-sec > summary::before { transition: none; } }
 
-/* Single events: one rig at a time */
-.rmk-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255, 255, 255, .06); margin-bottom: 8px; }
-.rmk-tabs button { flex: 1 1 0; height: 34px; border: 0; border-radius: 8px; background: transparent; color: rgba(255, 255, 255, .75); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.rmk-tabs button[aria-selected="true"] { background: var(--surface-2, #12284d); color: #fff; box-shadow: 0 1px 0 rgba(255, 255, 255, .08) inset, 0 1px 3px rgba(0, 0, 0, .3); }
-p.rmk-group { margin: 10px 0 6px; font-size: 12px; font-weight: 700; color: var(--blue-300); }
-p.rmk-group:first-child { margin-top: 2px; }
-.rmk-evs { display: grid; gap: 6px; }
+p.rmk-group { margin: 6px 0 0; font-size: 12px; font-weight: 700; color: var(--blue-300); }
 .rm-list { display: flex; gap: 10px; align-items: center; padding: 9px 11px; border-radius: 10px; border: 1.5px solid var(--line); cursor: pointer; }
 .rm-list:hover { border-color: var(--blue-300); }
 .rm-list.is-on { border-color: var(--t-no); background: rgba(255, 255, 255, .04); }
@@ -52,6 +49,6 @@ p.rmk-group:first-child { margin-top: 2px; }
 .rm-list span { display: grid; gap: 1px; min-width: 0; }
 .rm-list b { font-size: 13.5px; }
 .rm-list small { font-size: 12px; color: rgba(255, 255, 255, .62); }
-.rm-more > .btn { width: 100%; justify-content: center; margin-top: 12px; }
-.rm-more > .btn:disabled { opacity: .45; cursor: default; }
+p.rm-saved { margin: 10px 0 0; font-weight: 700; color: var(--t-no); min-height: 1.4em; }
+p.rm-saved.warn { color: var(--t-champ); }
 @media (max-width: 420px) { .rm-form { flex-wrap: wrap; } .rm-form .btn { flex: 1 1 100%; } }
