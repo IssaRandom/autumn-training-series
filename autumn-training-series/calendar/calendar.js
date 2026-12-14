@@ -959,6 +959,16 @@
       facts.push(["Entries close", `<span class="${clDays >= 0 && clDays <= 7 ? "warn" : ""}">${cl.est ? "Usually " : ""}${fmtDay(cl.date)}</span> <span class="muted">· ${when}${cl.est ? " · the Sunday before, as a rule" : ""}</span>`]);
     }
     if (e.note) facts.push(["Notes", C.esc(e.note)]);
+    // Source + the daily check (tools/check-sources.py → data/checks.js, GitHub workflow every morning)
+    const chk = ((window.BTS_CHECKS || {}).items || {})[e.id];
+    const longDay = iso => { const d = C.parse(iso); return `${d.getDate()} ${C.MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
+    if (e.src) {
+      let state = `<span class="muted">· checked 14 Dec 2026</span>`;
+      if (chk && chk.s === "ok") state = `<span class="muted">· checked daily, last ${C.esc(longDay(chk.ok))}</span>`;
+      else if (chk && chk.s === "changed") state = `<br><span class="warn">This date is no longer on the organisers’ page (checked ${C.esc(longDay(window.BTS_CHECKS.checked))}). Go by the official page while we update it.</span>`;
+      else if (chk && chk.s === "unreachable") state = `<span class="muted">· couldn’t reach it on our last check${chk.ok ? `; last confirmed ${C.esc(longDay(chk.ok))}` : ""}</span>`;
+      facts.push(["Source", `<a href="${C.esc(e.src[1])}" target="_blank" rel="noopener">${C.esc(e.src[0])} ↗</a> ${state}`]);
+    }
     if (e.checkNor) facts.push(["Check", `<span class="warn">Rigs vary by event, so check the NoR</span>`]);
     if (e.prog) facts.push(["Programme", `<a href="../advice/road-to-volos/${C.esc(e.prog)}">Part of the road to Volos: see the whole summer →</a>`]);
     if (e.placeholder) facts.push(["Status", `<span class="warn">Dates still being cooked up. Not bookable yet.</span>`]);
@@ -968,9 +978,14 @@
     const docs = [["nor", "Notice of Race"], ["si", "Sailing Instructions"]].filter(([k]) => e[k]);
     // Multi-venue weekends (ILCA UK regionals): one event page per club
     if (e.links && e.links.length) facts.push(["Event pages", e.links.map(([label, u]) => `<a class="doc-chip" href="${C.esc(u)}" target="_blank" rel="noopener">${C.esc(label)} ↗</a>`).join(" ")]);
-    if (docs.length) facts.push(["Docs", docs.map(([k, label]) => `<a class="doc-chip" href="${C.esc(e[k])}" target="_blank" rel="noopener">${label} ↗</a>`).join(" ")]);
+    if (docs.length) facts.push(["Docs", docs.map(([k, label]) => `<a class="doc-chip" href="${C.esc(e[k])}" target="_blank" rel="noopener">${label} ↗</a>`).join(" ")
+      + (chk && chk.nor ? ` <a class="doc-chip" href="${C.esc(chk.nor)}" target="_blank" rel="noopener">Newer Notice of Race ↗</a> <span class="warn">The organisers have posted a newer version: dates may have changed.</span>` : "")
+      + (chk && chk.s === "ok" && !e.src ? ` <span class="muted">· checked daily, last ${C.esc(longDay(chk.ok))}</span>` : "")]);
     else if (e.type !== "bts-camp" && e.type !== "deadline" && !finished) facts.push(["NoR", `<span class="muted">They haven't published it yet. We'll pop it here when they do.</span>`]);
     $("[data-sheet-facts]").innerHTML = facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+    // Other people's events: their dates, not ours (James, 14 Dec)
+    const disc = $("[data-sheet-disc]");
+    if (disc) disc.hidden = e.type === "bts-camp";
 
     const campPage = ev => {
       const d = (window.BTS_CAMP_DETAILS || {})[ev.id];
@@ -1127,6 +1142,9 @@
 
   /* ---------- boot ---------- */
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  // Footnote: when the daily source check last ran (data/checks.js)
+  { const stamp = document.querySelector("[data-checked]"), ck = window.BTS_CHECKS;
+    if (stamp && ck && ck.checked) { const d = C.parse(ck.checked); stamp.textContent = `; checked daily against the official pages, last ${d.getDate()} ${C.MONTHS[d.getMonth()]} ${d.getFullYear()}`; } }
   renderChips();
   renderHints();
   syncPressed();
