@@ -11,10 +11,19 @@ VENUES = {
         'labels': [
             ['Weymouth', -2300, -3350], ['Portland Harbour', 600, 300], ['WPNSA', -1275, 1500],
             ['Portland Bill', -1180, 8250], ['Chesil Beach', -5400, -400], ['Weymouth Bay', 1800, -2600],
-            ['White Horse', 2520, -8120], ['Ringstead Bay', 6300, -5150], ['White Nothe', 8350, -4560], ['The Nothe', -1050, -2300],
+            ['White Horse', 2510, -8185], ['Ringstead Bay', 6300, -5150], ['White Nothe', 8350, -4560], ['The Nothe', -1050, -2300],
         ],
         'figure': 'white-horse.json',                 # Osmington White Horse outline, OSM relation 18899260 (ODbL)
         'light': {'name': 'Portland Bill', 'xy': (-1183, 7906), 'height': 43, 'char': 'Fl(4) 20s'},
+        # 15 Dec: swell layer = the Weymouth guide's own wave model (venues/weymouth/index.html VENUE_EXPLORER), see waves.py
+        'waves': {
+            'box': (-12600, -12800, 15000, 14600), 'cell': 70, 'out_cell': 70, 'length': 650,
+            'sectors': [('WSW', 247.5), ('SE', 135), ('N', 0)],
+            'labels': {'WSW': 'SW–W', 'SE': 'E–S', 'N': 'NW–NE'},
+            'amp': {'WSW': 1, 'SE': .7, 'N': .2}, 'start': 'WSW',
+            'seed': (500, 300),        # inside Portland Harbour: closed to the swell, like the guide
+            'gates': [(538, -1236, 598, -1037), (1579, -92, 1834, -26), (1383, 1710, 1262, 1743), (830, 1935, 760, 1990), (-670, -1863, -740, -1900)],
+        },
     },
     # 'poole': {...}   next: same keys + a 'tides' block (see PLAN.md)
 }

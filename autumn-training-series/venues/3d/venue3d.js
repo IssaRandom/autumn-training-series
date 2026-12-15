@@ -7,6 +7,10 @@
    the still image stays. Day renders only while the camera moves; night runs while on screen (the light).
    Explore: drag to move, right-drag / two fingers to turn and tilt, wheel / pinch to zoom, place buttons fly there.
    On touch screens the page keeps scrolling until "Explore the 3D map" is tapped.
+   15 Dec (round 3): WebP day texture from the sharper z14 imagery, land 1.2x taller (meta.exaggerate), the White Horse
+   as a painted decal draped exactly on the mesh, and an exaggerated swell layer from the venue guide's own wave model
+   (waves-<slice>.png, tools/venue3d/waves.py): sharp lit crest at the front, soft tail behind, so the direction reads.
+   Day redraws at ~30 fps while the swell runs and full rate while moving; off screen it stops.
    Data: tools/venue3d/build.py. Tidal-stream particles (Poole) plug into addLayer() later, see tools/venue3d/PLAN.md. */
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PHONE = matchMedia('(max-width: 760px)').matches;
@@ -17,12 +21,17 @@ function hasGL() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; }
 }
 
-async function heights(url) {
+async function heights(url, wave) {
   const blob = await (await fetch(url)).blob();
   const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0);
   const px = x.getImageData(0, 0, c.width, c.height).data, out = new Float32Array(c.width * c.height);
+  if (wave) {   // waves-<slice>.png: travel time (m) in RG, amplitude 0..1 in B
+    const a = new Float32Array(out.length);
+    for (let k = 0; k < out.length; k++) { out[k] = px[k * 4] * 256 + px[k * 4 + 1]; a[k] = px[k * 4 + 2] / 255; }
+    return { w: c.width, h: c.height, t: out, a };
+  }
   for (let k = 0; k < out.length; k++) out[k] = (px[k * 4] * 256 + px[k * 4 + 1]) / 250 - 60;
   return { w: c.width, h: c.height, d: out };
 }
@@ -37,14 +46,35 @@ const VERT = /* glsl */`
     gl_Position = projectionMatrix * mv;
   }`;
 const FRAG = /* glsl */`
-  uniform sampler2D map; uniform vec3 fogCol; uniform float fogNear, fogFar, night, time, rot;
+  #define MIPBIAS -0.35
+  uniform sampler2D map, wmap; uniform vec3 fogCol; uniform float fogNear, fogFar, night, time, rot, shimmer, swellOn, wN, wM, lambda, speed; uniform vec2 rotCS;
   uniform vec3 lightPos; uniform vec2 edge;
   varying vec2 vUv; varying vec3 vW; varying float vH; varying float vDist;
   void main() {
-    vec3 c = texture2D(map, vUv).rgb;
+    vec3 c = texture2D(map, vUv, MIPBIAS).rgb;   // 15 Dec: slight negative mip bias = crisper at a distance, no extra bytes
     float sea = step(vH, 0.0);
     // day: a faint moving shimmer on the water
-    c *= 1.0 + sea * (1.0 - night) * 0.035 * sin(vW.x * 9.0 + vW.z * 5.0 + time * 0.8) * sin(vW.z * 7.0 - time * 0.6);
+    if (shimmer > 0.5) c *= 1.0 + sea * (1.0 - night) * 0.035 * sin(vW.x * 9.0 + vW.z * 5.0 + time * 0.8) * sin(vW.z * 7.0 - time * 0.6);
+    // swell (15 Dec): the guide's wave model, drawn in this same pass (no second plane, no blending: cheap on phones).
+    // wmap = cos/sin of the travel-time phase + amplitude per 70 m cell. Crest at s = 0, moving towards growing s:
+    // a sharp white lip at the front with a shadowed steep face ahead of it, a soft bright back slope behind = direction.
+    if (swellOn > 0.5 && sea > 0.5) {
+      vec3 w = texture2D(wmap, (vUv * vec2(wN - 1.0, wM - 1.0) + 0.5) / vec2(wN, wM)).rgb;
+      vec2 cs = w.rg * 2.0 - 1.0;
+      // psi = phase - time, rotated with the per-frame cos/sin in rotCS (no trig per pixel). cos psi = 1 on the crest;
+      // sin psi > 0 ahead of it (the front), < 0 behind it (the back slope).
+      float cp = cs.x * rotCS.x + cs.y * rotCS.y, sp = cs.y * rotCS.x - cs.x * rotCS.y;
+      float k = clamp(1.0 - vDist * 0.012, 0.55, 0.92);                 // crest width: wider far away, so it never sparkles
+      float q = clamp((cp - k) / (1.0 - k), 0.0, 1.0);
+      float front = clamp(sp * 14.0, 0.0, 1.0);                         // 0 behind the crest, 1 just ahead of it: a sharp edge
+      float lip = q * q * (1.0 - front);
+      float b = 0.5 + 0.5 * cp; b *= b; b *= b;                          // (.5 + .5 cos)^4: rises towards the crest
+      float back = b * clamp(-sp * 3.0 + 0.2, 0.0, 1.0);
+      float face = front * clamp(cp * 1.4 - 0.25, 0.0, 1.0);             // the steep face just ahead of the crest, in shadow
+      c = mix(c, vec3(0.86, 0.95, 1.0), w.b * back * 0.42);
+      c = mix(c, c * vec3(0.55, 0.62, 0.75), w.b * face * 0.5);
+      c = mix(c, vec3(1.0), w.b * lip * 0.92);
+    }
     if (night > 0.5) {
       vec2 d = vW.xz - lightPos.xz; float r = length(d);
       float a = atan(d.y, d.x), b = 0.0;
@@ -68,7 +98,7 @@ async function build(el) {
   const THREE = await (threeP ||= import(THREE_URL));
   const base = el.dataset.venue3d, night = el.dataset.mode === 'night';
   const [meta, H] = await Promise.all([fetch(base + 'meta.json').then(r => r.json()), heights(base + 'height.png')]);
-  const tex = await new THREE.TextureLoader().loadAsync(base + (night ? (PHONE ? 'night-1024' : 'night-2048') : (PHONE ? 'day-2048' : 'day-4096')) + '.jpg');
+  const tex = await new THREE.TextureLoader().loadAsync(base + (night ? (PHONE ? 'night-1024.jpg' : 'night-2048.jpg') : (PHONE ? 'day-2048.webp' : 'day-4096.webp')));
   tex.colorSpace = THREE.SRGBColorSpace;
 
   const [X0, Y0, X1, Y1] = meta.box, W = (X1 - X0) / 1000, D = (Y1 - Y0) / 1000;
@@ -83,7 +113,8 @@ async function build(el) {
   const lift = h => h * (h > 0 ? ex.land : ex.sea);
 
   // terrain
-  const SX = PHONE ? Math.round(H.w / 2) : H.w - 1, SZ = Math.round(SX * D / W);
+  // 15 Dec: desktop mesh ~57 m (OS Terrain 50 is 50 m, so the old 43 m mesh drew no extra detail); phones ~86 m as before
+  const SX = PHONE ? Math.round(H.w / 2) : Math.round(H.w * .75), SZ = Math.round(SX * D / W);
   const geo = new THREE.PlaneGeometry(W, D, SX, SZ); geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position, hg = new Float32Array(pos.count);
   for (let k = 0; k < pos.count; k++) {
@@ -91,11 +122,52 @@ async function build(el) {
     hg[k] = h; pos.setY(k, lift(h) / KM);
   }
   geo.setAttribute('hgt', new THREE.BufferAttribute(hg, 1));
+  // 15 Dec LOD: flat blocks of 8x8 cells (open sea, smooth seabed) become a fan from the block centre to every edge vertex.
+  // Edges keep full resolution, so neighbours always match (no cracks), and the block's inner vertices are never shaded.
+  // Coast, cliffs and hills fail the flatness test and keep every triangle. Saves ~40% of the vertex work.
+  {
+    const B = 8, R = SX + 1, Yw = (i, j) => pos.getY(j * R + i), idx = [], tol = .012;   // 12 m world = 3 m real on the seabed; it is unlit (shading is baked), so this cannot be seen
+    for (let bj = 0; bj < SZ; bj += B) for (let bi = 0; bi < SX; bi += B) {
+      const i1 = Math.min(bi + B, SX), j1 = Math.min(bj + B, SZ);
+      let flat = i1 - bi === B && j1 - bj === B;
+      if (flat) {   // every inner vertex within tol of the bilinear surface through the block's corners and centre
+        const a = Yw(bi, bj), b = Yw(i1, bj), c = Yw(bi, j1), d = Yw(i1, j1), m = Yw(bi + B / 2, bj + B / 2);
+        const off = m - (a + b + c + d) / 4;
+        for (let j = bj; j <= j1 && flat; j++) for (let i = bi; i <= i1; i++) {
+          const u = (i - bi) / B, w = (j - bj) / B, bil = (a * (1 - u) + b * u) * (1 - w) + (c * (1 - u) + d * u) * w;
+          const cone = 1 - Math.max(Math.abs(u - .5), Math.abs(w - .5)) * 2;          // fan surface ~ bilinear + centre lift
+          if (Math.abs(Yw(i, j) - (bil + off * cone)) > tol || hg[j * R + i] > 0) { flat = false; break; }
+        }
+      }
+      if (flat) {
+        const ctr = (bj + B / 2) * R + bi + B / 2, ring = [];
+        for (let i = bi; i < i1; i++) ring.push(bj * R + i);          // north edge, west to east
+        for (let j = bj; j < j1; j++) ring.push(j * R + i1);          // east edge, north to south
+        for (let i = i1; i > bi; i--) ring.push(j1 * R + i);          // south edge, east to west
+        for (let j = j1; j > bj; j--) ring.push(j * R + bi);          // west edge, south to north
+        for (let k = 0; k < ring.length; k++) idx.push(ctr, ring[(k + 1) % ring.length], ring[k]);
+      } else {
+        for (let j = bj; j < j1; j++) for (let i = bi; i < i1; i++) {   // same split as PlaneGeometry
+          const a = j * R + i, b = a + R, c = b + 1, d = a + 1;
+          idx.push(a, b, d, b, c, d);
+        }
+      }
+    }
+    geo.setIndex(idx);
+  }
+  // world height of the terrain mesh itself at local metres (same two triangles per cell as PlaneGeometry), so a decal sits on it
+  const meshY = (x, y) => {
+    const fu = Math.min(Math.max((x - X0) / (X1 - X0) * SX, 0), SX - 1e-6), fv = Math.min(Math.max((y - Y0) / (Y1 - Y0) * SZ, 0), SZ - 1e-6);
+    const i = fu | 0, j = fv | 0, u = fu - i, w = fv - j, Y = (a, b) => pos.getY(b * (SX + 1) + a);
+    const a = Y(i, j), b = Y(i, j + 1), c = Y(i + 1, j + 1), d = Y(i + 1, j);
+    return u + w <= 1 ? a + u * (d - a) + w * (b - a) : c + (1 - u) * (b - c) + (1 - w) * (d - c);
+  };
   const navy = new THREE.Color(0x03132e);
   const LP = toW(...meta.light.xy, lift(meta.light.ground) + 43 * ex.land);
   const uni = {
     map: { value: tex }, fogCol: { value: navy }, fogNear: { value: 18 }, fogFar: { value: 40 },
-    night: { value: night ? 1 : 0 }, time: { value: 0 }, rot: { value: 0 }, lightPos: { value: LP },
+    night: { value: night ? 1 : 0 }, time: { value: 0 }, shimmer: { value: 1 },
+    wmap: { value: null }, swellOn: { value: 0 }, wN: { value: 2 }, wM: { value: 2 }, lambda: { value: 650 }, speed: { value: 170 }, rotCS: { value: new THREE.Vector2(1, 0) }, rot: { value: 0 }, lightPos: { value: LP },
     edge: { value: new THREE.Vector2(.07, .06) },
   };
   const scene = new THREE.Scene(); scene.background = navy;
@@ -156,19 +228,67 @@ async function build(el) {
     lay.appendChild(s); return { s, p: toW(x, y, lift(Math.max(h, 0)) + 30) };
   });
 
-  // the Osmington White Horse: a crisp draped shape from its OSM outline, sharp at any zoom
+  // the Osmington White Horse (George III riding east): painted chalk decal from its OSM outline, draped exactly on the
+  // terrain mesh, so it reads as the real cut figure at any zoom and never sinks into the hill
+  let dtex = null;
   if (meta.figure) {
-    const ring = r => r.map(([x, y]) => { const w = toW(x, y, 0); return new THREE.Vector2(w.x, w.z); });
-    const shape = new THREE.Shape(ring(meta.figure[0]));
-    meta.figure.slice(1).forEach(r => shape.holes.push(new THREE.Path(ring(r))));
-    const sg = new THREE.ShapeGeometry(shape), sp = sg.attributes.position;
-    for (let k = 0; k < sp.count; k++) {
-      const wx = sp.getX(k), wz = sp.getY(k);
-      sp.setXYZ(k, wx, lift(hAt(wx * KM + cx, wz * KM + cy)) / KM + .004, wz);
+    const all = meta.figure.flat(), xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+    const m = 12, bx0 = Math.min(...xs) - m, by0 = Math.min(...ys) - m, bx1 = Math.max(...xs) + m, by1 = Math.max(...ys) + m;
+    const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const g = cv.getContext('2d'), sx = S / (bx1 - bx0), sy = S / (by1 - by0);
+    const path = new Path2D();
+    meta.figure.forEach(r => r.forEach(([x, y], k) => path[k ? 'lineTo' : 'moveTo']((x - bx0) * sx, (y - by0) * sy)));
+    g.lineJoin = 'round';
+    g.strokeStyle = night ? 'rgba(40,52,72,.5)' : 'rgba(92,104,70,.55)'; g.lineWidth = 4.5; g.stroke(path);   // worn turf edge
+    g.fillStyle = night ? '#a3adbf' : '#f7f4ea'; g.fill(path, 'evenodd');                                    // chalk
+    g.save(); g.clip(path, 'evenodd');                                                                    // chalk grain + weathering
+    let r = 7; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    for (let k = 0; k < 1300; k++) { const v = rnd(); g.fillStyle = v < .5 ? 'rgba(190,184,160,.22)' : 'rgba(255,255,255,.35)'; g.fillRect(rnd() * S, rnd() * S, 1 + rnd() * 2.5, 1 + rnd() * 2); }
+    g.restore();
+    dtex = new THREE.CanvasTexture(cv); dtex.colorSpace = THREE.SRGBColorSpace; dtex.anisotropy = 8;
+    const N = 20, P = [], U = [], I = [];
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const x = bx0 + (bx1 - bx0) * i / N, y = by0 + (by1 - by0) * j / N, w = toW(x, y, 0);
+      P.push(w.x, meshY(x, y) + .0015, w.z); U.push(i / N, 1 - j / N);
     }
-    sg.computeBoundingSphere();
-    scene.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: night ? 0x8d99ad : 0xfbf8ef, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })));
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
+    const dg = new THREE.BufferGeometry();
+    dg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); dg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); dg.setIndex(I);
+    scene.add(new THREE.Mesh(dg, new THREE.MeshBasicMaterial({ map: dtex, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })));
   }
+
+  // swell (day only): the guide's wave model, exaggerated, drawn by the terrain shader from a small phase texture.
+  // Loaded after the first frame so it never delays the map.
+  const swell = { id: null, busy: false, tex: null };
+  const loadSwell = async id => {
+    if (night || !meta.waves || swell.busy) return;
+    swell.busy = true;
+    try {
+      const Wv = await heights(base + 'waves-' + id + '.png', true), L = meta.waves.length;
+      // upsample x3 on the CPU by interpolating the travel time itself (smooth), then take cos/sin: the GPU then filters
+      // 23 m cells (~28 per wavelength) instead of 70 m (~9), so crest edges stay smooth close up. No extra download.
+      const U = 3, ow = (Wv.w - 1) * U + 1, oh = (Wv.h - 1) * U + 1, px = new Uint8Array(ow * oh * 4);
+      for (let j = 0; j < oh; j++) {
+        const fy = j / U, y0 = Math.min(fy | 0, Wv.h - 2), ty = fy - y0;
+        const row = (oh - 1 - j) * ow;   // the PNG's first row is the north edge = vUv.y 1 = the texture's last row
+        for (let i = 0; i < ow; i++) {
+          const fx = i / U, x0 = Math.min(fx | 0, Wv.w - 2), tx = fx - x0, k = y0 * Wv.w + x0;
+          const bl = (A, q) => (A[q] * (1 - tx) + A[q + 1] * tx) * (1 - ty) + (A[q + Wv.w] * (1 - tx) + A[q + Wv.w + 1] * tx) * ty;
+          const th = bl(Wv.t, k) / L * Math.PI * 2, o = (row + i) * 4;
+          px[o] = Math.round(127.5 + 127.5 * Math.cos(th)); px[o + 1] = Math.round(127.5 + 127.5 * Math.sin(th));
+          px[o + 2] = Math.round(bl(Wv.a, k) * 255); px[o + 3] = 255;
+        }
+      }
+      const t = new THREE.DataTexture(px, ow, oh, THREE.RGBAFormat);
+      t.flipY = false; t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true;
+      if (swell.tex) swell.tex.dispose();
+      swell.tex = t; uni.wmap.value = t; uni.wN.value = ow; uni.wM.value = oh; uni.lambda.value = L;
+      uni.swellOn.value = 1; uni.shimmer.value = 0;   // the swell replaces the old shimmer
+      swell.id = id; moving = true;
+      el.querySelectorAll('[data-swell]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.swell === id)));
+    } catch (e) { console.warn('venue3d swell', e); }
+    swell.busy = false;
+  };
 
   // renderer + camera
   const ren = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
@@ -203,7 +323,7 @@ async function build(el) {
     cam.lookAt(t);
     uni.fogNear.value = d + 6; uni.fogFar.value = d * 1.6 + 20;
   };
-  const v = new THREE.Vector3();
+  const v = new THREE.Vector3(); let arrow = null;
   const draw = t => {
     if (fly) {   // eased flight between views
       const k = Math.min(1, (t - fly.t0) / fly.dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
@@ -212,8 +332,16 @@ async function build(el) {
       if (k >= 1) fly = null;
     }
     place(); uni.time.value = t;
+    { const r = t * uni.speed.value / uni.lambda.value * Math.PI * 2; uni.rotCS.value.set(Math.cos(r), Math.sin(r)); }
     if (beams) { const r = t * Math.PI * 2 / 20; beams.rotation.y = -r; uni.rot.value = r; }
     ren.render(scene, cam);
+    if (arrow && swell.id) {   // swell travel direction on screen (from the slice bearing), at the view target
+      const b = meta.waves.slices.find(w => w.id === swell.id).bear * Math.PI / 180;
+      v.copy(view.t).project(cam); const ax = v.x, ay = v.y;
+      v.set(view.t.x - Math.sin(b), view.t.y, view.t.z + Math.cos(b)).project(cam);
+      const ang = Math.atan2(-(v.y - ay) * hei, (v.x - ax) * wid) * 180 / Math.PI;
+      const r = Math.round(ang); if (r !== arrow._r) { arrow._r = r; arrow.style.transform = `rotate(${r}deg)`; }   // only touch the DOM when it turns
+    }
     for (const l of labels) {
       v.copy(l.p).project(cam);
       const x = (v.x * .5 + .5) * wid, y = (-v.y * .5 + .5) * hei, hw = (l.w ||= l.s.offsetWidth) / 2 + 6;
@@ -232,13 +360,16 @@ async function build(el) {
     bb.az = a.az + (((bb.az - a.az) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;   // shortest turn
     fly = { a, b: bb, t0: performance.now() / 1000, dur }; moving = true;
   };
-  const spot = (x, y, d, az = Math.PI, e2 = .6) => ({ t: toW(x, y, 0), d, az, el: e2 });
+  const spot = (x, y, d, az = Math.PI, e2 = .6) => ({ t: toW(x, y, lift(Math.max(hAt(x, y), 0))), d, az, el: e2 });   // aim at the ground, not sea level
   const SPOTS = (meta.spots || [
     ['Harbour', -300, 600, 4.2], ['Bay', 2800, -2600, 7.5], ['White Horse', 2520, -8110, 1.9, .15, .36],
     ['Cliffs', 6900, -5000, 4.6, -.6, .3], ['Portland Bill', -1200, 8300, 3.2, .4, .5],
   ]).map(([n, x, y, d, az, e2]) => [n, spot(x, y, d, az, e2)]);
   const ui = document.createElement('div'); ui.className = 'v3d-ui';
-  ui.innerHTML = '<button type="button" class="v3d-go">Explore the 3D map</button>' +
+  const SW = !night && meta.waves ? meta.waves.slices : [];
+  ui.innerHTML = (SW.length ? '<div class="v3d-swell" role="group" aria-label="Swell direction"><span>Swell</span><i class="v3d-arrow" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>' +
+      SW.map(w => `<button type="button" data-swell="${w.id}" aria-pressed="false" title="Wind and swell from ${w.label}">${w.label}</button>`).join('') + '</div>' : '') +
+    '<button type="button" class="v3d-go">Explore the 3D map</button>' +
     '<div class="v3d-tools" role="toolbar" aria-label="3D map controls">' +
     '<div class="v3d-spots">' + SPOTS.map(([n], k) => `<button type="button" data-spot="${k}">${n}</button>`).join('') + '</div>' +
     '<div class="v3d-pad"><button type="button" data-z="-1" aria-label="Zoom in">+</button><button type="button" data-z="1" aria-label="Zoom out">&minus;</button>' +
@@ -246,12 +377,14 @@ async function build(el) {
     '<button type="button" data-home aria-label="Reset view">&#8962;</button><button type="button" class="v3d-done">Done</button></div>' +
     '<p class="v3d-hint">' + (matchMedia('(pointer: coarse)').matches ? 'One finger to move, two to turn, tilt and zoom' : 'Drag to move \u00b7 right-drag to turn and tilt \u00b7 scroll to zoom') + '</p></div>';
   el.append(ui);
+  arrow = ui.querySelector('.v3d-arrow');
   const setActive = on => { el.classList.toggle('v3d-active', on); fit(); };
   // mouse: always live; touch: only once "Explore" is on, so the page still scrolls past it
   if (!matchMedia('(pointer: coarse)').matches) el.classList.add('v3d-mouse');
   ui.querySelector('.v3d-go').onclick = () => { setActive(true); if (!touched) flyTo(HOME); };
   ui.querySelector('.v3d-done').onclick = () => setActive(false);
   ui.querySelector('[data-home]').onclick = () => flyTo({ ...HOME, d: 0 });
+  ui.querySelectorAll('[data-swell]').forEach(b => b.onclick = () => loadSwell(b.dataset.swell));
   ui.querySelectorAll('[data-spot]').forEach(b => b.onclick = () => flyTo(SPOTS[+b.dataset.spot][1]));
   ui.querySelectorAll('[data-z]').forEach(b => b.onclick = () => flyTo({ ...view, t: view.t.clone(), d: (view.d || fitDist()) * (b.dataset.z > 0 ? 1.6 : .62) }, .5));
   ui.querySelectorAll('[data-r]').forEach(b => b.onclick = () => flyTo({ ...view, t: view.t.clone(), az: view.az + b.dataset.r * .6 }, .6));
@@ -306,16 +439,19 @@ async function build(el) {
   };
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
   new IntersectionObserver(es => { onScreen = es[0].isIntersecting; if (onScreen) { moving = true; requestAnimationFrame(loop); } }).observe(el);
+  let lastDraw = 0;
   function loop(now) {
     if (!onScreen) return;
-    if (night || moving || fly) { draw(now / 1000); moving = false; }
+    if (night || moving || fly || (swell.id && now - lastDraw > 32)) { draw(now / 1000); moving = false; lastDraw = now; }
     requestAnimationFrame(loop);
   }
   clampView(); view.d = 0;
   draw(0);
   el.classList.add('v3d-live');
-  el.v3d = { flyTo, spots: SPOTS, view };   // handy for previews and tests
+  el.v3d = { flyTo, spots: SPOTS, view, ren, draw, moveOn: () => { moving = true; }, swell: loadSwell, swellLayer: swell, scene, uni };   // handy for previews, tests, bench.html
   requestAnimationFrame(loop);
+  // after the first frame: upload the decal (else it uploads mid-drag when the horse first comes into view = a hitch), then the swell
+  setTimeout(() => { if (dtex) ren.initTexture(dtex); if (meta.waves && !night) loadSwell(meta.waves.start); }, 50);
 }
 
 function init() {

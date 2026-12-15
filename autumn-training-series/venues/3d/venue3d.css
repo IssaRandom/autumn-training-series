@@ -54,3 +54,11 @@
   .v3d-ui button { font-size: 11.5px; padding: 8px 10px; }
   .v3d-pad button { min-width: 34px; font-size: 14px; }
 }
+
+/* swell chooser (15 Dec round 3): always there on the day model, the guide's three wind slices */
+.v3d-swell { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+.v3d-swell span { font: 700 10.5px/1 Montserrat, system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: rgba(214, 226, 243, .8); text-shadow: 0 1px 3px rgba(3, 19, 46, .9); margin-right: 2px; }
+.v3d-swell button[aria-pressed="true"] { background: #2f6fe0; border-color: #8fb5ff; }
+@media (max-width: 760px) { .v3d-swell button { padding: 7px 9px; } }
+.v3d-arrow { display: inline-flex; width: 26px; height: 26px; color: #fff; filter: drop-shadow(0 1px 3px rgba(3, 19, 46, .9)); }
+.v3d-arrow svg { width: 100%; height: 100%; }

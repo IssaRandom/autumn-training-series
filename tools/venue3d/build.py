@@ -18,6 +18,8 @@ from scipy import ndimage
 from venues import VENUES
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+DAY_SIZES = tuple(int(x) for x in os.environ.get('V3D_DAY', '4096,2048').split(','))
+DAY_Q = int(os.environ.get('V3D_Q', '82'))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 M_LAT = 111320.0
 
@@ -143,7 +145,8 @@ def main(name):
     Image.fromarray(rg).save(os.path.join(out, 'height.png'), optimize=True)
 
     # ---- imagery: EOX Sentinel-2 cloudless mosaic (web mercator z13) ----
-    tiles = glob.glob(os.path.join(cache, 's2', '13_*.jpg'))
+    Z = 14 if glob.glob(os.path.join(cache, 's2', '14_*.jpg')) else 13      # 15 Dec: z14 = ~6 m here (z13 ~12 m), same 2016 layer
+    tiles = glob.glob(os.path.join(cache, 's2', f'{Z}_*.jpg'))
     txs = sorted({int(os.path.basename(f).split('_')[1]) for f in tiles})
     tys = sorted({int(os.path.basename(f).split('_')[2][:-4]) for f in tiles})
     img = np.zeros(((tys[-1] - tys[0] + 1) * 256, (txs[-1] - txs[0] + 1) * 256, 3), np.float32)
@@ -151,14 +154,27 @@ def main(name):
         _, tx, ty = os.path.basename(f)[:-4].split('_')
         img[(int(ty) - tys[0]) * 256:(int(ty) - tys[0] + 1) * 256, (int(tx) - txs[0]) * 256:(int(tx) - txs[0] + 1) * 256] = \
             np.asarray(Image.open(f).convert('RGB'), np.float32) / 255
-    n = 2 ** 13 * 256
+    n = 2 ** Z * 256
     px = (LON + 180) / 360 * n - txs[0] * 256
     py = (1 - np.arcsinh(np.tan(np.radians(LAT))) / math.pi) / 2 * n - tys[0] * 256
     sat = bilinear(img, px - .5, py - .5)
+    # 15 Dec: the real chalk figure shows in the satellite photo as a soft pale blur; fill it (plus ~25 m) from the
+    # surrounding grass, so only the crisp painted decal (venue3d.js) shows: "painted on, not taken from imagery"
+    if v.get('figure'):
+        rings = json.load(open(os.path.join(HERE, v['figure'])))
+        fm = Image.new('L', (TW, TH), 0); fdr = ImageDraw.Draw(fm)
+        fdr.polygon([((x - X0) / (X1 - X0) * TW, (y - Y0) / (Y1 - Y0) * TH) for x, y in rings[0]], fill=255)
+        hole = ndimage.binary_dilation(np.asarray(fm) > 0, iterations=int(round(25 / ((X1 - X0) / TW))))
+        keep = (~hole).astype(np.float32)
+        for _ in range(3):   # normalised blur from outside the hole, applied only inside it
+            num = ndimage.gaussian_filter(sat * keep[..., None], (14, 14, 0)); den = ndimage.gaussian_filter(keep, 14)[..., None]
+            sat = np.where(hole[..., None], num / np.maximum(den, 1e-4), sat)
+            keep = np.maximum(keep, hole.astype(np.float32) * .999)
     lum = sat @ np.array([.3, .59, .11], np.float32)
     chroma = np.abs(sat - lum[..., None]).sum(-1)
 
     # ---- baked light: hillshade from the NW, land x2.2, seabed x4 ----
+    EX_LAND = 2.2 * 1.2                                   # 15 Dec: land heights 1.2x (mesh); shade below keeps 2.2 so colours stay
     ex = np.where(land, 2.2, 4.0)
     Z = H * ex
     gy, gx = np.gradient(ndimage.gaussian_filter(Z, 1.5 if LAND_SRC == 'ea' else 5), px_m)   # OS 50 m: smooth the terraces
@@ -189,6 +205,9 @@ def main(name):
     beach = land * np.clip(1 - dist_land / 22, 0, 1) * np.clip(1 - (H - 2) / 10, 0, 1) * (1 - cliff)
     g = mix(g, C('#eadcb4'), beach * .85)
     landc = g * (.5 + .6 * shade[..., None])
+    # 15 Dec "HD": unsharp mask on luminance only (r 1.6 px, 0.9), so fields, hedges and streets edge up; colours unchanged
+    ll = landc @ np.array([.3, .59, .11], np.float32)
+    landc = np.clip(landc + (.9 * (ll - ndimage.gaussian_filter(ll, 1.6)))[..., None], 0, 1)
     # sea: turquoise shallows to deep blue, a little of the imagery's texture, soft 5 m contours
     d = np.clip(-H, 0, 60)
     sea = mix(C('#43d3cf'), C('#1593c9'), np.clip(d / 7, 0, 1) ** .8)
@@ -200,8 +219,8 @@ def main(name):
     sea = mix(sea, C('#bff3ec'), np.clip(1 - dist_sea / 30, 0, 1) * .55)    # surf line
     day = mix(sea, landc, landA)
 
-    # the Osmington White Horse, painted crisp from its OSM outline (rings: outer, then holes)
-    if v.get('figure'):
+    # the Osmington White Horse: 15 Dec moved to a painted decal in venue3d.js (meta.figure); bake=True brings it back here
+    if v.get('figure') and v.get('bake_figure'):
         rings = json.load(open(os.path.join(HERE, v['figure'])))
         fi = Image.new('L', (TW * SS, TH * SS), 0); fd = ImageDraw.Draw(fi)
         for k, r in enumerate(rings):
@@ -235,24 +254,36 @@ def main(name):
     night = night + np.clip(glow, 0, 1.2)[..., None] * C('#ffc46b') * .9
     night = mix(night, C('#9fb6d6'), wa * .35)
 
-    for f in glob.glob(os.path.join(out, '*-1024.jpg')) + glob.glob(os.path.join(out, '*-2048.jpg')) + glob.glob(os.path.join(out, '*-4096.jpg')):
+    for f in glob.glob(os.path.join(out, 'day-*.*')) + glob.glob(os.path.join(out, 'night-*.jpg')):
         os.remove(f)
-    for nm, arr, sizes in (('day', day, (4096, 2048)), ('night', night, (2048, 1024))):
+    # day: WebP (15 Dec: ~35% smaller than the jpg at the same look, so the sharper texture costs no extra bytes)
+    for nm, arr, sizes, fmt in (('day', day, DAY_SIZES, 'webp'), ('night', night, (2048, 1024), 'jpg')):
         im = Image.fromarray((np.clip(arr, 0, 1) * 255).astype(np.uint8))
         for w in sizes:
-            (im if w == TW else im.resize((w, int(round(TH * w / TW))), Image.LANCZOS)).save(
-                os.path.join(out, f'{nm}-{w}.jpg'), quality=80, optimize=True, progressive=True)
+            r = im if w == TW else im.resize((w, int(round(TH * w / TW))), Image.LANCZOS)
+            if fmt == 'webp':
+                r.save(os.path.join(out, f'{nm}-{w}.webp'), quality=DAY_Q, method=6)
+            else:
+                r.save(os.path.join(out, f'{nm}-{w}.jpg'), quality=80, optimize=True, progressive=True)
+
+    # ---- swell: the venue guide's own travel-time field per wind slice (waves.py), baked for the 3D wave layer ----
+    if v.get('waves'):
+        import waves
+        meta_waves = waves.bake(v, geo, out)
+    else:
+        meta_waves = None
 
     def ground(x, y):
         i = int(np.clip((x - X0) / (X1 - X0) * TW, 0, TW - 1)); j = int(np.clip((y - Y0) / (Y1 - Y0) * TH, 0, TH - 1))
         return round(float(max(H[j, i], 0)), 1)
     meta = {
         'box': v['box'], 'grid': [GW, GH], 'enc': {'offset': 60, 'scale': 250},
-        'exaggerate': {'land': 2.2, 'sea': 4.0},
+        'exaggerate': {'land': EX_LAND, 'sea': 4.0},
         'labels': [[t, x, y, ground(x, y)] for t, x, y in v['labels']],
         'light': {**v['light'], 'ground': ground(*v['light']['xy'])},
         'walls': walls,
         'figure': json.load(open(os.path.join(HERE, v['figure']))) if v.get('figure') else None,
+        'waves': meta_waves,
         'credits': ('Heights: Environment Agency LIDAR Composite DTM (OGL v3). ' if LAND_SRC == 'ea' else 'Heights: contains OS data \u00a9 Crown copyright and database right 2026 (OS Terrain 50, OGL v3). ') + 'Depths: EMODnet Bathymetry (CC BY 4.0). '
                    'Imagery: Sentinel-2 cloudless 2016 by EOX IT Services GmbH, contains modified Copernicus Sentinel data (CC BY 4.0). '
                    'Coastline: © OpenStreetMap contributors (ODbL).',

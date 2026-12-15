@@ -2,9 +2,10 @@
 
   land heights : Environment Agency LIDAR Composite DTM 1 m (OGL v3), WCS, resampled to 10 m
   depths       : EMODnet Bathymetry DTM (CC-BY 4.0), WCS, ~115 m
-  imagery      : Sentinel-2 cloudless 2016 by EOX (CC-BY 4.0), WMTS tiles z13
+  imagery      : Sentinel-2 cloudless 2016 by EOX (CC-BY 4.0), WMTS tiles z13 + z14 (z14 = ~6 m here, used by build.py when present).
+                 Only the 2016 layer is CC-BY; EOX's later years are CC BY-NC-SA (not for a commercial site).
 
-python tools/venue3d/fetch.py weymouth      (polite: one request at a time, backs off on 429)
+python tools/venue3d/fetch.py weymouth [--imagery-only]     (--imagery-only skips EA LIDAR; polite: one request at a time, backs off on 429)
 """
 import math, os, sys, time, urllib.request
 
@@ -49,17 +50,19 @@ def main(name):
     # bathymetry: one small request
     lo0, la0, lo1, la1 = v['lonlat']
     get(EMOD.format(la0=la0 - .01, la1=la1 + .01, lo0=lo0 - .01, lo1=lo1 + .01), os.path.join(cache, 'emodnet.tif'))
-    # imagery: EOX z13 tiles over the box
-    z = 13
-    def tile(lon, lat):
-        n = 2 ** z
-        return (int((lon + 180) / 360 * n),
-                int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n))
-    x0, y0 = tile(lo0, la1); x1, y1 = tile(lo1, la0)
+    # imagery: EOX tiles over the box, z13 (12 m here) and z14 (6 m, sharper; build.py prefers it)
     os.makedirs(os.path.join(cache, 's2'), exist_ok=True)
-    for ty in range(y0, y1 + 1):
-        for tx in range(x0, x1 + 1):
-            get(EOX.format(z=z, x=tx, y=ty), os.path.join(cache, 's2', f'{z}_{tx}_{ty}.jpg'))
+    for z in (13, 14):
+        def tile(lon, lat):
+            n = 2 ** z
+            return (int((lon + 180) / 360 * n),
+                    int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n))
+        x0, y0 = tile(lo0, la1); x1, y1 = tile(lo1, la0)
+        for ty in range(y0, y1 + 1):
+            for tx in range(x0, x1 + 1):
+                get(EOX.format(z=z, x=tx, y=ty), os.path.join(cache, 's2', f'{z}_{tx}_{ty}.jpg'))
+    if '--imagery-only' in sys.argv:
+        print('done (imagery only)', name); return
     # land: EA LIDAR in 4 km tiles at 10 m, a pause between requests
     e0, n0, e1, n1 = v['bng']
     step, res = 4000, 10

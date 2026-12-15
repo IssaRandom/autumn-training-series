@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>3D venue bench</title>
+<link rel="stylesheet" href="venue3d.css">
+<style>
+  body { margin: 0; background: #03132e; color: #eef3fb; font: 13px system-ui, sans-serif; }
+  .band { position: relative; height: 80vh; min-height: 520px; }
+  .band .v3d { position: absolute; inset: 0; }
+  #out { padding: 12px; white-space: pre; }
+</style>
+</head>
+<body>
+<!-- Before/after bench (not a page). ?v=r2 = round 2 frozen copy, ?v=r3 = current. Not committed with the site. -->
+<section class="band"><div class="v3d" id="m" data-mode="day"></div></section>
+<div id="out">running…</div>
+<script>
+  const V = new URLSearchParams(location.search).get('v') || 'r3';
+  const el = document.getElementById('m');
+  el.dataset.venue3d = V === 'r2' ? '../weymouth/3d-r2/' : '../weymouth/3d/';
+  const s = document.createElement('script'); s.type = 'module'; s.src = V === 'r2' ? 'venue3d-r2.js' : 'venue3d.js?' + Date.now();
+  document.body.appendChild(s);
+  const out = document.getElementById('out');
+  new MutationObserver((_, mo) => {
+    if (!el.classList.contains('v3d-live')) return; mo.disconnect();
+    const tLive = performance.now();
+    if (!/shots=1/.test(location.search)) setTimeout(() => bench(tLive), +(new URLSearchParams(location.search).get("wait") || 300));
+  }).observe(el, { attributes: true });
+  async function bench(tLive) {
+    const v = el.v3d, gl = v.ren.getContext();
+    const res = performance.getEntriesByType('resource').filter(r => /weymouth\/3d|three|venue3d/.test(r.name));
+    const kb = Math.round(res.reduce((a, r) => a + (r.transferSize || r.encodedBodySize || 0), 0) / 1024);
+    // 1) real frame rate while the view turns continuously (4 s)
+    const fr = await new Promise(ok => { let n = 0, t0 = 0; const f = t => { if (!t0) t0 = t; v.view.az += .01; v.moveOn(); n++;
+      if (t - t0 < 4000) requestAnimationFrame(f); else ok(n * 1000 / (t - t0)); }; requestAnimationFrame(f); });
+    // 2) GPU-synced cost of one frame (draw + finish), median of 60, after 90 warm-up frames (GPU clocks settle)
+    for (let k = 0; k < 90; k++) { v.view.az += .01; v.draw(k / 30); } gl.finish();
+    const ms = [];
+    for (let k = 0; k < 60; k++) { v.view.az += .01; const a = performance.now(); v.draw(k / 30); gl.finish(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); ms.push(performance.now() - a); }
+    ms.sort((a, b) => a - b);
+    // 3) where the cost goes (r3 only): same frames with the swell hidden, and with only the terrain
+    const cost = async hide => { const back = []; v.scene.children.forEach(o => { if (hide(o)) { back.push([o, o.visible]); o.visible = false; } });
+      const m = []; for (let k = 0; k < 60; k++) { v.view.az += .01; const a = performance.now(); v.draw(k / 30); gl.finish(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); m.push(performance.now() - a); }
+      back.forEach(([o, vis]) => o.visible = vis); m.sort((a, b) => a - b); return +m[30].toFixed(2); };
+    // 3) swell's own cost (r3): alternate on/off frame by frame in this page, so clocks and drift hit both alike
+    let parts = {};
+    if (v.swellLayer && v.swellLayer.id) {
+      const on = [], off = [];
+      for (let k = 0; k < 120; k++) { const sw = k % 2; v.uni.swellOn.value = sw; v.view.az += .01; const a = performance.now(); v.draw(k / 30); gl.finish(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); (sw ? on : off).push(performance.now() - a); }
+      v.uni.swellOn.value = 1; on.sort((a, b) => a - b); off.sort((a, b) => a - b);
+      parts = { swellOn: +on[30].toFixed(2), swellOff: +off[30].toFixed(2), tris: v.ren.info.render.triangles };
+    } else parts = { tris: v.ren.info.render.triangles };
+    const r = { v: V, width: innerWidth, dpr: devicePixelRatio, loadMs: Math.round(tLive), kb, fps: +fr.toFixed(1), frameMs: +ms[30].toFixed(2), ...parts };
+    window.__bench = r; out.textContent = JSON.stringify(r); document.title = 'done ' + JSON.stringify(r);
+  }
+</script>
+</body>
+</html>

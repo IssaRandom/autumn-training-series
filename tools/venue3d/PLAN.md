@@ -5,6 +5,11 @@ White Horse + White Nothe cliffs; on the sign-off board, NOT on any page. Night 
 White Horse = crisp draped shape from OSM relation 18899260 (`white-horse.json`, also in meta.figure).
 Place buttons (Harbour, Bay, White Horse, Cliffs, Portland Bill) live in venue3d.js SPOTS (or meta.spots).
 
+Round 3 (15 Dec 2026, on the board, NOT committed/pushed): z14 imagery + luminance unsharp (same colours), day texture
+WebP, land 1.2x (meta.exaggerate.land 2.64; baked shade kept at 2.2), White Horse = painted decal draped on the mesh with
+the photo's horse painted out, swell layer from the guide's wave model (waves.py, waves-<SLICE>.png, drawn in the terrain
+shader), sea LOD fans, desktop mesh 0.75x. Bench + shots: bench.py, shots.py. Full how-to: skill `venue3d`.
+
 ## Pipeline (per venue)
 1. `venues.py`: box in local metres (same origin/axes as the venue's `geo.js`), lon/lat box, BNG box, labels, light.
 2. `fetch.py <venue>` → `cache/<venue>/` (gitignored): EMODnet depths (WCS), EOX Sentinel-2 cloudless z13 tiles,
