@@ -24,7 +24,7 @@ window.BTS_CHECKS = {
    "ok": "2026-12-16"
   },
   "dl-i4yw-open": {
-   "s": "ok",
+   "s": "changed",
    "ok": "2026-12-16"
   },
   "dl-i6ye-open": {
@@ -36,7 +36,7 @@ window.BTS_CHECKS = {
    "ok": "2026-12-16"
   },
   "dl-i6mw-open": {
-   "s": "ok",
+   "s": "changed",
    "ok": "2026-12-16"
   },
   "dl-senior-euros-open": {
@@ -44,11 +44,11 @@ window.BTS_CHECKS = {
    "ok": "2026-12-16"
   },
   "dl-i4yw-rank": {
-   "s": "ok",
+   "s": "changed",
    "ok": "2026-12-16"
   },
   "dl-i6yw-open": {
-   "s": "ok",
+   "s": "changed",
    "ok": "2026-12-16"
   },
   "dl-i6ye-entries": {
@@ -56,7 +56,7 @@ window.BTS_CHECKS = {
    "ok": "2026-12-16"
   },
   "dl-i4yw-offers": {
-   "s": "ok",
+   "s": "changed",
    "ok": "2026-12-16"
   },
   "dl-senior-euros-apps": {
@@ -64,7 +64,7 @@ window.BTS_CHECKS = {
    "ok": "2026-12-16"
   },
   "dl-i6mw-apps": {
-   "s": "ok",
+   "s": "changed",
    "ok": "2026-12-16"
   },
   "dl-senior-euros-entries": {
@@ -72,11 +72,11 @@ window.BTS_CHECKS = {
    "ok": "2026-12-16"
   },
   "dl-i6yw-rank": {
-   "s": "ok",
+   "s": "changed",
    "ok": "2026-12-16"
   },
   "dl-i6yw-offers": {
-   "s": "ok",
+   "s": "changed",
    "ok": "2026-12-16"
   },
   "dl-i4ye-open": {
@@ -84,7 +84,7 @@ window.BTS_CHECKS = {
    "ok": "2026-12-16"
   },
   "dl-i4yw-entries": {
-   "s": "ok",
+   "s": "changed",
    "ok": "2026-12-16"
   },
   "dl-u21e-open": {
@@ -100,11 +100,11 @@ window.BTS_CHECKS = {
    "ok": "2026-12-16"
   },
   "dl-i6mw-entries": {
-   "s": "ok",
+   "s": "changed",
    "ok": "2026-12-16"
   },
   "dl-i6yw-entries": {
-   "s": "ok",
+   "s": "changed",
    "ok": "2026-12-16"
   },
   "dl-u21e-apps": {
