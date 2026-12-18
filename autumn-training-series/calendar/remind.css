@@ -1,0 +1,54 @@
+/* Email deadline reminders (14 Dec 2026): calendar Remind me panel + /reminders/ page.
+   Chooser markup comes from remind-lists.js picker(). Dark theme only. */
+.rm-items { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }
+.rm-items li { display: flex; gap: 10px; align-items: baseline; font-size: 13.5px; line-height: 1.35; }
+.rm-items b { flex: none; min-width: 78px; color: var(--t-champ); font-weight: 800; font-variant-numeric: tabular-nums; }
+.rm-form { display: flex; gap: 8px; }
+.rm-form input[type=email] { flex: 1 1 auto; min-width: 0; height: 46px; padding: 0 12px; border-radius: var(--radius-sm); border: 1.5px solid var(--line-strong); background: rgba(255, 255, 255, .06); color: #fff; font: inherit; font-size: 16px; }
+.rm-form input[type=email]:focus { outline: 2px solid var(--blue-300); outline-offset: 1px; border-color: transparent; }
+.rm-form .btn { flex: none; height: 46px; }
+.rm-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+p.rm-msg { margin: 8px 0 0; font-weight: 700; }
+p.rm-msg:empty { display: none; }
+p.rm-msg.warn { color: var(--t-champ); }
+p.rm-small { margin: 10px 0 0; font-size: 12px; color: rgba(255, 255, 255, .62); }
+p.rm-done { font-weight: 800; color: var(--t-no); }
+p.rm-sub, .rm-sub { display: block; margin: 14px 0 6px; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: rgba(255, 255, 255, .7); }
+
+/* Your reminders: folded to one line once it gets long */
+.rmk-mine { border-radius: 10px; background: rgba(255, 255, 255, .04); border: 1px solid var(--line); padding: 0 12px; }
+.rmk-mine summary { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 0; cursor: pointer; list-style: none; }
+.rmk-mine summary::-webkit-details-marker { display: none; }
+.rmk-mine summary .rm-sub { margin: 0; }
+.rmk-mine summary b { font-size: 13px; text-align: right; }
+.rmk-mine summary b::after { content: " ▾"; color: var(--blue-300); }
+.rmk-mine[open] summary b::after { content: " ▴"; }
+.rmk-mine .rm-items { margin-bottom: 10px; }
+
+/* One fold-out section per rig (rev 2): starts open to match the calendar's rig filter */
+.rmk-sec { margin-top: 8px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); }
+.rmk-sec > summary { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px; cursor: pointer; list-style: none; border-radius: 10px; }
+.rmk-sec > summary::-webkit-details-marker { display: none; }
+.rmk-sec > summary::before { content: ""; flex: none; width: 7px; height: 7px; border-right: 2px solid var(--blue-300); border-bottom: 2px solid var(--blue-300); transform: rotate(-45deg); transition: transform .2s ease; }
+.rmk-sec[open] > summary::before { transform: rotate(45deg) translate(-2px, -1px); }
+.rmk-sec > summary b { font-size: 15px; font-weight: 800; }
+.rmk-sec > summary em { margin-left: auto; font-style: normal; font-size: 12.5px; font-weight: 700; color: rgba(255, 255, 255, .55); }
+.rmk-sec > summary em.is-on { color: var(--t-no); }
+.rmk-sec > summary:focus-visible { outline: 2px solid var(--blue-300); outline-offset: 2px; }
+.rmk-body { display: grid; gap: 6px; padding: 0 10px 10px; }
+.rmk-all { background: rgba(255, 255, 255, .04); }
+.rmk-none { margin: 0 0 10px; font-size: 13px; color: rgba(255, 255, 255, .62); }
+@media (prefers-reduced-motion: reduce) { .rmk-sec > summary::before { transition: none; } }
+
+p.rmk-group { margin: 6px 0 0; font-size: 12px; font-weight: 700; color: var(--blue-300); }
+.rm-list { display: flex; gap: 10px; align-items: center; padding: 9px 11px; border-radius: 10px; border: 1.5px solid var(--line); cursor: pointer; }
+.rm-list:hover { border-color: var(--blue-300); }
+.rm-list.is-on { border-color: var(--t-no); background: rgba(255, 255, 255, .04); }
+.rm-list.is-covered { border-style: dashed; cursor: default; }
+.rm-list input { flex: none; width: 18px; height: 18px; accent-color: var(--t-no); }
+.rm-list span { display: grid; gap: 1px; min-width: 0; }
+.rm-list b { font-size: 13.5px; }
+.rm-list small { font-size: 12px; color: rgba(255, 255, 255, .62); }
+p.rm-saved { margin: 10px 0 0; font-weight: 700; color: var(--t-no); min-height: 1.4em; }
+p.rm-saved.warn { color: var(--t-champ); }
+@media (max-width: 420px) { .rm-form { flex-wrap: wrap; } .rm-form .btn { flex: 1 1 100%; } }

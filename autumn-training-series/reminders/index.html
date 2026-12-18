@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Your deadline reminders — Beyond the Shift</title>
+  <meta name="description" content="Change which ILCA deadlines Beyond the Shift emails you about, or unsubscribe.">
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="theme-color" content="#03132e">
+  <meta name="application-name" content="Beyond the Shift">
+  <meta name="apple-mobile-web-app-title" content="Beyond the Shift">
+  <meta property="og:site_name" content="Beyond the Shift">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/beta.css?v=20261214f">
+  <link rel="stylesheet" href="/booking/booking.css?v=20261214f">
+  <link rel="stylesheet" href="/calendar/remind.css?v=20261214f">
+  <script src="/vt.js?v=20261214f"></script>
+  <style>
+    /* Deadline reminders: change lists or unsubscribe (link in every reminder email, 14 Dec 2026).
+       The chooser is remind-lists.js picker() + calendar/remind.css, same as the calendar panel. */
+    .rmp { min-height: 100svh; padding: 110px 0 70px; background: radial-gradient(120% 90% at 50% 0%, var(--navy-800) 0%, var(--bg) 60%); }
+    .rmp .wrap { max-width: 620px; }
+    .rmp h1 { font-size: clamp(32px, 6vw, 52px); font-weight: 800; margin: 0 0 10px; }
+    .rmp .lede { margin: 0 0 24px; }
+    .rmp-card { padding: 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+    .rmp-stop { margin: 4px 0 0; }
+    .rmp-link { padding: 0; border: 0; background: none; color: rgba(255, 255, 255, .62); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .rmp-link:hover { color: #fff; }
+    .rmp-small { margin-top: 16px; font-size: 13px; color: rgba(255, 255, 255, .62); }
+  </style>
+</head>
+<body class="theme-dark">
+  <a class="sr-only" href="#main">Skip to content</a>
+  <header class="nav is-solid">
+    <div class="wrap nav-inner">
+      <a class="logo" href="/">Beyond the <b>Shift</b></a>
+    </div>
+  </header>
+
+  <main id="main" class="rmp theme-dark">
+    <div class="wrap">
+      <h1>Deadline reminders</h1>
+      <p class="lede" data-lede>Loading your reminders…</p>
+      <div class="rmp-card" data-card hidden>
+        <div data-pick></div>
+        <p class="rm-saved" data-msg role="status" aria-live="polite"></p>
+        <p class="rmp-stop"><button type="button" class="rmp-link" data-stop>Stop all reminder emails</button></p>
+      </div>
+      <p class="rmp-small">We email at 9am (UK time) the day before each deadline, and nothing else. Dates are set by the event organisers and can move: always check the official event page. <a href="/calendar/">Back to the calendar</a></p>
+    </div>
+  </main>
+
+  <script src="/data/events.js?v=20261214f"></script>
+  <script src="/booking/config.js?v=20261214f"></script>
+  <script src="/booking/api.js?v=20261214f"></script>
+  <script src="/calendar/remind-lists.js?v=20261214f"></script>
+  <script>
+  (function () {
+    const RM = window.BTSRemind, BK = window.BTSBook;
+    const $ = s => document.querySelector(s);
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const t = new URLSearchParams(location.search).get("t") || "";
+    // keep the token out of the address bar (and out of any screenshot) once read
+    if (t) history.replaceState(null, "", location.pathname);
+    const msg = (text, kind) => { const m = $("[data-msg]"); m.textContent = text; m.className = "rm-saved" + (kind ? " " + kind : ""); };
+    // Sections open to match the rig filter last used on the calendar (this browser), else all three
+    let rig = "all";
+    try { rig = JSON.parse(localStorage.getItem("btscal.rig")) || "all"; } catch (e) { /* none yet */ }
+    const open = /^[467]$/.test(String(rig)) ? [Number(rig)] : [4, 6, 7];
+    let email = "";
+
+    // No Save button: each tick says "Saved ✓" at once and goes to the sheet after 10 s of quiet (or on leaving)
+    const saver = RM.autosave(async lists => {
+      const out = await BK.call("remindSave", { t, lists }, { keepalive: true });
+      // keep the calendar's "Reminders on" in step on this device
+      if (RM.mine().email === email) RM.replace(email, out.lists, RM.mine().t);
+    }, err => msg(err.message + " We’ll try again when you next change something.", "warn"));
+
+    function render(on) {
+      const pick = RM.picker($("[data-pick]"), { chosen: on, open });
+      pick.onChange(() => { const l = pick.chosen(); msg(RM.savedLine(l)); saver.queue(l); });
+    }
+    $("[data-stop]").addEventListener("click", () => { render([]); msg(RM.savedLine([])); saver.queue([]); });
+
+    if (!t) { $("[data-lede]").innerHTML = `Open this page from the link in one of your reminder emails. To sign up, tap any deadline on the <a href="/calendar/">season calendar</a> and choose Remind me.`; return; }
+    if (!BK || BK.mode === "off") { $("[data-lede]").textContent = "Reminders aren’t switched on yet."; return; }
+    BK.call("remindGet", { t }).then(out => {
+      email = out.email;
+      $("[data-lede]").innerHTML = `Emails go to <b>${esc(email)}</b>. Tick what you want and untick what you don’t: it saves as you go. Untick everything to unsubscribe.`;
+      $("[data-card]").hidden = false;
+      render(out.lists);
+    }).catch(err => { $("[data-lede]").textContent = err.message; });
+  })();
+  </script>
+</body>
+</html>
