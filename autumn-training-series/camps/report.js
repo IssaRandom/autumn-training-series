@@ -17,7 +17,8 @@
   const B = window.BTSBook;
   const SIGNIN = `<button type="button" class="dr-link" data-signin>Sign in</button>`;
   const LOCK_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
-  let data, key, notes, pics = {};
+  const X_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+  let data, key, notes, pics = {}, lockMsg = null, storyClose = null, popClose = null;
 
   const open = (k, buf) => crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, k, buf.slice(12));
   async function derive(pw) {
@@ -44,33 +45,66 @@
         <span class="dr-hl-ring"><i${p && p.hero ? ` data-av="${p.hero}"` : ""}>${p ? "" : LOCK_SVG}</i></span><span>${esc(d.short.replace(/^\w+ /, ""))}</span></button>`;
     }).join("");
     hl.querySelectorAll("[data-av]").forEach(el => paint(el, el.dataset.av));
-    hl.querySelectorAll("[data-hl]").forEach(b => b.addEventListener("click", () => notes ? story(b.dataset.hl, 0) : body.querySelector("input")?.focus()));
+    hl.querySelectorAll("[data-hl]").forEach(b => b.addEventListener("click", () => notes ? story(b.dataset.hl, 0, b.querySelector(".dr-hl-ring")) : askPassword(b)));
   }
 
-  /* ---------- locked: one password box and a padlock button (James, 20 Dec: keep it simple) ---------- */
-  const PAD = `<svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true"><path class="dr-shackle" d="M15 22v-6a9 9 0 0 1 18 0v6" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><rect x="9" y="21" width="30" height="22" rx="5" fill="currentColor"/><circle cx="24" cy="31" r="3.4" fill="var(--pad-hole, #2463eb)"/></svg>`;
+  /* ---------- locked: the cards stay clear (James, 20 Dec: don't obscure so much); tapping one, or a highlight,
+     pops up the password box. Typed as plain text (it's a shared camp password, easier to get right). ---------- */
+  const PAD = `<svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><path class="dr-shackle" d="M15 22v-6a9 9 0 0 1 18 0v6" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><rect x="9" y="21" width="30" height="22" rx="5" fill="currentColor"/><circle cx="24" cy="31" r="3.4" fill="var(--pad-hole, #2463eb)"/></svg>`;
   function locked() {
     highlights();
     body.innerHTML = `
-      <div class="dr-days is-locked" aria-hidden="true">${data.days.slice().reverse().map(dayCard).join("")}</div>
-      <form class="dr-lock" novalidate>
+      <div class="dr-days is-locked">${data.days.slice().reverse().map(dayCard).join("")}</div>
+      <p class="dr-lockline">${LOCK_SVG}<span>Locked for the camp's sailors and parents · <button type="button" class="dr-link" data-unlock>Enter the camp password</button></span></p>
+      <p class="dr-msg dr-lockmsg" role="status" aria-live="polite"></p>`;
+    lockMsg = body.querySelector(".dr-lockmsg");
+    body.querySelectorAll(".dr-day").forEach(c => { tilt(c); c.addEventListener("click", () => askPassword(c)); });
+    body.querySelector("[data-unlock]").addEventListener("click", e => askPassword(e.currentTarget));
+    return { msg: lockMsg };
+  }
+  let pop;
+  function askPassword(fromEl) {
+    if (pop || key) return;
+    pop = document.createElement("div");
+    pop.className = "dr-pop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-modal", "true"); pop.setAttribute("aria-label", "Camp password");
+    pop.innerHTML = `<form class="dr-lock" novalidate>
+        <button class="dr-x dr-pop-x" type="button" aria-label="Close">${X_SVG}</button>
+        <p class="dr-lock-h">Camp Reports</p>
         <label class="sr-only" for="dr-pw">Camp password</label>
-        <div class="dr-row"><input id="dr-pw" type="password" autocomplete="current-password" placeholder="Camp password" required>
+        <div class="dr-row"><input id="dr-pw" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Camp password" required>
           <button class="dr-padbtn" type="submit" aria-label="Unlock the camp reports">${PAD}</button></div>
         <p class="dr-msg" role="status" aria-live="polite"></p>
         <p class="dr-alt">Password in the camp WhatsApp group${B && !B.token ? ` · Booked online? ${SIGNIN}` : ""}</p>
       </form>`;
-    const f = body.querySelector("form"), msg = f.querySelector(".dr-msg"), input = f.querySelector("input");
+    document.body.appendChild(pop);
+    const f = pop.querySelector("form"), msg = f.querySelector(".dr-msg"), input = f.querySelector("input");
+    const close = () => {
+      if (!pop) return;
+      const p = pop; pop = null; popClose = null;
+      if (calm) return p.remove();
+      p.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" }).onfinish = () => p.remove();
+      fromEl?.focus?.({ preventScroll: true });
+    };
+    pop.addEventListener("click", e => { if (e.target === pop) close(); });
+    popClose = close;
+    f.querySelector(".dr-pop-x").addEventListener("click", close);
     f.addEventListener("submit", async e => {
       e.preventDefault();
       if (!input.value.trim()) { shake(f); input.focus(); return; }
       msg.className = "dr-msg"; msg.textContent = "";
-      if (await tryKey(await derive(input.value.trim()))) return reveal();
+      if (await tryKey(await derive(input.value.trim()))) return reveal(f.querySelector(".dr-padbtn"));
       msg.className = "dr-msg is-bad"; msg.textContent = "That's not the camp password.";
       shake(f); input.select();
     });
     f.querySelector("[data-signin]")?.addEventListener("click", () => signInHere(f, () => { who(); viaAccount({ msg }); }));
-    return { msg };
+    if (!calm) {
+      pop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+      const r = fromEl?.getBoundingClientRect(), fr = f.getBoundingClientRect();
+      const dx = r ? r.left + r.width / 2 - (fr.left + fr.width / 2) : 0, dy = r ? r.top + r.height / 2 - (fr.top + fr.height / 2) : 30;
+      f.animate([{ transform: `translate(${dx}px, ${dy}px) scale(.3)`, opacity: 0 }, { transform: "none", opacity: 1 }],
+        { duration: 520, easing: "cubic-bezier(.34,1.3,.64,1)" });
+    }
+    input.focus({ preventScroll: true });
   }
 
   /* Sign in right here (email -> 6-digit code), without leaving the camp page (James, 20 Dec). Draws into host,
@@ -116,28 +150,41 @@
     el.animate([0, -12, 11, -8, 6, -3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 440, easing: "ease-out" });
     navigator.vibrate?.(60);
   }
-  /* Unlock: the padlock opens and turns green, the box fades, the blurred cards clear where they stand. */
-  async function reveal() {
-    const f = body.querySelector(".dr-lock"), cards = body.querySelector(".dr-days");
-    if (f && !calm) {
-      f.classList.add("is-ok");
-      navigator.vibrate?.([30, 40, 30]);
-      await wait(520);
-      f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: "forwards" });
-      await cards.animate([{ filter: "blur(5px) saturate(.7)", opacity: .55 }, { filter: "blur(0)", opacity: 1 }], { duration: 420, easing: "ease-out", fill: "forwards" }).finished;
+  /* Unlock (James, 20 Dec): the padlock opens and turns green, rings ripple out from it across the screen, and the
+     unlocked reports wash in from that same point. */
+  function ripple(x, y) {
+    const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    for (let i = 0; i < 3; i++) {
+      const s = document.createElement("i");
+      s.className = "dr-ripple"; s.style.left = x + "px"; s.style.top = y + "px";
+      document.body.appendChild(s);
+      s.animate([{ width: "0px", height: "0px", opacity: 1 }, { width: R * 2.1 + "px", height: R * 2.1 + "px", opacity: 0 }],
+        { duration: 1300, delay: i * 170, easing: "cubic-bezier(.2,.65,.3,1)", fill: "backwards" }).onfinish = () => s.remove();
     }
-    unlocked(true);
+  }
+  async function reveal(btn) {
+    const f = pop && pop.querySelector(".dr-lock");
+    let at = null;
+    if (!calm) {
+      const r = (btn || hl).getBoundingClientRect();
+      at = btn ? [r.left + r.width / 2, r.top + r.height / 2] : [innerWidth / 2, Math.max(80, Math.min(innerHeight - 80, r.top + 40))];
+      if (f) { f.classList.add("is-ok"); navigator.vibrate?.([30, 40, 30]); await wait(420); }
+      ripple(...at);
+    }
+    if (pop) { const p = pop; pop = null; popClose = null; calm ? p.remove() : (p.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: "forwards" }).onfinish = () => p.remove()); }
+    lockMsg = null;
+    unlocked(true, at);
   }
 
   /* ---------- cards ---------- */
   function dayCard(d, i) {
     const p = priv(d.date), [wd, dd, mon] = d.short.split(" ");
     const meta = [d.cards ? `${d.cards} key points` : "", d.photos ? `${d.photos} photos` : ""].filter(Boolean).join(" · ");
-    return `<button class="dr-day" type="button" data-day="${d.date}" style="--n:${i}"${notes ? "" : ' tabindex="-1"'} aria-label="${esc(d.long)}">
+    return `<button class="dr-day" type="button" data-day="${d.date}" style="--n:${i}" aria-label="${esc(d.long)}${notes ? "" : ": locked, enter the camp password"}">
       <span class="dr-cover"${p && p.hero ? ` data-cover="${p.hero}"` : ""}></span><span class="dr-holo"></span><span class="dr-glare"></span>
       <span class="dr-num"><small>${esc(wd)}</small>${esc(dd)}<em>${esc(mon)}</em></span>
       <span class="dr-txt"><b>${d.cards ? "Camp Report" : "Photos"}</b><small>${meta}</small></span>
-      <span class="dr-go" aria-hidden="true">Open →</span></button>`;
+      <span class="dr-go" aria-hidden="true">${notes ? "Open →" : LOCK_SVG}</span></button>`;
   }
   function tilt(card) {
     if (!fine || calm) return;
@@ -150,7 +197,7 @@
   }
 
   /* ---------- unlocked ---------- */
-  function unlocked(fresh) {
+  function unlocked(fresh, at) {
     highlights();
     body.innerHTML = `<div class="dr-days">${data.days.slice().reverse().map(dayCard).join("")}</div>`;
     body.querySelectorAll("[data-cover]").forEach(el => paint(el, el.dataset.cover));
@@ -160,7 +207,13 @@
       hl.querySelectorAll(".dr-hl-i").forEach((b, i) => b.animate([{ transform: "scale(.5)", opacity: 0 }, { transform: "none", opacity: 1 }],
         { duration: 500, delay: 80 * i, easing: "cubic-bezier(.34,1.56,.64,1)", fill: "backwards" }));
     }
-    if (location.hash === "#camp-reports") sec.scrollIntoView();
+    if (at) [hl, body].forEach(el => {
+      const r = el.getBoundingClientRect(), x = at[0] - r.left, y = at[1] - r.top;
+      const R = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y));
+      el.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${R}px at ${x}px ${y}px)` }],
+        { duration: 1100, easing: "cubic-bezier(.3,.6,.25,1)" });
+    });
+    if (location.hash === "#camp-reports" && !at) sec.scrollIntoView();
   }
 
   /* ---------- a date zooms open out of its card ---------- */
@@ -182,14 +235,44 @@
       if (c !== top) { top = c; cards.forEach((b, i) => b.style.setProperty("--z", k - Math.abs(i - c) * 2)); }
     };
     const go = g => { goal = g; if (!raf) raf = requestAnimationFrame(tick); };
+    const max = () => Math.max(0, mid * step() - (wrap.clientWidth / 2 - cards[0].offsetWidth / 2 - 16));
+    /* phones (James, 20 Dec): the fan is laid out wide and a sideways swipe slides it, with a little fling;
+       past either end it stretches and springs back. Up/down still scrolls the page; a tap still opens the story. */
+    let sx = null, sy = 0, x0 = 0, dragged = false, lx = 0, lt = 0, vel = 0;
+    if (!fine) wrap.classList.add("is-spread");
+    wrap.addEventListener("pointerdown", e => {
+      if (e.pointerType === "mouse") return;
+      sx = lx = e.clientX; sy = e.clientY; x0 = x; lt = e.timeStamp; vel = 0; dragged = false;
+    });
+    wrap.addEventListener("pointermove", e => {
+      if (e.pointerType === "mouse" || sx === null) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!dragged) {
+        if (Math.abs(dx) < 8) return;
+        if (Math.abs(dy) > Math.abs(dx)) { sx = null; return; }
+        dragged = true; cancelAnimationFrame(raf); raf = 0; v = 0; last = 0;
+      }
+      const m = max(); let nx = x0 + dx;
+      if (nx > m) nx = m + (nx - m) / 3; else if (nx < -m) nx = -m + (nx + m) / 3;
+      vel = (e.clientX - lx) / Math.max(1, e.timeStamp - lt); lx = e.clientX; lt = e.timeStamp;
+      x = goal = nx; v = 0; tick(performance.now());
+    });
+    const lift = e => {
+      if (e.pointerType === "mouse" || sx === null) return;
+      sx = null;
+      if (!dragged) return;
+      const m = max(); pull = .03; damp = .82;
+      go(Math.max(-m, Math.min(m, x + vel * 260)));
+    };
+    wrap.addEventListener("pointerup", lift); wrap.addEventListener("pointercancel", lift);
+    wrap.addEventListener("click", e => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
     wrap.addEventListener("pointermove", e => {
       if (e.pointerType !== "mouse") return;
       wrap.classList.add("is-spread");
       const r = wrap.getBoundingClientRect(), f = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - .5) * 2.4));
-      const max = Math.max(0, mid * step() - (r.width / 2 - cards[0].offsetWidth / 2 - 16));
-      pull = .04; damp = .8; go(-f * max);
+      pull = .04; damp = .8; go(-f * max());
     });
-    wrap.addEventListener("pointerleave", () => { wrap.classList.remove("is-spread"); pull = .017; damp = .83; go(0); });  // ~1 s glide home, soft ~3% overshoot (James: smoother, 20 Dec)
+    wrap.addEventListener("pointerleave", e => { if (e.pointerType !== "mouse") return; wrap.classList.remove("is-spread"); pull = .017; damp = .83; go(0); });  // ~1 s glide home, soft ~3% overshoot (James: smoother, 20 Dec)
   }
 
   function openDay(iso, card) {
@@ -200,18 +283,17 @@
     panel.setAttribute("aria-label", pub.long);
     const k = d.photos.length, mid = (k - 1) / 2;
     panel.innerHTML = `<header class="dr-oh"><div class="dr-oh-in"><div><span>${d.html ? "Camp Report" : "Photos"}</span><h3>${esc(pub.long)}</h3></div>
-        <button class="dr-x" type="button" aria-label="Close">×</button></div></header>
+        <button class="dr-x" type="button" aria-label="Close">${X_SVG}</button></div></header>
       ${k || d.hero ? `<div class="dr-fanwrap">${d.hero ? `<i class="dr-herobg" data-ph="${d.hero}"></i>` : ""}<div class="dr-fan" style="--k:${k}">${d.photos.map((p, i) =>
         `<button class="dr-fc" type="button" data-i="${i}" style="--o:${(i - mid).toFixed(2)};--z:${k - Math.round(Math.abs(i - mid) * 2)};aspect-ratio:${p.w}/${p.h}" aria-label="Photo ${i + 1} of ${k}"><i data-ph="${p.id}"></i></button>`).join("")}</div></div>
-        ${k ? `<p class="dr-hint">${fine ? "Hover to spread the photos" : "Tap a photo"} · tap to watch them as a story</p>` : ""}` : ""}
+        ${k ? `<p class="dr-hint">${fine ? "Hover to spread the photos" : "Swipe through the photos"} · tap one to watch them as a story</p>` : ""}` : ""}
       <div class="dr-sheet">${d.html ? `<div class="rc">${d.html}</div>` : `<p class="dr-none">No written report for this day, just photos.</p>`}</div>`;
     document.body.appendChild(panel);
     document.documentElement.classList.add("dr-lockscroll");
     panel.querySelectorAll("[data-ph]").forEach(el => paint(el, el.dataset.ph));
-    panel.querySelectorAll(".dr-fc").forEach(b => b.addEventListener("click", () => story(iso, +b.dataset.i)));
-    if (fine && k > 1) slideFan(panel.querySelector(".dr-fanwrap"), panel.querySelector(".dr-fan"), k);
+    panel.querySelectorAll(".dr-fc").forEach(b => b.addEventListener("click", () => story(iso, +b.dataset.i, b)));
+    if (k > 1) slideFan(panel.querySelector(".dr-fanwrap"), panel.querySelector(".dr-fan"), k);
     panel.querySelector(".dr-x").addEventListener("click", closeDay);
-    panel.addEventListener("keydown", e => { if (e.key === "Escape" && !document.querySelector(".dr-viewer")) closeDay(); });
     panel.querySelector(".dr-x").focus({ preventScroll: true });
     if (calm) return;
     const r = card.getBoundingClientRect(), W = innerWidth, H = innerHeight;
@@ -231,18 +313,31 @@
   }
 
   /* ---------- story viewer (tap-through, like Instagram) ---------- */
-  function story(iso, start) {
+  const rectClip = (el, R) => {
+    const r = el.getBoundingClientRect();
+    return `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round ${R ?? Math.min(r.width, r.height) / 2}px)`;
+  };
+  const onScreen = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; };
+  function story(iso, start, fromEl) {
     const seq = [];
     notes.days.forEach(d => (d.photos.length ? d.photos : [{ id: d.hero }]).filter(p => p.id).forEach((p, i, all) => seq.push({ d, p, i, n: all.length, pub: data.days.find(x => x.date === d.date) })));
     let at = Math.max(0, seq.findIndex(s => s.d.date === iso && s.i === start)), timer, t0, left = 5000;
     const v = document.createElement("div");
     v.className = "dr-viewer"; v.setAttribute("role", "dialog"); v.setAttribute("aria-modal", "true"); v.setAttribute("aria-label", "Photo story");
-    v.innerHTML = `<div class="dr-bars"></div><div class="dr-vh"><b></b><button class="dr-x" type="button" aria-label="Close">×</button></div>
+    v.innerHTML = `<div class="dr-bars"></div><div class="dr-vh"><b></b><button class="dr-x" type="button" aria-label="Close">${X_SVG}</button></div>
       <img alt=""><button class="dr-prev" type="button" aria-label="Previous photo"></button><button class="dr-next" type="button" aria-label="Next photo"></button>`;
     document.body.appendChild(v);
     document.documentElement.classList.add("dr-lockscroll");
     const bars = v.querySelector(".dr-bars"), im = v.querySelector("img"), head = v.querySelector(".dr-vh b");
-    const close = () => { clearTimeout(timer); v.remove(); if (!panel) document.documentElement.classList.remove("dr-lockscroll"); };
+    const R = fromEl && fromEl.classList.contains("dr-fc") ? 12 : null;
+    let closing = false;
+    const close = () => {
+      if (closing) return; closing = true; clearTimeout(timer); storyClose = null;
+      const done = () => { v.remove(); if (!panel) document.documentElement.classList.remove("dr-lockscroll"); fromEl?.closest("button")?.focus({ preventScroll: true }); };
+      if (calm) return done();
+      if (!onScreen(fromEl)) return v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).onfinish = done;
+      v.animate([{ clipPath: "inset(0 0 0 0 round 0px)" }, { clipPath: rectClip(fromEl, R) }], { duration: 400, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }).onfinish = done;
+    };
     function show() {
       const s = seq[at], same = seq.filter(x => x.d === s.d);
       head.textContent = `${s.pub.short} · ${s.i + 1} of ${s.n}`;
@@ -257,14 +352,18 @@
       if (now && !calm) now.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 5000, fill: "forwards" }).currentTime = 5000 - left;
       timer = setTimeout(() => go(1), left);
     }
-    const go = d => { at += d; if (at < 0) at = 0; if (at >= seq.length) return close(); show(); };
+    const go = d => { if (closing) return; at += d; if (at < 0) at = 0; if (at >= seq.length) return close(); show(); };
     v.querySelector(".dr-next").addEventListener("click", () => go(1));
     v.querySelector(".dr-prev").addEventListener("click", () => go(-1));
     v.querySelector(".dr-x").addEventListener("click", close);
-    v.addEventListener("pointerdown", () => { clearTimeout(timer); left -= Date.now() - t0; v.getAnimations({ subtree: true }).forEach(a => a.pause()); });
-    v.addEventListener("pointerup", () => { if (v.isConnected) run(); });
-    v.addEventListener("keydown", e => { if (e.key === "Escape") close(); if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); });
+    // hold to pause: only the progress bar stops. Never while closing, never on the X (that used to freeze the close zoom).
+    const held = e => closing || e.target.closest(".dr-x");
+    v.addEventListener("pointerdown", e => { if (held(e)) return; clearTimeout(timer); left -= Date.now() - t0; bars.getAnimations({ subtree: true }).forEach(a => a.pause()); });
+    v.addEventListener("pointerup", e => { if (!held(e) && v.isConnected) run(); });
+    v.addEventListener("keydown", e => { if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); });
+    storyClose = close;
     v.tabIndex = -1; v.focus();
+    if (!calm && onScreen(fromEl)) v.animate([{ clipPath: rectClip(fromEl, R) }, { clipPath: "inset(0 0 0 0 round 0px)" }], { duration: 520, easing: "cubic-bezier(.16,1,.3,1)" });
     show();
   }
 
@@ -281,7 +380,7 @@
     if (!B || !B.token) {
       host.innerHTML = `<ul class="dr-avs is-veiled" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => `<li class="dr-av" style="--i:${i}"><span class="dr-av-b"></span></li>`).join("")}</ul>
         <p class="dr-who-note">${B ? SIGNIN : "Sign in"} to see who's going. Names are only shown to signed-in parents.</p>`;
-      host.querySelector("[data-signin]")?.addEventListener("click", () => signInHere(host, () => { who(); if (!key) viaAccount(body.querySelector(".dr-lock") ? { msg: body.querySelector(".dr-lock .dr-msg") } : null); }));
+      host.querySelector("[data-signin]")?.addEventListener("click", () => signInHere(host, () => { who(); if (!key) viaAccount(lockMsg ? { msg: lockMsg } : null); }));
       return;
     }
     try {
@@ -329,6 +428,13 @@
         : "Couldn't check your booking just now. Use the camp password.");
     }
   }
+
+  /* Esc closes whatever is on top, wherever focus is (James, 20 Dec): the story, then the password box, then the report. */
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    const f = storyClose || popClose || (panel && closeDay);
+    if (f) { e.preventDefault(); f(); }
+  });
 
   /* ---------- start ---------- */
   (async () => {
