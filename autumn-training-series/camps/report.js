@@ -150,18 +150,8 @@
     el.animate([0, -12, 11, -8, 6, -3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 440, easing: "ease-out" });
     navigator.vibrate?.(60);
   }
-  /* Unlock (James, 20 Dec): the padlock opens and turns green, rings ripple out from it across the screen, and the
-     unlocked reports wash in from that same point. */
-  function ripple(x, y) {
-    const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    for (let i = 0; i < 3; i++) {
-      const s = document.createElement("i");
-      s.className = "dr-ripple"; s.style.left = x + "px"; s.style.top = y + "px";
-      document.body.appendChild(s);
-      s.animate([{ width: "0px", height: "0px", opacity: 1 }, { width: R * 2.1 + "px", height: R * 2.1 + "px", opacity: 0 }],
-        { duration: 1300, delay: i * 170, easing: "cubic-bezier(.2,.65,.3,1)", fill: "backwards" }).onfinish = () => s.remove();
-    }
-  }
+  /* Unlock (James, 20 Dec): the padlock opens and turns green, then the unlocked reports wash in from the padlock
+     through a soft-edged circle (no rings: he wanted it seamless). */
   async function reveal(btn) {
     const f = pop && pop.querySelector(".dr-lock");
     let at = null;
@@ -169,7 +159,6 @@
       const r = (btn || hl).getBoundingClientRect();
       at = btn ? [r.left + r.width / 2, r.top + r.height / 2] : [innerWidth / 2, Math.max(80, Math.min(innerHeight - 80, r.top + 40))];
       if (f) { f.classList.add("is-ok"); navigator.vibrate?.([30, 40, 30]); await wait(420); }
-      ripple(...at);
     }
     if (pop) { const p = pop; pop = null; popClose = null; calm ? p.remove() : (p.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: "forwards" }).onfinish = () => p.remove()); }
     lockMsg = null;
@@ -209,9 +198,11 @@
     }
     if (at) [hl, body].forEach(el => {
       const r = el.getBoundingClientRect(), x = at[0] - r.left, y = at[1] - r.top;
-      const R = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y));
-      el.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${R}px at ${x}px ${y}px)` }],
-        { duration: 1100, easing: "cubic-bezier(.3,.6,.25,1)" });
+      const R = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y)) + 160;
+      el.style.setProperty("--rvx", x + "px"); el.style.setProperty("--rvy", y + "px");
+      el.classList.add("dr-reveal");
+      el.animate([{ "--rv": "0px" }, { "--rv": R + "px" }], { duration: 1200, easing: "cubic-bezier(.3,.55,.25,1)", fill: "forwards" })
+        .onfinish = a => { el.classList.remove("dr-reveal"); a.target.cancel(); };
     });
     if (location.hash === "#camp-reports" && !at) sec.scrollIntoView();
   }
@@ -413,20 +404,13 @@
   }
 
   /* Signed in: Apps Script hands over the camp password if this account booked the camp (or is a coach). */
-  async function viaAccount(lock) {
+  // Silent (James, 20 Dec): it opens the reports if it can; otherwise no message, the password box does the job.
+  async function viaAccount() {
     if (!B || !B.token || key) return;
-    const say = t => { if (lock && lock.msg) { lock.msg.className = "dr-msg"; lock.msg.textContent = t; } };
-    say("Signed in: checking your booking…");
     try {
       const r = await B.call("campNotes", { camp_id: campId });
-      if (r && r.password && await tryKey(await derive(r.password))) return reveal();
-      say("You're signed in, but this camp's reports aren't linked to accounts yet. Use the camp password.");
-    } catch (e) {
-      say(e.code === "NOT_BOOKED"
-        ? `You're signed in${B.email ? ` as ${B.email}` : ""}, but there's no booking for this camp on that account. Use the camp password.`
-        : e.code === "AUTH" ? "Your sign-in has expired. Use the camp password."
-        : "Couldn't check your booking just now. Use the camp password.");
-    }
+      if (r && r.password && await tryKey(await derive(r.password))) reveal();
+    } catch (e) { /* not booked, signed out or offline: say nothing */ }
   }
 
   /* Esc closes whatever is on top, wherever focus is (James, 20 Dec): the story, then the password box, then the report. */

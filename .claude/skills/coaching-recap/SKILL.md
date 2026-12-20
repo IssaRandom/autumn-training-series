@@ -20,7 +20,8 @@ Never hand-write HTML. The job is: **notes → `recaps/<camp-slug>/YYYY-MM-DD.md
      Keep the coaches' wording; tidy grammar only. 6–12 cards reads best. Never call it "Key learning" or "Daily".
    - `recaps/<slug>/2026-12-20/` photos (optional): unzip into a scratch folder first, copy images in. Filename order = fan/story order. Name the day's best wide shot `hero.jpg` (or hero-anything): it sits big behind the photo fan and is the card cover and highlight circle, and is left out of the fan. No hero file → the first photo is used. The script resizes them and strips EXIF. One contact sheet at most. WhatsApp file names carry the date they were SENT, which may be the day after they were taken: ask if unsure.
 3. Run `python tools/recap/camp_notes.py <slug>` → `camps/<slug>/report/` (data.json + sealed photos) and `camps/report.css`. The page itself doesn't change; cards are labelled by date ("Sat 19 Dec").
-4. Check once on the preview: camp page → password → the date card opens.
+4. Refresh the link-preview card: `python tools/og-cards.py <slug>` (latest two report cards in holo foil over the camp photo, public counts only, never camp photos).
+5. Check once on the preview: camp page → password → the date card opens.
 
 **New camp:** create `recaps/<slug>/password.txt` (one line), run camp_notes.py, then add the blocks to the camp page: `tools/camp-pages.py` adds them when `report/data.json` exists, but running it rewrites every camp page and drops the SEO blocks (re-run tools/seo-head.py after), and it skips camps that have ended; for one page, copy REPORT_HEAD/REPORT_CTA/REPORT_SEC/REPORT_JS from camp-pages.py into it by hand. Put the same password in the Camps tab `notes_password` column so booked parents who are signed in skip the password.
 

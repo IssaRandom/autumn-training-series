@@ -103,8 +103,10 @@ main:has(> .dr:not([hidden])) > .wrap:has(> .cx-hud) { background: #03132e; box-
 .dr-lock { position: relative; width: min(420px, 100%); padding: 18px; border-radius: 18px; background: #fff; color: #0a1830; box-shadow: 0 30px 70px rgba(0, 0, 0, .5); }
 .dr-lock-h { margin: 0 0 12px; font: 800 26px/1 var(--font-display); text-transform: uppercase; color: #0a1830; }
 .dr-lock .dr-pop-x { position: absolute; top: -16px; right: -12px; width: 42px; height: 42px; }
-.dr-ripple { position: fixed; z-index: 1160; width: 0; height: 0; border-radius: 50%; pointer-events: none; transform: translate(-50%, -50%);
-  border: 2px solid rgba(143, 181, 255, .9); box-shadow: 0 0 40px rgba(89, 199, 255, .55), inset 0 0 40px rgba(89, 199, 255, .35); }
+/* unlock: the reports wash in from the padlock through a soft-edged circle */
+@property --rv { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.dr-reveal { -webkit-mask-image: radial-gradient(circle at var(--rvx) var(--rvy), #000 calc(var(--rv) - 160px), transparent var(--rv));
+  mask-image: radial-gradient(circle at var(--rvx) var(--rvy), #000 calc(var(--rv) - 160px), transparent var(--rv)); }
 .dr-row { display: flex; gap: 10px; }
 .dr-row input { flex: 1; min-width: 0; height: 54px; padding: 0 14px; font: 600 17px/1 var(--font); letter-spacing: .02em; color: #0a1830;
   background: #f6f8fc; border: 2px solid #bfd0ee; border-radius: 14px; transition: border-color .2s, background .2s; }
