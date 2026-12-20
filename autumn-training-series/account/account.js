@@ -17,7 +17,7 @@
   /* Only follow ?next= to our own booking page. */
   function nextUrl() {
     const n = new URLSearchParams(location.search).get("next") || "";
-    return /^\.\.\/book\/\?camp=[\w-]+$/.test(n) ? n : "";
+    return /^\.\.\/(book\/\?camp=[\w-]+|camps\/[\w-]+\/(#camp-reports)?)$/.test(n) ? n : "";
   }
 
   function start() {
