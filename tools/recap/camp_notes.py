@@ -72,7 +72,7 @@ def main(slug):
     for iso in dates:
         day = datetime.date.fromisoformat(iso)
         md = os.path.join(srcdir, iso + ".md")
-        title, meta, cards = parse(open(md, encoding="utf-8").read()) if os.path.exists(md) else ("", {}, [])
+        title, meta, cards = parse(open(md, encoding="utf-8").read(), os.path.dirname(md)) if os.path.exists(md) else ("", {}, [])
         pics, hero = [], None
         pdir = os.path.join(srcdir, iso)
         if os.path.isdir(pdir):

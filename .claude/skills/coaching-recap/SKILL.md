@@ -36,10 +36,12 @@ Text only by default. If asked, add ONE line inside that card:
 - `[steps focus=1-2 label=Current focus low=Lower pressure high=Higher pressure] Test | Learn | Develop | Automatic`
 - `[tiles] Kinetics | Main sheet | Rudder | Controls | Timing`
 - `[split] Wide rabbit: Other boats 30, Technique 70 ; Narrow rabbit: Other boats 65, Technique 35` (names show in one colour key under the bars, never inside them)
+- `[img alt=...] 2026-12-20/sketch-modes.png` James's own drawing, embedded in the sealed report. When he sends a sketch, crop it (keep his headings) rather than redrawing (20 Dec); typed additions in his style: Segoe Print Bold, red (205,32,38).
+- `[modes]` James's moding-angles sketch (High blue / VMG dashed / Low red); `[course]` his race-course mode guide (mark, chop/flat, gate, start); `[load]` flick vs press deck-pressure graphs. Fixed drawings, no arguments (20 Dec).
 A new kind of picture: add it to `FIGS` in `recap.py` + CSS in `recap.css` once, then list it here.
 
 Files: `tools/recap/recap.py` (parser, cards, PNG), `camp_notes.py` (sealed report data), `recap.css` (cards; scoped under `.rc` on the site), `report.css` (Camp Reports styles source; both are built into `camps/report.css`), `autumn-training-series/camps/report.js` (behaviour).
 Worked example: `recaps/christmas-camp-2026/2026-12-19.md` (uses all three pictures).
 
-Rules from James (20 Dec): no description line under the heading; no white gap under the hero (the at-a-glance row turns navy); nothing may widen the page (the photo fan is clipped by `.dr-fanwrap`); photos stay under the opened day's sticky header; day cards idle-sway and shimmer; no logo on recaps.
+Rules from James (20 Dec): no description line under the heading; no white gap under the hero (the at-a-glance row turns navy); nothing may widen the page (the photo fan is clipped by `.dr-fanwrap`); photos stay under the opened day's sticky header; day cards idle-sway and shimmer; no logo on recaps; the photo fan slides with the mouse (slideFan in report.js) so the end photos can be reached, and springs back to the centre when the mouse leaves the photo band.
 Until branch `daily-report-1220` is merged, build in the worktree `C:/Users/James/Documents/BTS Website/bts-daily-report` (its `recaps/` is a link to the main checkout's private `recaps/`), preview with launch config `daily-report` (port 8771).

@@ -2,7 +2,7 @@
    <camp>/report/). data.json holds public counts and the sealed notes; photos are sealed .bin files.
    Unlocks with the camp password (typed, or remembered on this device), or for a signed-in parent with a booking on
    this camp / a coach (Apps Script campNotes). James, 20 Dec 2026: Instagram-style highlights, holographic 3D tilt
-   cards that zoom open, photo card fan, big password box with shake on error and an unlock reveal.
+   cards that zoom open, photo card fan, one password box with a padlock button; sign in on the page itself.
    Also fills "Who's on the camp" for signed-in parents (whoIsGoing, same as the booking page). */
 (() => {
   const sec = document.querySelector("[data-report]");
@@ -15,7 +15,7 @@
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const B = window.BTSBook;
-  const signIn = `/account/?next=${encodeURIComponent(`../camps/${slug}/`)}`;
+  const SIGNIN = `<button type="button" class="dr-link" data-signin>Sign in</button>`;
   const LOCK_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
   let data, key, notes, pics = {};
 
@@ -58,7 +58,7 @@
         <div class="dr-row"><input id="dr-pw" type="password" autocomplete="current-password" placeholder="Camp password" required>
           <button class="dr-padbtn" type="submit" aria-label="Unlock the camp reports">${PAD}</button></div>
         <p class="dr-msg" role="status" aria-live="polite"></p>
-        <p class="dr-alt">Password in the camp WhatsApp group · Booked online? <a href="${signIn}">Sign in</a></p>
+        <p class="dr-alt">Password in the camp WhatsApp group${B && !B.token ? ` · Booked online? ${SIGNIN}` : ""}</p>
       </form>`;
     const f = body.querySelector("form"), msg = f.querySelector(".dr-msg"), input = f.querySelector("input");
     f.addEventListener("submit", async e => {
@@ -69,7 +69,47 @@
       msg.className = "dr-msg is-bad"; msg.textContent = "That's not the camp password.";
       shake(f); input.select();
     });
+    f.querySelector("[data-signin]")?.addEventListener("click", () => signInHere(f, () => { who(); viaAccount({ msg }); }));
     return { msg };
+  }
+
+  /* Sign in right here (email -> 6-digit code), without leaving the camp page (James, 20 Dec). Draws into host,
+     puts host's old contents back when done or cancelled. */
+  function signInHere(host, done) {
+    const kids = [...host.children], box = document.createElement("div");
+    box.className = "dr-si";
+    kids.forEach(k => { k.style.display = "none"; });
+    host.appendChild(box);
+    const back = () => { box.remove(); kids.forEach(k => { k.style.display = ""; }); };
+    const form = (inner, onSubmit) => {
+      box.innerHTML = `${inner}<p class="dr-msg" role="status" aria-live="polite"></p>
+        <p class="dr-alt"><button type="button" class="dr-link" data-cancel>Cancel</button></p>`;
+      const msg = box.querySelector(".dr-msg"), input = box.querySelector("input"), btn = box.querySelector(".dr-sib");
+      box.querySelector("[data-cancel]").addEventListener("click", back);
+      const go = async () => {
+        if (!input.value.trim()) { shake(box); input.focus(); return; }
+        btn.disabled = true; msg.className = "dr-msg"; msg.textContent = "";
+        try { await onSubmit(input.value.trim()); }
+        catch (e) { msg.className = "dr-msg is-bad"; msg.textContent = e.message || "Something went wrong. Try again."; shake(box); }
+        finally { btn.disabled = false; }
+      };
+      btn.addEventListener("click", go);
+      input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+      input.focus();
+      return { input, msg };
+    };
+    const step1 = () => form(`<p class="dr-si-h">Sign in with the email you booked with. We'll email you a code.</p>
+        <div class="dr-row"><input type="email" autocomplete="email" inputmode="email" placeholder="Email address" value="${esc(B.email || "")}">
+        <button type="button" class="dr-sib">Send code</button></div>`,
+      async email => { await B.requestCode(email, box); step2(email); });
+    const step2 = email => {
+      const { input } = form(`<p class="dr-si-h">${B.mode === "mock" ? "Test mode: the code is <b>123456</b>." : `Code sent to <b>${esc(email)}</b>. Check spam if it's not there in a minute.`}</p>
+        <div class="dr-row"><input class="dr-code" autocomplete="one-time-code" inputmode="numeric" maxlength="7" placeholder="6-digit code">
+        <button type="button" class="dr-sib">Sign in</button></div>`,
+        async code => { await B.verifyCode(email, code); back(); done(); });
+      input.addEventListener("input", () => { if (input.value.replace(/\D/g, "").length === 6) input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })); });
+    };
+    step1();
   }
   function shake(el) {
     if (calm) return;
@@ -125,6 +165,33 @@
 
   /* ---------- a date zooms open out of its card ---------- */
   let panel, from;
+  /* Photo fan: the mouse slides it so the far photos can be reached; off the photos it springs back to the centre (James, 20 Dec).
+     The whole fan moves (each card keeps its own spread transition); the photo nearest the middle of the screen sits on top. */
+  function slideFan(wrap, fan, k) {
+    const cards = [...fan.querySelectorAll(".dr-fc")], mid = (k - 1) / 2;
+    let x = 0, v = 0, goal = 0, pull = .09, damp = .78, raf = 0, top = null;
+    const step = () => innerWidth <= 700 ? innerWidth * .12 : Math.min(innerWidth * .15, 120);
+    let last = 0;
+    const tick = now => {
+      // fixed 60 Hz steps, so a 120 Hz screen springs at the same speed
+      for (let n = Math.min(4, Math.max(1, Math.round((now - (last || now - 16.7)) / 16.7))); n--;) { v = (v + (goal - x) * pull) * damp; x += v; }
+      last = now;
+      if (calm || (Math.abs(goal - x) < .3 && Math.abs(v) < .3)) { x = goal; v = 0; raf = 0; last = 0; } else raf = requestAnimationFrame(tick);
+      fan.style.transform = x ? `translateX(${x.toFixed(1)}px)` : "";
+      const c = Math.max(0, Math.min(k - 1, Math.round(mid - x / step())));
+      if (c !== top) { top = c; cards.forEach((b, i) => b.style.setProperty("--z", k - Math.abs(i - c) * 2)); }
+    };
+    const go = g => { goal = g; if (!raf) raf = requestAnimationFrame(tick); };
+    wrap.addEventListener("pointermove", e => {
+      if (e.pointerType !== "mouse") return;
+      wrap.classList.add("is-spread");
+      const r = wrap.getBoundingClientRect(), f = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - .5) * 2.4));
+      const max = Math.max(0, mid * step() - (r.width / 2 - cards[0].offsetWidth / 2 - 16));
+      pull = .04; damp = .8; go(-f * max);
+    });
+    wrap.addEventListener("pointerleave", () => { wrap.classList.remove("is-spread"); pull = .017; damp = .83; go(0); });  // ~1 s glide home, soft ~3% overshoot (James: smoother, 20 Dec)
+  }
+
   function openDay(iso, card) {
     const d = priv(iso), pub = data.days.find(x => x.date === iso); if (!d) return;
     from = card;
@@ -142,6 +209,7 @@
     document.documentElement.classList.add("dr-lockscroll");
     panel.querySelectorAll("[data-ph]").forEach(el => paint(el, el.dataset.ph));
     panel.querySelectorAll(".dr-fc").forEach(b => b.addEventListener("click", () => story(iso, +b.dataset.i)));
+    if (fine && k > 1) slideFan(panel.querySelector(".dr-fanwrap"), panel.querySelector(".dr-fan"), k);
     panel.querySelector(".dr-x").addEventListener("click", closeDay);
     panel.addEventListener("keydown", e => { if (e.key === "Escape" && !document.querySelector(".dr-viewer")) closeDay(); });
     panel.querySelector(".dr-x").focus({ preventScroll: true });
@@ -212,7 +280,8 @@
     const tip = (cls, face, card, i) => `<li class="dr-av ${cls}" style="--i:${i}"><button type="button" class="dr-av-b">${face}</button><span class="dr-tip" role="tooltip">${card}</span></li>`;
     if (!B || !B.token) {
       host.innerHTML = `<ul class="dr-avs is-veiled" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => `<li class="dr-av" style="--i:${i}"><span class="dr-av-b"></span></li>`).join("")}</ul>
-        <p class="dr-who-note"><a href="${signIn}">Sign in</a> to see who's going. Names are only shown to signed-in parents.</p>`;
+        <p class="dr-who-note">${B ? SIGNIN : "Sign in"} to see who's going. Names are only shown to signed-in parents.</p>`;
+      host.querySelector("[data-signin]")?.addEventListener("click", () => signInHere(host, () => { who(); if (!key) viaAccount(body.querySelector(".dr-lock") ? { msg: body.querySelector(".dr-lock .dr-msg") } : null); }));
       return;
     }
     try {
@@ -224,7 +293,11 @@
       for (let k = 0; k < shown; k++) items.push(tip("is-mystery", `<i class="bk-myst-q">?</i>`,
         `<b>Mystery sailor <i class="bk-myst-q">?</i></b><span>Could be <em class="bk-myst-name">${esc(names[k])}</em>…</span>`, items.length));
       if (rest > 0) items.push(tip("is-more", `+${rest}`, `<b>+ ${rest} more</b><span>mystery sailor${rest > 1 ? "s" : ""}</span>`, items.length));
-      host.innerHTML = `<ul class="dr-avs">${items.join("")}</ul><p class="dr-who-note">${r.booked} sailor${r.booked === 1 ? "" : "s"} booked · ${fine ? "hover over" : "tap"} a face</p>`;
+      host.innerHTML = `<ul class="dr-avs">${items.join("")}</ul><p class="dr-who-note"><span data-places></span>${fine ? "Hover over" : "Tap"} a face</p>`;
+      B.camps().then(list => {   // same wording as the booking page: "3 places left", "Full · waitlist open"
+        const c = list.find(x => x.camp_id === campId), t = c && B.fmt.placesText(c), el = host.querySelector("[data-places]");
+        if (t && el) el.innerHTML = `<b>${esc(t)}</b> · `;
+      }).catch(() => {});
       host.querySelectorAll(".dr-av").forEach(li => li.addEventListener("pointermove", e => {
         const b = li.getBoundingClientRect(); li.style.setProperty("--tr", `${((e.clientX - b.left) / b.width - .5) * 24}deg`);
       }));
@@ -240,6 +313,23 @@
     } catch (e) { host.innerHTML = `<p class="dr-who-note">${esc(e.message)}</p>`; }
   }
 
+  /* Signed in: Apps Script hands over the camp password if this account booked the camp (or is a coach). */
+  async function viaAccount(lock) {
+    if (!B || !B.token || key) return;
+    const say = t => { if (lock && lock.msg) { lock.msg.className = "dr-msg"; lock.msg.textContent = t; } };
+    say("Signed in: checking your booking…");
+    try {
+      const r = await B.call("campNotes", { camp_id: campId });
+      if (r && r.password && await tryKey(await derive(r.password))) return reveal();
+      say("You're signed in, but this camp's reports aren't linked to accounts yet. Use the camp password.");
+    } catch (e) {
+      say(e.code === "NOT_BOOKED"
+        ? `You're signed in${B.email ? ` as ${B.email}` : ""}, but there's no booking for this camp on that account. Use the camp password.`
+        : e.code === "AUTH" ? "Your sign-in has expired. Use the camp password."
+        : "Couldn't check your booking just now. Use the camp password.");
+    }
+  }
+
   /* ---------- start ---------- */
   (async () => {
     who();
@@ -247,22 +337,16 @@
     if (!data.days || !data.days.length) { sec.hidden = true; return; }
     sec.hidden = false;
     const last = data.days[data.days.length - 1];
-    if (cta) { cta.hidden = false; cta.querySelector("small").textContent = `${last.short} is up`; }
+    if (cta) {
+      const n = data.days.length, pics = data.days.reduce((t, d) => t + (d.photos || 0), 0);
+      const mini = data.days.slice(-3).map((d, i, a) => `<i style="--m:${i - (a.length - 1)}"><b>${d.date.slice(8).replace(/^0/, "")}</b></i>`).join("");
+      cta.innerHTML = `<span class="dr-mini" aria-hidden="true">${mini}</span><span class="dr-cta-t">Camp Reports
+        <small>${n === 1 ? "1 day" : `${n} days`}${pics ? ` · ${pics} photos` : ""} · latest ${esc(last.short)}</small></span>`;
+      cta.hidden = false;
+    }
     const saved = (() => { try { return localStorage.getItem(KEY); } catch (e) { return ""; } })();
     if (saved && await tryKey(b64(saved))) return unlocked();
     const lock = locked();
-    if (B && B.token) {
-      lock.msg.textContent = "Signed in: checking your booking…";
-      try {
-        const r = await B.call("campNotes", { camp_id: campId });
-        if (r && r.password && await tryKey(await derive(r.password))) return reveal();
-        lock.msg.textContent = "You're signed in, but this camp's reports aren't linked to accounts yet. Use the camp password.";
-      } catch (e) {
-        lock.msg.textContent = e.code === "NOT_BOOKED"
-          ? `You're signed in${B.email ? ` as ${B.email}` : ""}, but there's no booking for this camp on that account. Use the camp password.`
-          : e.code === "AUTH" ? "Your sign-in has expired. Sign in again, or use the camp password."
-          : "Couldn't check your booking just now. Use the camp password.";
-      }
-    }
+    if (B && B.token) viaAccount(lock);
   })();
 })();
