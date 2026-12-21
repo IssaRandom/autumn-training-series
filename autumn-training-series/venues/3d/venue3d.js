@@ -49,6 +49,7 @@ const HAZE_GLSL = /* glsl */`
     float air = 0.3 * (1.0 - exp(-max(d - fogNear, 0.0) / hazeL));
     return max(max(air, smoothstep(fogFar * 0.4, fogFar, past)), smoothstep(-0.075, -0.004, up) * smoothstep(18.0, 40.0, d));
   }`;
+// 21 Dec round 6: James picked 4, Vivid (now the default).
 // Tracer looks, 0 = the first one, 1 = outlined (James's favourite of round 4, "but a little cartooning"). 21 Dec round 5: 2.. are
 // steps between the two, most with no outline. w = width x, lo / hi = narrowest / widest on screen (CSS px, whole ribbon),
 // len = length x, den = how many; vib = colour strength (0 near white .. .5 the old colours .. 1 vivid), op = opacity,
@@ -82,8 +83,38 @@ async function heights(url, wave) {
     for (let k = 0; k < out.length; k++) { out[k] = px[k * 4] * 256 + px[k * 4 + 1]; a[k] = px[k * 4 + 2] / 255; }
     return { w: c.width, h: c.height, t: out, a };
   }
-  for (let k = 0; k < out.length; k++) out[k] = (px[k * 4] * 256 + px[k * 4 + 1]) / 250 - 60;
-  return { w: c.width, h: c.height, d: out };
+  const shore = new Float32Array(out.length);   // B: signed steps to the coast, land +, sea - (tools/venue3d/coast.py)
+  for (let k = 0; k < out.length; k++) { out[k] = (px[k * 4] * 256 + px[k * 4 + 1]) / 250 - 60; shore[k] = px[k * 4 + 2] - 128; }
+  return { w: c.width, h: c.height, d: out, shore };
+}
+
+// 21 Dec round 6 (James: land and sea "not at the same level", parts of the sea higher): the sea used to be painted on the
+// seabed (4x depth), so banks stood up as humps, and every triangle over the coast dragged a strip of sea up the cliff.
+// Now all water is at exactly 0 and triangles that cross the coast are cut along it, the cut also at 0.
+// V = vertex list {p: [x, y, z...], u: [u, v...], d: [signed distance to the coast...]}, I = triangles, at(ux, uv) = the
+// distance anywhere. Returns the new triangles; adds the cut points to V; cuts maps an edge to its cut point.
+function cutCoast(V, I, at) {
+  const out = [], cuts = new Map(), n0 = V.d.length;
+  const cut = (a, b) => {
+    const key = Math.min(a, b) * n0 + Math.max(a, b); let c = cuts.get(key); if (c != null) return c;
+    let lo = V.d[a] > 0 ? a : b, hi = lo === a ? b : a, t0 = 0, t1 = 1;   // lo = the land end; halve towards the painted shoreline
+    const U = V.u, uu = t => U[lo * 2] + (U[hi * 2] - U[lo * 2]) * t, vv = t => U[lo * 2 + 1] + (U[hi * 2 + 1] - U[lo * 2 + 1]) * t;
+    for (let k = 0; k < 7; k++) { const t = (t0 + t1) / 2; if (at(uu(t), vv(t)) > 0) t0 = t; else t1 = t; }
+    const t = Math.min(Math.max((t0 + t1) / 2, .02), .98), P = V.p; c = V.d.length;
+    P.push(P[lo * 3] + (P[hi * 3] - P[lo * 3]) * t, 0, P[lo * 3 + 2] + (P[hi * 3 + 2] - P[lo * 3 + 2]) * t); U.push(uu(t), vv(t)); V.d.push(0);
+    cuts.set(key, c); return c;
+  };
+  for (let k = 0; k < I.length; k += 3) {
+    let a = I[k], b = I[k + 1], c = I[k + 2]; const A = V.d[a], B = V.d[b], C = V.d[c];
+    if (!((A > 0 || B > 0 || C > 0) && (A < 0 || B < 0 || C < 0))) { out.push(a, b, c); continue; }
+    if (A * B * C === 0) {   // one corner already on the coast: one cut
+      if (B === 0) [a, b, c] = [b, c, a]; else if (C === 0) [a, b, c] = [c, a, b];
+      const m = cut(b, c); out.push(a, b, m, a, m, c); continue;
+    }
+    if ((A > 0) === (C > 0)) [a, b, c] = [b, c, a]; else if ((A > 0) === (B > 0)) [a, b, c] = [c, a, b];   // a = the odd one out
+    const m = cut(a, b), n = cut(c, a); out.push(a, m, n, m, b, c, m, c, n);
+  }
+  return { I: out, cuts, n0 };
 }
 
 const VERT = /* glsl */`
@@ -98,7 +129,7 @@ const VERT = /* glsl */`
 const FRAG = /* glsl */`
   #define MIPBIAS -0.35
   uniform sampler2D map, wmap; uniform vec3 fogCol; uniform float fogNear, fogFar, night, time, rot, shimmer, swellOn, wN, wM, lambda, speed; uniform vec2 rotCS;
-  uniform float swOcean; uniform vec4 swK; uniform vec3 sunDir;   // round 9 ocean swell: look on/off, (Gerstner Q, tilt, glint, foam), sun
+  uniform float shore; uniform float swOcean; uniform vec4 swK; uniform vec3 sunDir;   // round 9 ocean swell: look on/off, (Gerstner Q, tilt, glint, foam), sun
   uniform sampler2D cmap; uniform vec2 cSz; uniform float chopOn, chopK; uniform vec4 cB0, cB1, cB2, cBr, cIk;   // round 10 chop: fetch map, bands (k.xz per km, phase, slope), 1/|k| per band
   uniform vec3 lightPos; uniform vec2 edge; uniform float hazeL;
   #ifdef EDGE
@@ -120,7 +151,7 @@ const FRAG = /* glsl */`
       c = mix(rc, c, smoothstep(0.0, 0.6, eM));
     }
     #endif
-    float sea = step(vH, 0.0);
+    float sea = step(vH, -shore);
     // day: a faint moving shimmer on the water
     if (shimmer > 0.5) c *= 1.0 + sea * (1.0 - night) * 0.035 * sin(vW.x * 9.0 + vW.z * 5.0 + time * 0.8) * sin(vW.z * 7.0 - time * 0.6);
     // swell (15 Dec): the guide's wave model, drawn in this same pass (no second plane, no blending: cheap on phones).
@@ -364,18 +395,26 @@ async function build(el) {
     const i = fx | 0, j = fy | 0, tx = fx - i, ty = fy - j, k = j * H.w + i;
     return (H.d[k] * (1 - tx) + H.d[k + 1] * tx) * (1 - ty) + (H.d[k + H.w] * (1 - tx) + H.d[k + H.w + 1] * tx) * ty;
   };
-  const lift = h => h * (h > 0 ? ex.land : ex.sea);
+  const lift = h => Math.max(h, 0) * ex.land;   // 21 Dec: the sea is flat, at 0 (its depth is in the colours only)
+  const bil = (G, A, u, v) => {   // bilinear, u, v 0..1 from the west / north edge, cell centres
+    const fx = Math.min(Math.max(u * G.w - .5, 0), G.w - 1.001), fy = Math.min(Math.max(v * G.h - .5, 0), G.h - 1.001), i = fx | 0, j = fy | 0, a = fx - i, b = fy - j, k = j * G.w + i;
+    return (A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + G.w] * (1 - a) + A[k + G.w + 1] * a) * b;
+  };
+  // The cut runs SHORE m inland of the painted waterline: the coast wiggles inside one mesh cell, and any blue on the land side
+  // of the cut climbs the cliff as a tooth. The strip between the two is a sliver of beach at sea level.
+  const SHORE = (PHONE ? 26 : 18) / ((meta.coast || {}).step || 1), RSHORE = 90 / ((meta.coast || {}).ring || 8);
+  const shoreUv = (u, v) => bil(H, H.shore, u, 1 - v) - SHORE || -.01;   // never exactly 0: that means "cut here"
+  const surf = (h, d) => d > 0 ? lift(Math.max(h, .3)) / KM : 0;   // world height of a mesh vertex
 
   // terrain
   // 15 Dec: desktop mesh ~57 m (OS Terrain 50 is 50 m, so the old 43 m mesh drew no extra detail); phones ~86 m as before
   const SX = PHONE ? Math.round(H.w / 2) : Math.round(H.w * .75), SZ = Math.round(SX * D / W);
   const geo = new THREE.PlaneGeometry(W, D, SX, SZ); geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position, hg = new Float32Array(pos.count);
+  let pos = geo.attributes.position; const hg = new Float32Array(pos.count), uv0 = geo.attributes.uv;   // hg = distance to the coast (the shader only needs its sign)
   for (let k = 0; k < pos.count; k++) {
     const h = hAt(pos.getX(k) * KM + cx, pos.getZ(k) * KM + cy);
-    hg[k] = h; pos.setY(k, lift(h) / KM);
+    hg[k] = shoreUv(uv0.getX(k), uv0.getY(k)); pos.setY(k, surf(h, hg[k]));
   }
-  geo.setAttribute('hgt', new THREE.BufferAttribute(hg, 1));
   // 15 Dec LOD: flat blocks of 8x8 cells (open sea, smooth seabed) become a fan from the block centre to every edge vertex.
   // Edges keep full resolution, so neighbours always match (no cracks), and the block's inner vertices are never shaded.
   // Coast, cliffs and hills fail the flatness test and keep every triangle. Saves ~40% of the vertex work.
@@ -407,7 +446,10 @@ async function build(el) {
         }
       }
     }
-    geo.setIndex(idx);
+    const V = { p: Array.from(pos.array), u: Array.from(uv0.array), d: Array.from(hg) }, c = cutCoast(V, idx, shoreUv);
+    geo.deleteAttribute('normal'); geo.setIndex(c.I); geo.cuts = c;
+    geo.setAttribute('position', pos = new THREE.Float32BufferAttribute(V.p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(V.u, 2));
+    geo.setAttribute('hgt', new THREE.Float32BufferAttribute(V.d, 1));
   }
   // world height of the terrain mesh itself at local metres (same two triangles per cell as PlaneGeometry), so a decal sits on it
   const meshY = (x, y) => {
@@ -420,7 +462,7 @@ async function build(el) {
   const LP = toW(...meta.light.xy, lift(meta.light.ground) + 43 * ex.land);
   const uni = {
     map: { value: tex }, fogCol: { value: navy }, fogNear: { value: 18 }, fogFar: { value: 40 },
-    night: { value: night ? 1 : 0 }, time: { value: 0 }, shimmer: { value: 1 },
+    shore: { value: SHORE }, night: { value: night ? 1 : 0 }, time: { value: 0 }, shimmer: { value: 1 },
     wmap: { value: null }, swellOn: { value: 0 }, wN: { value: 2 }, wM: { value: 2 }, lambda: { value: 650 }, speed: { value: 170 / Math.sqrt(MINI) }, rotCS: { value: new THREE.Vector2(1, 0) }, rot: { value: 0 }, lightPos: { value: LP },
     edge: { value: new THREE.Vector2(.07, .06) }, hazeL: { value: 15 }, bHalf: { value: new THREE.Vector2(W / 2, D / 2) },
     // 21 Dec seam: the ring's texture, cross-faded in over the detailed model's last ~800 m (rUv = ring uv offset + scale)
@@ -596,11 +638,13 @@ async function build(el) {
         for (let k = 0; k <= no; k++) L.push(a1 + (w1 - a1) * k / no);
         return L;
       };
-      const LX = lines(X0, X1, wx0, wx1), LY = lines(Y0, Y1, wy0, wy1), nx = LX.length, P = [], U = [], I = [];
+      const LX = lines(X0, X1, wx0, wx1), LY = lines(Y0, Y1, wy0, wy1), nx = LX.length, P = [], U = [], I = [], D2 = [];   // D2 = distance to the coast
+      const rShore = (u, v) => bil(RH, RH.shore, u, 1 - v) - RSHORE || -.01;
       const uvOf = (wx, wy) => [(wx - wx0) / (wx1 - wx0), 1 - (wy - wy0) / (wy1 - wy0)];
       for (const wy of LY) for (const wx of LX) {
         const x = unw(wx, X0, X1), y = unw(wy, Y0, Y1);
-        P.push((x - cx) / KM, lift(rh(wx, wy)) / KM, (y - cy) / KM); U.push(...uvOf(wx, wy));
+        const uv = uvOf(wx, wy), sd = rShore(...uv); D2.push(sd);
+        P.push((x - cx) / KM, surf(rh(wx, wy), sd), (y - cy) / KM); U.push(...uv);
       }
       // 21 Dec seam (James: "a harsh change at the boundary on the land"): the old seam put the ring's first row ON the box
       // edge at the lowest nearby height, so a step + skirt showed as a zig-zag wall. Now the ring stops one row out
@@ -625,7 +669,10 @@ async function build(el) {
       const R1 = SX + 1, PA = pos.array, s0 = P.length / 3;
       const addF = (q, side) => {
         const x = PA[q * 3] * KM + cx, y = PA[q * 3 + 2] * KM + cy;
-        fine.push([P.length / 3, perim(x, y, side)]); P.push(PA[q * 3], PA[q * 3 + 1], PA[q * 3 + 2]); U.push(...uvOf(x, y));
+        fine.push([P.length / 3, perim(x, y, side)]); P.push(PA[q * 3], PA[q * 3 + 1], PA[q * 3 + 2]); U.push(...uvOf(x, y)); D2.push(geo.attributes.hgt.array[q]);
+        const nq = side === 0 ? q + 1 : side === 1 ? q + R1 : side === 2 ? q - 1 : q - R1;   // the coast cut between here and the next edge vertex, if any
+        const c = q < geo.cuts.n0 ? geo.cuts.cuts.get(Math.min(q, nq) * geo.cuts.n0 + Math.max(q, nq)) : null;
+        if (c != null) { const cx2 = PA[c * 3] * KM + cx, cy2 = PA[c * 3 + 2] * KM + cy; fine.push([P.length / 3, perim(cx2, cy2, side)]); P.push(PA[c * 3], 0, PA[c * 3 + 2]); U.push(...uvOf(cx2, cy2)); D2.push(0); }
       };
       for (let i = 0; i <= SX; i++) addF(i, 0);
       for (let j = 1; j <= SZ; j++) addF(j * R1 + SX, 1);
@@ -636,16 +683,16 @@ async function build(el) {
         if (b === outer.length - 1 || (a < fine.length - 1 && fine[a + 1][1] <= outer[b + 1][1])) { I.push(fine[a][0], outer[b][0], fine[a + 1][0]); a++; }
         else { I.push(fine[a][0], outer[b][0], outer[b + 1][0]); b++; }
       }
-      const g = new THREE.BufferGeometry();
+      const g = new THREE.BufferGeometry(), RI = cutCoast({ p: P, u: U, d: D2 }, I, rShore).I;
       g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
-      g.setIndex(I);
+      g.setIndex(RI);
       const ru = { map: { value: rtex } };
       for (const k of ['fogCol', 'fogNear', 'fogFar', 'hazeL', 'night', 'bHalf']) ru[k] = uni[k];
       // the detailed model's uv -> the ring texture's uv (warped space is the identity inside the box), for the cross-fade
       const WX = wx1 - wx0, WY = wy1 - wy0;
       uni.rUv.value.set((X0 - wx0) / WX, 1 - (Y1 - wy0) / WY, (X1 - X0) / WX, (Y1 - Y0) / WY); uni.rMap.value = rtex; uni.rOn.value = 1;
       ring.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: ru, vertexShader: RING_VERT, fragmentShader: RING_FRAG, side: THREE.DoubleSide }));
-      ring.mesh.frustumCulled = false; ring.verts = P.length / 3; ring.tris = I.length / 3;
+      ring.mesh.frustumCulled = false; ring.verts = P.length / 3; ring.tris = RI.length / 3;
       scene.add(ring.mesh); ren.initTexture(rtex); moving = true;
     } catch (e) { console.warn('venue3d edge ring', e); }
   };
@@ -776,7 +823,7 @@ async function build(el) {
   // 1.1 + gain*2.4*lane^2 (lane .5, no Weymouth slice uses bias) in an area, x0.45 / x1.55 in its zones, eased in and out.
   // A few hundred particles moved on the CPU (as in the guide), drawn as one draw of 7-point ribbons.
   const WN = !night && meta.wind ? meta.wind : null;
-  const wind = { on: !!WN, str: 1, sty: TRACERS[SWQ.get('tracer') ?? el.dataset.tracer] ? +(SWQ.get('tracer') ?? el.dataset.tracer) : 0, id: null, dir: [0, 1], kAt: () => 1, t: 0, ps: [], ex: 1, zd: .8, nAct: 0,
+  const wind = { on: !!WN, str: 1, sty: TRACERS[SWQ.get('tracer') ?? el.dataset.tracer] ? +(SWQ.get('tracer') ?? el.dataset.tracer) : 4, id: null, dir: [0, 1], kAt: () => 1, t: 0, ps: [], ex: 1, zd: .8, nAct: 0,
     gd: .65, dv: .8, lc: .5, st: .2, dl: 51 };   // ex: speed exaggeration, zd: zoom dependence (17 Dec night: James's picks ex 1, zd .8, gd .65, dv .8, lc .5, st .2, dl 51)
   // 17 Dec night: st = how hard the flow model steers the air sideways round high ground while it is over LAND (1 = all of
   // it; the thin-layer model sends air round hills rather than over them, median 9 deg / worst 40 deg off the breeze on the

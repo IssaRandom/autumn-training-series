@@ -14,7 +14,7 @@ PORT = os.environ.get('V3D_PORT', '8816')   # another worktree can serve on its 
 args = sys.argv[1:]
 gl = args[args.index('--gl') + 1] if '--gl' in args else 'gpu'
 runs = int(args[args.index('--runs') + 1]) if '--runs' in args else 3
-vers = [a for a in args if a in ('r2', 'r3c', 'r3', 'r4p', 'r4', 'r8', 'r9', 'edge', 'e1', 'e3')] or ['r2', 'r3']   # e1 = edge round before 21 Dec (local copy); e3 = before 21 Dec round 5; r4p = walls+wind before CFD (local copy); r3c = round 3 as committed (venue3d-r3.js, local)
+vers = [a for a in args if a in ('r2', 'r3c', 'r3', 'r4p', 'r4', 'r8', 'r9', 'edge', 'e1', 'e3', 'e4')] or ['r2', 'r3']   # e1 = edge round before 21 Dec (local copy); e3 / e4 = before 21 Dec round 5 / 6; r4p = walls+wind before CFD (local copy); r3c = round 3 as committed (venue3d-r3.js, local)
 FLAGS = {'swiftshader': ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
          'gpu': ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']}[gl]
 
@@ -29,7 +29,7 @@ with sync_playwright() as p:
                 pg = ctx.new_page()
                 errs = []
                 pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' or 'not valid' in m.text else None)
-                pg.goto(f'http://localhost:{PORT}/venues/3d/bench.html?' + ('v=r4&edge=1' if v == 'edge' else f'v={v}&edge=1' if v in ('e1', 'e3') else f'v={v}'))
+                pg.goto(f'http://localhost:{PORT}/venues/3d/bench.html?' + ('v=r4&edge=1' if v == 'edge' else f'v={v}&edge=1' if v in ('e1', 'e3', 'e4') else f'v={v}'))
                 pg.wait_for_function('window.__bench', timeout=90000)
                 got[v].append(pg.evaluate('window.__bench'))
                 if errs:   # a shader that fails to compile draws nothing and looks "fast": never trust that run

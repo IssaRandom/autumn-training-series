@@ -270,3 +270,4 @@ if __name__ == '__main__':
     if '--fetch' in sys.argv:
         fetch(nm)
     bake(nm)
+    __import__('coast').ring(nm); __import__('coast').patch_meta(nm)   # exact coastline in ring-height.png's B channel

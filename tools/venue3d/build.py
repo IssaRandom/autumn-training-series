@@ -342,6 +342,7 @@ def main(name):
     json.dump(meta, open(os.path.join(out, 'meta.json'), 'w'), separators=(',', ':'))
     if meta['wind']:
         __import__('cfd').bake(name, out)   # 16 Dec: basic CFD wind field per slice (cfd.py) -> wind-<SLICE>.png, meta.wind.cfd
+    __import__('coast').box(name); __import__('coast').patch_meta(name)   # 21 Dec: exact coastline in height.png's B channel
     if meta['waves']:
         __import__('chop').bake(name)   # 18 Dec round 10: wind-chop fetch map per slice (chop.py) -> chop-<SLICE>.png, meta.chop
     if os.path.exists(os.path.join(cache, 'emodnet-ring.tif')):

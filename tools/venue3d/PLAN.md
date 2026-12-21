@@ -111,3 +111,10 @@ shader), sea LOD fans, desktop mesh 0.75x. Bench + shots: bench.py, shots.py. Fu
 - Swell height left in Weymouth Bay (1 = offshore): NW .30 -> .12, W .16, WSW .26, S .76, SE .93.
 - Bakes: wind 24 directions 6 s, swell 24 in ~10 s (rays 25 s once, cached), chop 24 in 58 s (was ~1 h).
 - Open for James: tracer style + slider numbers, swell fade amount, forecast panel on the guide, merge.
+
+## 21 Dec round 6: level sea, exact coast (James: wind, swell and tracer 4 Vivid approved)
+- Was: the sea was painted on the seabed mesh (depth x4), so banks stood up as humps, and triangles over the coast dragged blue up the cliffs.
+- Now: all water at exactly 0 (depth lives in the colours). coast.py puts a signed distance to the painted coastline in the B channel of
+  height.png / ring-height.png; cutCoast() in venue3d.js cuts every triangle along it, SHORE m inland (18 desktop, 26 phone, 90 ring).
+- Check: no sea vertex off 0, no triangle across the coast, none flipped (desktop + phone). Frame cost level.
+- Open: forecast panel on the guide?, Poole label, merge.
