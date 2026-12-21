@@ -20,7 +20,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from recap import parse, render_card  # noqa: E402
+from recap import parse, render_cards  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -45,6 +45,13 @@ def scoped_css():
             sel = ", ".join(".rc " + s.strip() for s in sel.split(","))
         return f"{m[1]}{m[2]}{sel} {{"
     return re.sub(r"([{}]|^)(\s*)([^{};@]+?)\s*\{", fix, css)
+
+
+def cond_html(meta):
+    """cond: line (conditions / venue / tide) as one quiet line above the cards (21 Dec)."""
+    if not meta.get("cond"):
+        return ""
+    return '<p class="cond">' + " <i>·</i> ".join(html.escape(x.strip()) for x in meta["cond"].split("|")) + "</p>"
 
 
 def photo(path, size=1600):
@@ -92,7 +99,7 @@ def main(slug):
         short, long = f"{day:%a} {day.day} {day:%b}", f"{day:%A} {day.day} {day:%B}"
         public.append({"date": iso, "short": short, "long": long, "cards": len(cards), "photos": len(pics), "hero": bool(hero)})
         private.append({"date": iso, "hero": hero, "title": re.sub(r"^Day\s*\d+\s*[–—:-]\s*", "", title) or "Camp Report", "photos": pics,
-                        "html": ('<div class="grid">' + "".join(render_card(i + 1, c) for i, c in enumerate(cards)) + "</div>") if cards else ""})
+                        "html": (cond_html(meta) + render_cards(cards)) if cards else ""})
     if not public:
         sys.exit("no YYYY-MM-DD.md files or photo folders in " + srcdir)
     blob = base64.b64encode(seal(key, json.dumps({"days": private}).encode())).decode()

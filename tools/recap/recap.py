@@ -17,6 +17,16 @@ Notes format (see tools/recap/EXAMPLE.md):
     [split] Wide rabbit: Other boats 30, Technique 70 ; Narrow rabbit: Other boats 65, Technique 35
     [img alt=Moding angles sketch] 2026-12-20/sketch-modes.png   a drawing, embedded (path from the notes' folder)
     [modes] / [course] / [load]   fixed drawings: moding angles, race-course mode guide, flick vs press
+    Writing blocks (21 Dec, camp-report-writer skill):
+    ## Title {wide}               -> card spans both columns (use for tables)
+    cond: 15-25 kn W, gusts 28 | Poole Harbour | tide dropping   (top line under sub, optional)
+    | Head | Head |  + |---|---| + rows    -> table
+    1. step                       -> numbered steps
+    + do this / x don't do this   -> tick / cross lines
+    ### Small heading             -> subheading inside a card
+    ::: tip|why|watch|try|kit|quote|qa [Own title]   ...lines...   :::    -> style box
+    == Survival | When it goes wrong   -> group band: the cards after it sit in one framed section ("==" alone ends it)
+        in qa:  Q: question / A: answer ;  in quote:  last line "-- Name" is the credit
 """
 import base64, html, os, pathlib, re, sys
 
@@ -159,52 +169,153 @@ def img(arg, body):
 FIGS = {"img": img, "steps": steps, "tiles": tiles, "split": split, "modes": modes, "course": course, "load": load}
 
 
+BOX = {  # ::: kind -> default title (James, 21 Dec: richer report boxes; sentence-case titles, no tiny eyebrows)
+    "tip": "Coach's tip", "why": "Why it works", "watch": "Watch out", "try": "Try this next session",
+    "kit": "Kit check", "quote": "", "qa": "From the debrief"}
+
+
 def parse(text, base=None):
     global BASE
     BASE = base or "."
     meta, cards, title = {}, [], ""
-    card, ul = None, False
+    card, box, table, group = None, None, None, None
     for raw in text.splitlines():
         line = raw.rstrip()
         if not line.strip():
+            table = None
+            continue
+        st = line.strip()
+        tgt = box["body"] if box is not None else card["body"] if card else None
+        if st.startswith(":::") and card is not None:
+            kind = st[3:].strip()
+            if box is not None and not kind:
+                box = None
+            elif kind:
+                k, _, own = kind.partition(" ")
+                box = {"k": k if k in BOX else "tip", "t": own.strip() or BOX.get(k, ""), "body": []}
+                card["body"].append(("box", box))
+            table = None
+            continue
+        if st.startswith("|") and tgt is not None:
+            cells = [c.strip() for c in st.strip("|").split("|")]
+            if all(re.fullmatch(r":?-{2,}:?", c) for c in cells):
+                continue
+            if table is None:
+                table = {"head": cells, "rows": []}
+                tgt.append(("table", table))
+            else:
+                table["rows"].append(cells)
+            continue
+        table = None
+        if line.startswith("==") and box is None:  # group band (James, 21 Dec: survival cards grouped)
+            t, _, gs = line[2:].strip().partition("|")
+            group = {"h": t.strip(), "sub": gs.strip()} if t.strip() else None
+            card = None
             continue
         if line.startswith("# "):
             title = line[2:]
         elif line.startswith("## "):
-            card = {"h": line[3:], "sub": "", "body": []}
+            h = line[3:]
+            card = {"h": re.sub(r"\s*\{wide\}\s*$", "", h), "wide": "{wide}" in h, "sub": "", "body": [], "group": group}
             cards.append(card)
-        elif card is None and re.match(r"^(sub|foot):", line):
+            box = None
+        elif card is None and re.match(r"^(sub|foot|cond):", line):
             k, _, v = line.partition(":")
             meta[k] = v.strip()
         elif card is None:
             continue
-        elif line.startswith("> "):
+        elif line.startswith("> ") and box is None:
             card["sub"] = line[2:]
+        elif line.startswith("### "):
+            tgt.append(("h3", line[4:]))
         elif re.match(r"^\s*[-*] ", line):
-            card["body"].append(("li", re.sub(r"^\s*[-*] ", "", line)))
-        elif m := re.match(r"^\[(\w+)([^\]]*)\]\s*(.*)$", line.strip()):
+            tgt.append(("li", re.sub(r"^\s*[-*] ", "", line)))
+        elif m := re.match(r"^\s*\d+[.)] (.*)$", line):
+            tgt.append(("ol", m[1]))
+        elif m := re.match(r"^\s*([+x]) (.*)$", line):
+            tgt.append(("do" if m[1] == "+" else "dont", m[2]))
+        elif box is not None and (m := re.match(r"^(Q|A):\s*(.*)$", st)):
+            tgt.append((m[1].lower(), m[2]))
+        elif box is not None and st.startswith("-- "):
+            tgt.append(("by", st[3:]))
+        elif m := re.match(r"^\[(\w+)([^\]]*)\]\s*(.*)$", st):
             if m[1] in FIGS:
-                card["body"].append(("fig", FIGS[m[1]](m[2], m[3])))
+                tgt.append(("fig", FIGS[m[1]](m[2], m[3])))
         else:
-            card["body"].append(("p", line))
+            tgt.append(("p", line))
     return title, meta, cards
 
 
+LISTS = {"li": ("ul", ""), "ol": ("ol", ' class="num"'), "do": ("ul", ' class="dd"'), "dont": ("ul", ' class="dd"')}
+
+
+def table_html(t):
+    th = "".join(f"<th>{inline(c)}</th>" for c in t["head"])
+    rows = "".join("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>" for r in t["rows"])
+    return f'<div class="tb"><table><thead><tr>{th}</tr></thead><tbody>{rows}</tbody></table></div>'
+
+
+def body_html(items):
+    parts, open_ = [], None
+    for kind, v in items:
+        grp = LISTS.get(kind)
+        tag = grp[0] + grp[1] if grp else None
+        if open_ and tag != open_:
+            parts.append(f"</{open_[:2]}>")
+            open_ = None
+        if grp and not open_:
+            parts.append(f"<{tag}>")
+            open_ = tag
+        if kind in ("li", "ol"):
+            parts.append(f"<li>{inline(v)}</li>")
+        elif kind in ("do", "dont"):
+            parts.append(f'<li class="{kind}">{inline(v)}</li>')
+        elif kind == "p":
+            parts.append(f"<p>{inline(v)}</p>")
+        elif kind == "h3":
+            parts.append(f"<h3>{inline(v)}</h3>")
+        elif kind == "table":
+            parts.append(table_html(v))
+        elif kind in ("q", "a"):
+            parts.append(f'<p class="{kind}"><b>{kind.upper()}</b>{inline(v)}</p>')
+        elif kind == "by":
+            parts.append(f'<p class="by">{inline(v)}</p>')
+        elif kind == "box":
+            t = f'<p class="bx-t">{inline(v["t"])}</p>' if v["t"] else ""
+            parts.append(f'<div class="bx bx-{v["k"]}">{t}{body_html(v["body"])}</div>')
+        else:
+            parts.append(v)
+    if open_:
+        parts.append(f"</{open_[:2]}>")
+    return "".join(parts)
+
+
 def render_card(n, c):
-    parts, in_ul = [], False
-    for kind, v in c["body"]:
-        if kind == "li" and not in_ul:
-            parts.append("<ul>")
-            in_ul = True
-        if kind != "li" and in_ul:
-            parts.append("</ul>")
-            in_ul = False
-        parts.append(f"<li>{inline(v)}</li>" if kind == "li" else f"<p>{inline(v)}</p>" if kind == "p" else v)
-    if in_ul:
-        parts.append("</ul>")
     sub = f'<p class="sub">{inline(c["sub"])}</p>' if c["sub"] else ""
-    return (f'<section class="card"><header><span class="n">{n}</span><div><h2>{inline(c["h"])}</h2>{sub}</div></header>'
-            f'{"".join(parts)}</section>')
+    return (f'<section class="card{" wide" if c.get("wide") else ""}"><header><span class="n">{n}</span><div><h2>{inline(c["h"])}</h2>{sub}</div></header>'
+            f'{body_html(c["body"])}</section>')
+
+
+def render_cards(cards):
+    """Cards in .grid blocks; a run of cards in one group sits in a framed band with its own heading."""
+    out, run, cur = [], [], None
+
+    def flush():
+        if not run:
+            return
+        inner = '<div class="grid">' + "".join(run) + "</div>"
+        if cur:
+            gs = f'<p class="sub">{inline(cur["sub"])}</p>' if cur["sub"] else ""
+            inner = f'<section class="grp"><header class="grp-h"><h2>{inline(cur["h"])}</h2>{gs}</header>{inner}</section>'
+        out.append(inner)
+        run.clear()
+    for i, c in enumerate(cards):
+        if c.get("group") is not cur:
+            flush()
+            cur = c.get("group")
+        run.append(render_card(i + 1, c))
+    flush()
+    return "".join(out)
 
 
 def build(src):
@@ -212,15 +323,16 @@ def build(src):
     css = open(os.path.join(HERE, "recap.css"), encoding="utf-8").read()
     sub = " <i>|</i> ".join(inline(s) for s in meta.get("sub", "").split("|")) if meta.get("sub") else ""
     foot = inline(meta.get("foot", ""))
-    body = "".join(render_card(i + 1, c) for i, c in enumerate(cards))
+    cond = ('<p class="cond">' + " <i>·</i> ".join(inline(x) for x in meta["cond"].split("|")) + "</p>") if meta.get("cond") else ""
+    body = render_cards(cards)
     return f"""<!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>{html.escape(title)} | Beyond the Shift</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>{css}</style></head><body><main class="recap">
-<header class="top"><div><h1>{inline(title)}</h1><p class="meta">{sub}</p></div></header>
-<div class="grid">{body}</div>
+<header class="top"><div><h1>{inline(title)}</h1><p class="meta">{sub}</p>{cond}</div></header>
+{body}
 <footer>{foot + ' · ' if foot else ''}beyondtheshift.co.uk</footer>
 </main></body></html>"""
 

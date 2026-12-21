@@ -165,6 +165,9 @@ main:has(> .dr:not([hidden])) > .wrap:has(> .cx-hud) { background: #03132e; box-
 .dr-fc:hover, .dr-fc:focus-visible { z-index: 50; outline: none; transform: translateX(-50%) translateX(calc(var(--o) * min(15vw, 120px))) rotate(calc(var(--o) * 4deg)) translateY(-18px) scale(1.06) !important; }
 .dr-hint { margin: 8px 0 18px; text-align: center; font-size: 12px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #52627a; }
 .dr-open .rc .grid { padding: 6px 0 0; }
+.dr-open .rc .grp { margin: 4px 0 18px; } .dr-open .rc .grp > .grid { padding: 10px 10px 0; } /* group band (21 Dec) */
+.dr-open .rc .cond { margin: 4px 0 6px; color: #52627a; font-size: 13px; font-weight: 700; } /* conditions line (21 Dec) */
+.dr-open .rc .tb table { font-size: 13.5px; }
 .dr-none { margin: 10px 0 0; text-align: center; color: #52627a; font-weight: 600; }
 
 /* story viewer */

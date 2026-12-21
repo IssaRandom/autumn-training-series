@@ -241,7 +241,7 @@ REPORT_CTA = ('<a class="btn dr-cta" href="#camp-reports" data-dr-cta hidden>Cam
 REPORT_SEC = ('\n    <section class="dr" id="camp-reports" data-report="report/" data-camp="{camp}" data-slug="{slug}" aria-labelledby="dr-h" hidden>'
               '<div class="wrap"><div class="dr-top"><h2 id="dr-h">Camp Reports</h2><div class="dr-hl" data-dr-hl></div></div>'
               '<div data-dr-body></div></div></section>\n')
-REPORT_WHO = ('\n          <div class="dr-crew"><h3 class="cx-h3">Who\u2019s on the camp</h3><div data-dr-who></div></div>')
+REPORT_WHO = ('\n          <div class="dr-crew"><h3 class="cx-h3">Who\u2019s on the camp</h3><div data-dr-who data-camp="{camp}"></div></div>')
 REPORT_HEAD = '\n  <link rel="stylesheet" href="../../camps/report.css?v={stamp}">'
 REPORT_JS = ('<script src="../../booking/config.js?v={stamp}"></script>\n  <script src="../../booking/api.js?v={stamp}"></script>\n  '
              '<script src="../../camps/report.js?v={stamp}" defer></script>\n  ')
@@ -303,7 +303,7 @@ def page(f, d, nxt=None):
         </a>
       </div>
     </section>"""
-    return report(has_report, f, d, head(title, desc, "../../", REPORT_HEAD.format(stamp=STAMP) if has_report else "") + f"""<body class="cx cx-page" data-start="{f['start']}">
+    return report(has_report, f, d, head(title, desc, "../../", REPORT_HEAD.format(stamp=STAMP)) + f"""<body class="cx cx-page" data-start="{f['start']}">
 {nav_html("../../")}
   <main id="main">
     <section class="cx-hero" aria-labelledby="cx-title">
@@ -376,11 +376,11 @@ def page(f, d, nxt=None):
 
 
 def report(on, f, d, html_):
-    """Add the Camp Reports section under the at-a-glance strip, Who's on the camp under What to expect, and the scripts."""
-    if not on:
-        return html_
-    html_ = html_.replace('    <section class="cx-body">', REPORT_SEC.format(camp=e(f["id"]), slug=e(d["slug"])) + '    <section class="cx-body">', 1)
-    html_ = re.sub(r'(<p class="cx-suit">.*?</p>)', lambda m: m.group(1) + REPORT_WHO, html_, count=1)
+    """Who's on the camp under What to expect and the scripts on EVERY camp page (James, 21 Dec 2026: families liked
+    seeing who's booked); the Camp Reports section under the at-a-glance strip only once the camp has reports."""
+    if on:
+        html_ = html_.replace('    <section class="cx-body">', REPORT_SEC.format(camp=e(f["id"]), slug=e(d["slug"])) + '    <section class="cx-body">', 1)
+    html_ = re.sub(r'(<p class="cx-suit">.*?</p>)', lambda m: m.group(1) + REPORT_WHO.format(camp=e(f["id"])), html_, count=1)
     return html_.replace('<script src="../../camps/camps.js', REPORT_JS.format(stamp=STAMP) + '<script src="../../camps/camps.js', 1)
 
 

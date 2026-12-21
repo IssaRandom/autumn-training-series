@@ -5,10 +5,12 @@
    cards that zoom open, photo card fan, one password box with a padlock button; sign in on the page itself.
    Also fills "Who's on the camp" for signed-in parents (whoIsGoing, same as the booking page). */
 (() => {
-  const sec = document.querySelector("[data-report]");
-  if (!sec || !window.crypto?.subtle) return;
-  const base = sec.dataset.report, slug = sec.dataset.slug, campId = sec.dataset.camp;
-  const body = sec.querySelector("[data-dr-body]"), hl = sec.querySelector("[data-dr-hl]"), cta = document.querySelector("[data-dr-cta]");
+  /* Who's on the camp is on EVERY camp page (James, 21 Dec); the Camp Reports section only once a camp has reports. */
+  const whoHost = document.querySelector("[data-dr-who]");
+  const sec = window.crypto?.subtle ? document.querySelector("[data-report]") : null;
+  if (!sec && !whoHost) return;
+  const base = sec?.dataset.report, slug = sec?.dataset.slug, campId = sec?.dataset.camp || whoHost?.dataset.camp;
+  const body = sec?.querySelector("[data-dr-body]"), hl = sec?.querySelector("[data-dr-hl]"), cta = document.querySelector("[data-dr-cta]");
   const KEY = "bts-notes:" + slug, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -400,13 +402,15 @@
           setTimeout(() => { if (p >= pool.length) { pool = shuffled(); p = 0; } el.textContent = pool[p++]; el.classList.remove("is-out"); }, 260);
         }, 1800);
       }
-    } catch (e) { host.innerHTML = `<p class="dr-who-note">${esc(e.message)}</p>`; }
+    } catch (e) {   // a camp not in the Camps tab yet just has no one booked online
+      host.innerHTML = `<p class="dr-who-note">${/not found/i.test(e.message) ? "No one has booked online yet." : esc(e.message)}</p>`;
+    }
   }
 
   /* Signed in: Apps Script hands over the camp password if this account booked the camp (or is a coach). */
   // Silent (James, 20 Dec): it opens the reports if it can; otherwise no message, the password box does the job.
   async function viaAccount() {
-    if (!B || !B.token || key) return;
+    if (!B || !B.token || key || !data) return;
     try {
       const r = await B.call("campNotes", { camp_id: campId });
       if (r && r.password && await tryKey(await derive(r.password))) reveal();
@@ -423,6 +427,7 @@
   /* ---------- start ---------- */
   (async () => {
     who();
+    if (!sec) return;
     try { data = await (await fetch(base + "data.json", { cache: "no-cache" })).json(); } catch (e) { sec.hidden = true; return; }
     if (!data.days || !data.days.length) { sec.hidden = true; return; }
     sec.hidden = false;
