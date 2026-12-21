@@ -67,3 +67,5 @@ Add every new mishearing to this file once it is confirmed (James, 21 Dec: the l
 ## Phrases that are noise
 
 Drop these from the summary: jokes and teasing, "stand up / sit down / find a partner" instructions, chair hunting, food and dinner plans, swearing, side chats during the video, laughter.
+
+- **by-the-lee**: always hyphenated, as a noun or adjective ("sail by-the-lee", "the by-the-lee angle") (James, 21 Dec).
