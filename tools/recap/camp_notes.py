@@ -13,7 +13,7 @@ Output (committed, deployed): autumn-training-series/camps/<camp-slug>/report/
     p/<n>.bin             each photo, sealed the same way
     camps/report.css      shared styles (recap.css scoped under .rc + report.css); camps/report.js shows it all
 Key = PBKDF2-SHA256(password, salt from the slug, 310k rounds). The camp page unlocks it in the browser (WebCrypto);
-a correct password is remembered on that device. Signed-in parents booked on the camp get the password from Apps Script. Re-run after adding a day: the page is rebuilt from all days.
+a correct password is remembered on that device. Signed-in parents booked on the camp get the password from Apps Script. Re-run after adding a day: the page is rebuilt from all days, and the share PNGs + link-preview card are refreshed too.
 """
 import base64, datetime, hashlib, html, io, json, os, re, sys
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -108,6 +108,18 @@ def main(slug):
     css = scoped_css() + "\n" + open(os.path.join(HERE, "report.css"), encoding="utf-8").read()
     open(os.path.join(SITE, "camps", "report.css"), "w", encoding="utf-8").write(css)
     print(f"report -> {os.path.relpath(out, REPO)}  ({len(public)} date(s), {n} photo(s)); camps/report.css rebuilt")
+    refresh_cards(slug, srcdir, dates)
+
+
+def refresh_cards(slug, srcdir, dates):
+    """Every update also refreshes the cards (James, 21 Dec): the share PNG of any report whose notes are newer than
+    its image, and the camp page's link-preview card (report counts: key points, photos)."""
+    import subprocess
+    for iso in dates:
+        md, png = os.path.join(srcdir, iso + ".md"), os.path.join(srcdir, iso + ".png")
+        if os.path.exists(md) and (not os.path.exists(png) or os.path.getmtime(png) < os.path.getmtime(md)):
+            subprocess.run([sys.executable, os.path.join(HERE, "recap.py"), md], check=True)
+    subprocess.run([sys.executable, os.path.join(REPO, "tools", "og-cards.py"), f"camps/{slug}/"], check=True)
 
 
 if __name__ == "__main__":
