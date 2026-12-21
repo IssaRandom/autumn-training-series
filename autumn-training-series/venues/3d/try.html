@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>3D map: try the wind and waves</title>
+<meta name="claude:search" content="A live, full-screen 3D map of Weymouth and Portland for testing wind and waves. Drag a compass to turn the wind or the waves, step through a five-day forecast, and switch between five styles of moving wind line. A short list of questions underneath collects answers to copy.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="venue3d.css">
+<!-- James's test page (noindex, not linked): the whole map live + the tracer picker. Local: http://localhost:8817/venues/3d/try.html -->
+<style>
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: #03132e; color: #eef3fb; font: 500 16px/1.55 Montserrat, system-ui, sans-serif; overflow-x: clip; }
+  .map { position: relative; height: calc(100svh - 72px); min-height: 480px; }
+  .map .v3d { position: absolute; inset: 0; }
+  .pick { height: 72px; display: flex; align-items: center; gap: 8px; padding: 0 16px; overflow-x: auto; background: #0b2147; }
+  .pick b { flex: none; margin-right: 6px; }
+  button { font: 700 14px/1 Montserrat, system-ui, sans-serif; color: inherit; }
+  .pick button, .q button, #copy { flex: none; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #2a4a85; background: #03132e; cursor: pointer; }
+  button[aria-pressed="true"] { background: #2f6fe0 !important; border-color: #8fb5ff !important; }
+  :focus-visible { outline: 3px solid #ffca3a; outline-offset: 2px; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 16px 72px; }
+  h1 { font-size: clamp(26px, 4vw, 38px); line-height: 1.1; margin: 0 0 12px; }
+  .q { padding: 18px 0; border-top: 1px solid #1d3768; }
+  .q p { margin: 0 0 10px; font-weight: 700; } .q div { display: flex; flex-wrap: wrap; gap: 8px; }
+  textarea { display: block; width: 100%; margin-top: 10px; padding: 10px; font: inherit; color: inherit; background: #071a3a; border: 1px solid #2a4a85; border-radius: 12px; }
+  pre { white-space: pre-wrap; font: inherit; }
+  #copy { background: #ffca3a; color: #03132e; margin-top: 8px; }
+</style>
+</head>
+<body>
+<section class="map"><div class="v3d" id="map" data-venue3d="../weymouth/3d/" data-mode="day" data-edge="1" data-panel="open" data-tracer="1"></div></section>
+<div class="pick" id="pick" role="group" aria-label="Wind line style"><b>Wind lines</b></div>
+<main>
+  <h1>What do you think?</h1>
+  <p>Drag the gold arrow on the compass to turn the wind and the blue one to turn the waves. The arrows beside the time step through the forecast. Change the wind lines with the buttons under the map. The map draws the nearest of 24 directions, every 15°.</p>
+  <div class="q" data-q="Wind lines"><p>Which wind line style?</p><div></div><textarea id="n-lines" rows="2" aria-label="Notes on the wind lines" placeholder="Notes"></textarea></div>
+  <div class="q" data-q="Directions"><p>Do the wind and waves look right as you turn them? Name any direction that looks wrong.</p><div></div><textarea id="n-dirs" rows="2" aria-label="Notes on the directions" placeholder="Notes"></textarea></div>
+  <div class="q" data-q="Forecast panel"><p>Should this forecast panel go on the Weymouth guide?</p><div></div><textarea id="n-panel" rows="2" aria-label="Notes on the forecast panel" placeholder="Notes"></textarea></div>
+  <div class="q" data-q="Poole label"><p>Is the Poole Harbour label high enough at a low angle?</p><div></div><button type="button" id="poole">Show me Poole</button><textarea id="n-poole" rows="2" aria-label="Notes on the Poole label" placeholder="Notes"></textarea></div>
+  <button type="button" id="copy">Copy my answers</button> <span id="done" role="status"></span><pre id="txt"></pre>
+  <p><small id="credits"></small></p>
+</main>
+<script type="module" src="venue3d.js"></script>
+<script type="module">
+{
+  const $ = q => document.querySelector(q), el = $('#map'), names = ['Before', '1 Outlined', '2 White comets', '3 Arrows', '4 Dark ink', '5 Dashes'], ans = {};
+  const mk = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', 'false'); b.onclick = fn; return b; };
+  const press = (box, b) => box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  names.forEach((n, i) => { const b = mk(n, () => { el.dataset.tracer = i; el.v3d?.setTracer(i); press($('#pick'), b); }); if (i === 1) b.setAttribute('aria-pressed', 'true'); $('#pick').append(b); });
+  document.querySelectorAll('.q').forEach((q, i) => { const box = q.querySelector('div');
+    (i ? ['Yes', 'Needs changes'] : names.slice(1)).forEach((n, k) => { const b = mk(n, () => { ans[q.dataset.q] = n; press(box, b); if (!i) $('#pick').querySelectorAll('button')[k + 1].click(); }); box.append(b); }); });
+  fetch(el.dataset.venue3d + 'meta.json').then(r => r.json()).then(m => { $('#credits').textContent = m.credits + ' Wind and waves: adapted from ECMWF open data (CC BY 4.0).'; });
+  $('#poole').onclick = () => { const v = el.v3d; if (!v) return; scrollTo({ top: 0, behavior: 'smooth' }); v.flyTo({ t: v.spots[3][1].t, d: 6, az: -1.75, el: .2 }); };
+  $('#copy').onclick = async () => {
+    const t = '3D map answers, round 4\n' + [...document.querySelectorAll('.q')].map(q => `- ${q.dataset.q}: ${ans[q.dataset.q] || 'no answer'}${q.querySelector('textarea').value ? ' | ' + q.querySelector('textarea').value : ''}`).join('\n');
+    try { await navigator.clipboard.writeText(t); $('#done').textContent = 'Copied. Paste it into the chat.'; } catch (e) { $('#done').textContent = 'Copy was blocked. Select this text instead:'; $('#txt').textContent = t; }
+  };
+}
+</script>
+</body>
+</html>

@@ -13,6 +13,10 @@ VENUES = {
             ['Portland Bill', -1180, 8250], ['Chesil Beach', -5400, -400], ['Weymouth Bay', 1800, -2600],
             ['White Horse', 2510, -8185], ['Ringstead Bay', 6300, -5150], ['White Nothe', 8350, -4560], ['The Nothe', -1050, -2300],
         ],
+        # 21 Dec (James): clickable label out in the edge ring (?edge=1) -> the camps page; xy = local metres (Poole Harbour)
+        'links': [{'t': 'Poole Harbour', 'sub': 'Our training base', 'href': '/camps/', 'xy': [31820, -12470], 'h': 0}],
+        # 21 Dec: ECMWF forecast points (forecast.py): wind at Portland Harbour, waves offshore SW of the Bill (open water)
+        'forecast': {'wind': [-2.44, 50.58], 'sea': [-2.5, 50.5]},
         'figure': 'white-horse.json',                 # Osmington White Horse outline, OSM relation 18899260 (ODbL)
         'light': {'name': 'Portland Bill', 'xy': (-1183, 7906), 'height': 43, 'char': 'Fl(4) 20s'},
         # 15 Dec: swell layer = the Weymouth guide's own wave model (venues/weymouth/index.html VENUE_EXPLORER), see waves.py
@@ -23,6 +27,15 @@ VENUES = {
             'amp': {'WSW': 1, 'SE': .7, 'N': .2}, 'start': 'WSW',
             'seed': (500, 300),        # inside Portland Harbour: closed to the swell, like the guide
             'gates': [(538, -1236, 598, -1037), (1579, -92, 1834, -26), (1383, 1710, 1262, 1743), (830, 1935, 760, 1990), (-670, -1863, -740, -1900)],
+        },
+        # 16 Dec: basic CFD wind (cfd.py): thin-layer flow under a lid 20% above the Bill (= the Isle of Portland's top)
+        'cfd': {
+            'cell': 100,
+            'bill_box': (-2000, 2200, 2200, 8600),        # the Isle of Portland: its highest ground sets the lid
+            'harbour': (-1700, -1900, 1900, 2100),        # Portland Harbour, sea cells only
+            'harbour_left': (-1700, 200, 0, 2100),        # its left (west) side, nearest the Bill: Osprey Quay / Chesil end
+            'points': {'bay': (4500, -3500), 'harbour': (200, -200), 'marina': (-900, 1500), 'chesil': (-2600, 1500),
+                       'off Bill': (-1183, 8600), 'east harbour': (1400, 400)},
         },
     },
     # 'poole': {...}   next: same keys + a 'tides' block (see PLAN.md)

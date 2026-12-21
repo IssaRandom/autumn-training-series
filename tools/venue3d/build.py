@@ -19,7 +19,7 @@ from venues import VENUES
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DAY_SIZES = tuple(int(x) for x in os.environ.get('V3D_DAY', '4096,2048').split(','))
-DAY_Q = int(os.environ.get('V3D_Q', '82'))
+DAY_Q = int(os.environ.get('V3D_Q', '82'))   # 17 Dec night: back to 82 (James: the q88 + two-scale sharpen made no difference)
 ROOT = os.path.dirname(os.path.dirname(HERE))
 M_LAT = 111320.0
 
@@ -48,6 +48,38 @@ def bilinear(img, fx, fy):
         tx = tx[..., None]; ty = ty[..., None]
     a = img[y0, x0]; b = img[y0, x0 + 1]; c = img[y0 + 1, x0]; d = img[y0 + 1, x0 + 1]
     return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty
+
+
+LAND_LOOK = os.environ.get('V3D_LAND', 'clean')   # 'clean' (16 Dec) or 'photo' (the 14-15 Dec per-pixel satellite grade)
+
+
+def clean_land(g, land, ndimage):
+    """16 Dec (James: "the land colours look blotchy, make it cleaner / more real"). The blotches were (1) teal and navy
+    greens where the cloud-free mosaic joins scenes or a valley sits in shadow, saturated further by the x1.6 grade, and
+    (2) 30-100 m patches of dark / light that swing harder than real fields. Fix, keeping the summer palette:
+      - teal pulled back to grass green (blue under green, a touch of red),
+      - colour (chroma) from a 3 px (~14 m) blur, so no pixel-to-pixel colour noise; light and shade from the photo,
+      - luminance in bands: fine detail (< 2 px: hedges, roads, houses) kept, the 2-20 px patch band at 55%,
+      - very dark land patches lifted half way to their surroundings.
+    The hillshade and the luminance-only unsharp mask after this are unchanged."""
+    W_ = lambda a, s: ndimage.gaussian_filter(a, s)
+    Y = np.array([.3, .59, .11], np.float32)
+    c = g.copy()
+    teal = np.clip((c[..., 2] - c[..., 0]) * 4, 0, 1) * np.clip((c[..., 1] - c[..., 0]) * 4, 0, 1)
+    c[..., 2] *= 1 - .45 * teal; c[..., 0] += .05 * teal
+    cb = np.stack([W_(c[..., k], 3) for k in range(3)], -1)
+    chroma = cb - (cb @ Y)[..., None]
+    L = g @ Y
+    lo, mid = W_(L, 20), W_(L, 2)
+    Lc = lo + .55 * (mid - lo) + (L - mid)
+    dark = np.clip((W_(L, 6) - .25) * -8, 0, 1)
+    Lc = Lc + dark * (lo - Lc) * .5
+    out = np.clip(Lc[..., None] + chroma * 1.08, 0, 1)
+    lm = land > 0
+    m = lambda x: np.abs(x - W_(x, 20))[lm].mean()
+    tl = lambda x: (np.clip((x[..., 2] - x[..., 0]) * 4, 0, 1) * np.clip((x[..., 1] - x[..., 0]) * 4, 0, 1))[lm].mean()
+    print(f'clean land: patch-band luminance swing {m(W_(L, 2)):.4f} -> {m(W_(out @ Y, 2)):.4f}, teal share {tl(g):.3f} -> {tl(out):.3f}')
+    return out
 
 
 def main(name):
@@ -157,6 +189,15 @@ def main(name):
     n = 2 ** Z * 256
     px = (LON + 180) / 360 * n - txs[0] * 256
     py = (1 - np.arcsinh(np.tan(np.radians(LAT))) / math.pi) / 2 * n - tys[0] * 256
+    # 17 Dec: one swappable picture (satimage.py): cache/<v>/satellite.png + .json corners, any resolution, wins over tiles
+    custom = __import__('satimage').load(cache)
+    if custom:
+        img, cn = custom
+        mx = lambda lon: (lon + 180) / 360
+        my = lambda lat: (1 - np.arcsinh(np.tan(np.radians(lat))) / math.pi) / 2
+        px = (mx(LON) - mx(cn['west'])) / (mx(cn['east']) - mx(cn['west'])) * img.shape[1]
+        py = (my(LAT) - my(cn['north'])) / (my(cn['south']) - my(cn['north'])) * img.shape[0]
+        print('imagery: satellite.png', img.shape[1], 'x', img.shape[0], 'px')
     sat = bilinear(img, px - .5, py - .5)
     # 15 Dec: the real chalk figure shows in the satellite photo as a soft pale blur; fill it (plus ~25 m) from the
     # surrounding grass, so only the crisp painted decal (venue3d.js) shows: "painted on, not taken from imagery"
@@ -174,7 +215,7 @@ def main(name):
     chroma = np.abs(sat - lum[..., None]).sum(-1)
 
     # ---- baked light: hillshade from the NW, land x2.2, seabed x4 ----
-    EX_LAND = 2.2 * 1.2                                   # 15 Dec: land heights 1.2x (mesh); shade below keeps 2.2 so colours stay
+    EX_LAND = 5.0                                         # 17 Dec pm: 5x real heights (James; was 2.2 x 1.7 = 3.74); mesh only, the shade below keeps 2.2 so colours stay
     ex = np.where(land, 2.2, 4.0)
     Z = H * ex
     gy, gx = np.gradient(ndimage.gaussian_filter(Z, 1.5 if LAND_SRC == 'ea' else 5), px_m)   # OS 50 m: smooth the terraces
@@ -197,6 +238,10 @@ def main(name):
     g = mix(g, g * np.array([.88, 1.07, .7], np.float32) + np.array([.03, .04, 0], np.float32), veg * .6)
     urban = np.clip((lum - .32) * 4, 0, 1) * np.clip(1 - chroma * 5, 0, 1)   # grey + bright = buildings/roads
     g = mix(g, C('#d9cfc0'), urban * .35)                                   # Portland-stone town, warm not grey
+    if os.environ.get('V3D_DUMP'):   # tuning aid: the photo grade + masks, so clean_land can be tried on crops in seconds
+        np.savez_compressed(os.environ['V3D_DUMP'], g=g, land=land, shade=shade, sat=sat)
+    if LAND_LOOK == 'clean':
+        g = clean_land(g, land, ndimage)
     # cliffs: steep land pale limestone/chalk; beaches: a sand fringe on the low shore
     slope = np.hypot(*np.gradient(ndimage.gaussian_filter(np.maximum(H, 0), 1.5 if LAND_SRC == 'ea' else 4), px_m))
     dist_land = ndimage.distance_transform_edt(land) * px_m
@@ -206,8 +251,13 @@ def main(name):
     g = mix(g, C('#eadcb4'), beach * .85)
     landc = g * (.5 + .6 * shade[..., None])
     # 15 Dec "HD": unsharp mask on luminance only (r 1.6 px, 0.9), so fields, hedges and streets edge up; colours unchanged
+    # 17 Dec pm (James: "still blurry"): two-scale unsharp, fine edges + field/hedge-scale contrast (the clean-land grade
+    # damps the 2-20 px band, this gives some of it back as crispness). V3D_SHARP="r:amount,..."; "1.6:0.9" = the old one.
     ll = landc @ np.array([.3, .59, .11], np.float32)
-    landc = np.clip(landc + (.9 * (ll - ndimage.gaussian_filter(ll, 1.6)))[..., None], 0, 1)
+    sh = np.zeros_like(ll)
+    for rr, amt in (map(float, t.split(':')) for t in os.environ.get('V3D_SHARP', '1.6:0.9').split(',')):
+        sh += amt * (ll - ndimage.gaussian_filter(ll, rr))
+    landc = np.clip(landc + np.clip(sh, -.25, .25)[..., None], 0, 1)
     # sea: turquoise shallows to deep blue, a little of the imagery's texture, soft 5 m contours
     d = np.clip(-H, 0, 60)
     sea = mix(C('#43d3cf'), C('#1593c9'), np.clip(d / 7, 0, 1) ** .8)
@@ -277,18 +327,25 @@ def main(name):
         i = int(np.clip((x - X0) / (X1 - X0) * TW, 0, TW - 1)); j = int(np.clip((y - Y0) / (Y1 - Y0) * TH, 0, TH - 1))
         return round(float(max(H[j, i], 0)), 1)
     meta = {
-        'box': v['box'], 'grid': [GW, GH], 'enc': {'offset': 60, 'scale': 250},
-        'exaggerate': {'land': EX_LAND, 'sea': 4.0},
+        'box': v['box'], 'grid': [GW, GH], 'links': v.get('links', []), 'forecast': v.get('forecast'), 'enc': {'offset': 60, 'scale': 250},
+        'exaggerate': {'land': EX_LAND, 'sea': 4.0, 'walls': 2.2 * 1.2},   # 17 Dec: walls keep their round-3 height (props.py)
         'labels': [[t, x, y, ground(x, y)] for t, x, y in v['labels']],
         'light': {**v['light'], 'ground': ground(*v['light']['xy'])},
         'walls': walls,
         'figure': json.load(open(os.path.join(HERE, v['figure']))) if v.get('figure') else None,
         'waves': meta_waves,
+        'wind': __import__('wind').bake(name) if v.get('waves') else None,   # 15 Dec: wind lines from the guide's own config (wind.py)
         'credits': ('Heights: Environment Agency LIDAR Composite DTM (OGL v3). ' if LAND_SRC == 'ea' else 'Heights: contains OS data \u00a9 Crown copyright and database right 2026 (OS Terrain 50, OGL v3). ') + 'Depths: EMODnet Bathymetry (CC BY 4.0). '
                    'Imagery: Sentinel-2 cloudless 2016 by EOX IT Services GmbH, contains modified Copernicus Sentinel data (CC BY 4.0). '
                    'Coastline: © OpenStreetMap contributors (ODbL).',
     }
     json.dump(meta, open(os.path.join(out, 'meta.json'), 'w'), separators=(',', ':'))
+    if meta['wind']:
+        __import__('cfd').bake(name, out)   # 16 Dec: basic CFD wind field per slice (cfd.py) -> wind-<SLICE>.png, meta.wind.cfd
+    if meta['waves']:
+        __import__('chop').bake(name)   # 18 Dec round 10: wind-chop fetch map per slice (chop.py) -> chop-<SLICE>.png, meta.chop
+    if os.path.exists(os.path.join(cache, 'emodnet-ring.tif')):
+        __import__('edge').bake(name)   # 18 Dec edge round: outer ring for ?edge=1 (edge.py) -> ring-*.webp, ring-height.png, meta.edge
     for f in sorted(os.listdir(out)):
         print(f, os.path.getsize(os.path.join(out, f)) // 1024, 'KB')
     print('H range', float(H.min()), float(H.max()))
