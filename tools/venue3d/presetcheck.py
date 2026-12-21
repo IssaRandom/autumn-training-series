@@ -9,8 +9,7 @@ Per preset Dxxx (wind / swell FROM xxx deg):
   swell  travel time must grow along the swell's travel direction (gradient angle over open water with a long clear
          run upwind, error in deg) and the
          amplitude must be > 0 on water somewhere
-Exit 1 if the wind is off by more than 20 deg, the swell by more than 35 deg (swells from the north wrap round the land
-in the guide's own model: its N slice reads +22.6), or the chop is not calmer in the lee of land than off a lee shore.
+Exit 1 if the wind is off by more than 20 deg, the swell by more than 25 deg, or the chop is not calmer in the lee of land than off a lee shore.
 """
 import json, math, os, sys
 
@@ -40,6 +39,8 @@ def main(name='weymouth'):
         # wind
         w = np.asarray(Image.open(os.path.join(d3, f'wind-{sid}.png')).convert('RGB'), np.float32)
         u = (w[..., 0] - 128) / 50; v = (w[..., 1] - 128) / 50
+        mg = round(meta['wind']['cfd'].get('margin', 0) / meta['wind']['cfd']['cell'])   # 21 Dec: the png runs past the box
+        if mg: u, v = u[mg:-mg, mg:-mg], v[mg:-mg, mg:-mg]
         land = np.asarray(Image.fromarray((H > 0).astype(np.uint8) * 255).resize((u.shape[1], u.shape[0]), Image.BILINEAR)) > 127
         far = ndimage.distance_transform_edt(~land) * meta['wind']['cfd']['cell'] > 3000
         mu, mv = u[far].mean(), v[far].mean()
@@ -66,13 +67,11 @@ def main(name='weymouth'):
         ok = (a > .05) & sea & (c > .8)   # open water with a long clear run upwind: the swell should run straight there
         serr = ang(math.degrees(math.atan2(gx[ok].mean(), -gy[ok].mean())) - (b + 180)) if ok.any() else float('nan')
         amp = float((a > .05).mean())
-        # swell: reported, not failed. North-ish swells wrap round the land in the guide's wave model (D000 is identical to
-        # the guide's own N slice: +22.6 deg), so a bend there is the model, not a bake error. > 35 deg would be a bug.
-        flag = abs(werr) > 20 or (not math.isnan(serr) and abs(serr) > 35) or dn < up
+        # swell: the crests may turn with the depth (up to ~20 deg over the whole open water), more would be a bug
+        flag = abs(werr) > 20 or (not math.isnan(serr) and abs(serr) > 25) or dn < up
         bad += flag
         print(f"{sid} | {werr:+6.1f}   {spd:4.2f} | {up:.2f} / {dn:.2f}     | {serr:+6.1f}   {amp:.0%}" + ('   <-- CHECK' if flag else ''))
     print('all presets OK' if not bad else f'{bad} preset(s) to check')
-    print('(swell from 300-045 deg bends 20-33 deg: wrapping round the land, same as the guide\'s own N slice)')
     return bad
 
 

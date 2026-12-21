@@ -6,27 +6,31 @@ python tools/venue3d/cfd.py weymouth --bear 225 --report   print the speed-up at
 The model (16 Dec, James: "show compression near the Bill"):
   * The air is a layer between the ground z(x, y) and a flat lid at TOP = 1.2 x the Bill's height (Isle of Portland's
     highest ground, measured from height.png inside VENUES[v]['cfd']['bill_box']). Column depth h = TOP - max(z, 0).
-    Ground at or above the lid is solid (h = a tiny floor, so almost no air gets through).
+    Ground above the Bill's height is squeezed under the lid (soft_cap), never solid.
   * Mass conservation in the layer: div(h u) = 0, with an irrotational velocity u = grad(phi) (potential flow):
     div(h grad(phi)) = 0, a 5-point finite-volume Poisson problem, harmonic-mean face conductances.
-  * Far field: phi = U . r on the outer edge (uniform breeze of speed 1 from the slice bearing).
+  * Far field: phi = U . r on the outer edge (uniform breeze of speed 1 from the slice bearing). 21 Dec: that edge is 25 km
+    past the box over real terrain (domain.py), eased to flat before it, so the box edge no longer bends the wind.
   So air squeezed over Portland's high ground speeds up, and most of it is pushed round the island: faster on the
   flanks (with a SW breeze: the Chesil / west side of Portland Harbour, by the north end of the island), slower in
   front and behind. No wake, no friction, no stability: it is "basic CFD", a cheap, honest picture of compression.
 
 Output per slice: wind-<SLICE>.png, RGB 8-bit, R/G = u/v (east/south) as 128 + 50 * component (so +-2.56 x the breeze),
-B = 255 * min(speed / 2, 1). Grid = the model box at meta.wind.cfd.cell metres, rows north to south like height.png.
+B = 255 * min(speed / 2, 1). Grid = the model box + meta.wind.cfd.margin on every side, at meta.wind.cfd.cell metres, rows north to south like height.png.
 """
 import json, math, os, sys
 
 import numpy as np
 from PIL import Image
 from scipy import ndimage, sparse
-from scipy.sparse.linalg import spsolve
+from scipy.sparse.linalg import splu
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, '..', '..', 'autumn-training-series')
 sys.path.insert(0, HERE)
+PAD = 25000            # metres of real terrain past the box that the flow is worked out over (21 Dec; was 3 km of copied edge)
+TAPER = (9000, 21000)  # metres past the box where that terrain eases down to flat
+OUT_MARGIN = 3000      # metres past the box kept in wind-<SLICE>.png, so tracers can live off the map before drifting in
 
 
 def heights(out):
@@ -56,47 +60,62 @@ def top_of(H, box, bill_box):
     return bill, 1.2 * bill
 
 
-def solve(z, top, bear, cell, floor=.01, pad=30):
-    """Thin-layer potential flow. Returns u (east), v (south) in units of the open-sea breeze, and the depth h.
-    The terrain is padded by `pad` cells (edge values) so the fixed far-field edge sits away from the coast, then cropped;
-    speeds are divided by the median over open sea (> 2 km from land), so 1 = the breeze out at sea."""
-    z0 = z
-    z = np.pad(z, pad, mode='edge')
+def soft_cap(z, bill, top, over=60.0):
+    """Ground above the Bill's height is squeezed under the lid (never solid): the Dorset ridge behind Weymouth is 200 to
+    300 m high, and as a solid wall right on the old box edge it threw the north edge's speeds out by up to 10x."""
+    room = .85 * (top - bill)
+    return np.where(z > bill, bill + room * (1 - np.exp(-(z - bill) / over)), z)
+
+
+def solve_basis(z, top, cell):
+    """Thin-layer potential flow for a unit breeze blowing east and one blowing south, on the whole wide grid. The
+    equation is linear, so every wind direction is a mix of these two: ux * east + uy * south. One factorisation."""
     gh, gw = z.shape
-    h = np.maximum(top - z, floor * top)          # at or above the lid: solid, a trickle only
-    b = math.radians(bear)
-    Ux, Uy = -math.sin(b), math.cos(b)           # the way the air moves (bear = where it comes from), y south
+    h = top - np.maximum(z, 0)
     X = (np.arange(gw) + .5) * cell; Y = (np.arange(gh) + .5) * cell
-    phi_far = Ux * X[None, :] + Uy * Y[:, None]  # uniform breeze
     n = gw * gh; idx = np.arange(n).reshape(gh, gw)
     edge = np.zeros((gh, gw), bool); edge[0] = edge[-1] = edge[:, 0] = edge[:, -1] = True
     rows, cols, vals = [], [], []
-    rhs = np.zeros(n)
-    diag = np.zeros((gh, gw))
+    diag = np.zeros(n)
     # interior faces, harmonic mean of the two columns (a thin column chokes the face)
     for (sl_a, sl_b) in (((slice(None), slice(0, -1)), (slice(None), slice(1, None))),
                          ((slice(0, -1), slice(None)), (slice(1, None), slice(None)))):
         ha, hb = h[sl_a], h[sl_b]
-        k = 2 * ha * hb / (ha + hb)
-        ia, ib = idx[sl_a].ravel(), idx[sl_b].ravel(); kk = k.ravel()
+        kk = (2 * ha * hb / (ha + hb)).ravel()
+        ia, ib = idx[sl_a].ravel(), idx[sl_b].ravel()
         rows += [ia, ib]; cols += [ib, ia]; vals += [-kk, -kk]
-        np.add.at(diag.ravel(), ia, kk); np.add.at(diag.ravel(), ib, kk)
-    A = sparse.coo_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(n, n)).tocsr()
-    A = A + sparse.diags(diag.ravel())
-    # Dirichlet edge: phi = far field
-    e = edge.ravel(); pf = phi_far.ravel()
-    rhs -= A[:, e] @ pf[e]
-    inner = ~e
-    Ai = A[inner][:, inner]
-    phi = pf.copy()
-    phi[inner] = spsolve(Ai.tocsc(), rhs[inner])
-    phi = phi.reshape(gh, gw)
-    v, u = np.gradient(phi, cell)                # rows = y (south), cols = x (east)
-    crop = (slice(pad, -pad), slice(pad, -pad))
-    u, v, h = u[crop], v[crop], h[crop]
-    sea = z0 <= .5
-    ref = np.median(np.hypot(u, v)[sea & (ndimage.distance_transform_edt(sea) * cell > 2000)])
-    return u / ref, v / ref, h
+        diag += np.bincount(ia, kk, n) + np.bincount(ib, kk, n)
+    A = (sparse.coo_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(n, n)).tocsr()
+         + sparse.diags(diag)).tocsr()
+    e = edge.ravel(); inner = ~e
+    Ai = A[inner][:, inner].tocsc(); Ae = A[inner][:, e]
+    lu = splu(Ai, permc_spec='MMD_AT_PLUS_A', diag_pivot_thresh=0, options={'SymmetricMode': True})
+    out = []
+    for far in (np.broadcast_to(X[None, :], (gh, gw)), np.broadcast_to(Y[:, None], (gh, gw))):
+        phi = far.ravel().copy()                 # fixed edge: phi = the plain breeze (flat ground there, see taper)
+        phi[inner] = lu.solve(-(Ae @ phi[e]))
+        v, u = np.gradient(phi.reshape(gh, gw), cell)
+        out.append((u, v))
+    return out
+
+
+def wide_basis(name, bill, top, cell, cfg):
+    """The two basis flows cropped to the model box + OUT_MARGIN. Real terrain runs PAD metres past the box; it is eased
+    down to nothing between TAPER[0] and TAPER[1] so the fixed outer edge only ever meets flat ground."""
+    from domain import terrain
+    from venues import VENUES
+    M0 = 40000
+    H, _, _ = terrain(name, cell, M0)
+    k = int((M0 - PAD) / cell); H = H[k:-k, k:-k]
+    gh, gw = H.shape; p = PAD / cell
+    dx = np.maximum(np.maximum(p - np.arange(gw) - .5, np.arange(gw) + .5 - (gw - p)), 0)
+    dy = np.maximum(np.maximum(p - np.arange(gh) - .5, np.arange(gh) + .5 - (gh - p)), 0)
+    r = np.hypot(dx[None, :], dy[:, None]) * cell
+    w = np.clip((TAPER[1] - r) / (TAPER[1] - TAPER[0]), 0, 1); w = w * w * (3 - 2 * w)
+    z = soft_cap(np.maximum(H, 0), bill, top)
+    basis = solve_basis(z * w, top, cell)
+    c = int((PAD - OUT_MARGIN) / cell); crop = (slice(c, -c), slice(c, -c))
+    return [(u[crop], v[crop]) for u, v in basis], np.maximum(H, 0)[crop]
 
 
 def lee(z, bear, cell, reach=30.0, max_dist=5000, depth=.7):
@@ -150,14 +169,18 @@ def bake(name, out=None, report=False, bears=None):
     H, meta = heights(out)
     box = meta['box']; cell = cfg['cell']
     bill, top = top_of(H, box, cfg['bill_box'])
-    z = grid(H, box, cell)
+    basis, z = wide_basis(name, bill, top, cell, cfg)
+    m = OUT_MARGIN; box = [box[0] - m, box[1] - m, box[2] + m, box[3] + m]      # from here on: the box the png covers
     slices = bears or [(s['id'], s['bear']) for s in meta['wind']['slices']]
+    sea = z <= .5
+    off = sea & (ndimage.distance_transform_edt(sea) * cell > 2000)
     res = {}
     for sid, bear in slices:
-        u, v, h = solve(z, top, bear, cell)
+        b = math.radians(bear); Ux, Uy = -math.sin(b), math.cos(b)             # the way the air moves (y south)
+        u, v = (Ux * basis[0][k] + Uy * basis[1][k] for k in (0, 1))
+        ref = np.median(np.hypot(u, v)[off]); u, v = u / ref, v / ref            # 1 = the breeze out at sea
         if os.environ.get('V3D_LEE') == '1':                       # 17 Dec night: the wind shadow now lives in the viewer
-            sh = lee(z, bear, cell); u, v = u * sh, v * sh         # (venue3d.js buildObs, slider wind.dl), so the png is the
-                                                                   # bare flow; V3D_LEE=1 for the old baked shadow
+            sh = lee(z, bear, cell); u, v = u * sh, v * sh         # (venue3d.js buildObs, slider wind.dl); this = the old baked one
         s = np.hypot(u, v)
         res[sid] = (u, v, s)
         left, rest, nl, nr = harbour_sides(s, z, box, cell, cfg)
@@ -167,9 +190,9 @@ def bake(name, out=None, report=False, bears=None):
         if not report:
             Image.fromarray(encode(u, v)).save(os.path.join(out, f'wind-{sid}.png'), optimize=True)
     gh, gw = z.shape
-    info = {'cell': cell, 'grid': [gw, gh], 'top': round(top, 1), 'bill': round(bill, 1), 'enc': {'mid': 128, 'k': 50},
+    info = {'cell': cell, 'grid': [gw, gh], 'margin': OUT_MARGIN, 'top': round(top, 1), 'bill': round(bill, 1), 'enc': {'mid': 128, 'k': 50},
             'model': '2D thin-layer potential flow, lid 1.2 x Bill height (tools/venue3d/cfd.py)'}
-    print(f"lid {top:.0f} m = 1.2 x Bill {bill:.0f} m; grid {gw} x {gh} at {cell} m; solid cells (ground >= lid) {(z >= top).sum()}")
+    print(f"lid {top:.0f} m = 1.2 x Bill {bill:.0f} m; grid {gw} x {gh} at {cell} m; worked out {PAD // 1000} km past the box")
     if not report:
         path = os.path.join(out, 'meta.json')
         meta = json.load(open(path, encoding='utf-8'))

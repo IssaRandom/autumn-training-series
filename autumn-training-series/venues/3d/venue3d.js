@@ -49,13 +49,21 @@ const HAZE_GLSL = /* glsl */`
     float air = 0.3 * (1.0 - exp(-max(d - fogNear, 0.0) / hazeL));
     return max(max(air, smoothstep(fogFar * 0.4, fogFar, past)), smoothstep(-0.075, -0.004, up) * smoothstep(18.0, 40.0, d));
   }`;
-// 21 Dec round 4 (James: tracers "almost impossible to see with the sunglare"): five tracer looks to pick from, 0 = the old one.
-// w = width x, lo / hi = narrowest / widest on screen (CSS px, whole ribbon with its outline), len = length x, den = how many.
-// The old ribbon was 1.3-5 device px with nothing round it, so white glint swallowed it. All five carry their own contrast.
-// Pick with ?tracer=0..5, data-tracer="n" on the block, or el.v3d.setTracer(n) live.
+// Tracer looks, 0 = the first one, 1 = outlined (James's favourite of round 4, "but a little cartooning"). 21 Dec round 5: 2.. are
+// steps between the two, most with no outline. w = width x, lo / hi = narrowest / widest on screen (CSS px, whole ribbon),
+// len = length x, den = how many; vib = colour strength (0 near white .. .5 the old colours .. 1 vivid), op = opacity,
+// ink = strength of the dark edge (0 = none), core = share of the width that is colour (the rest is the dark edge, which
+// always fades outwards), soft = how much of the colour's own edge is feathered (0 crisp .. 1 all of it).
+// Pick with ?tracer=0..9, data-tracer="n" on the block, or el.v3d.setTracer(n) / el.v3d.wind.tuneTracer({ op: .6 }) live.
 const TRACERS = [{ n: 'Before', w: 1, lo: 0, hi: 0, len: 1, den: 1 }, { n: 'Outlined', w: 2.2, lo: 5.5, hi: 10, len: 1.1, den: .8 },
-  { n: 'White comets', w: 2.4, lo: 6.5, hi: 12, len: 1.25, den: .75 }, { n: 'Arrows', w: 3.6, lo: 12, hi: 17, len: .95, den: .45 },
-  { n: 'Dark ink', w: 2, lo: 5, hi: 9, len: 1.15, den: .8 }, { n: 'Dashes', w: 2, lo: 5.5, hi: 10, len: 1.9, den: .5 }];
+  { n: 'Hairline', w: 1.9, lo: 4.5, hi: 8, len: 1.1, den: .85, vib: .8, op: .95, ink: .5, core: .72, soft: .15 },
+  { n: 'Soft shadow', w: 2.2, lo: 5.5, hi: 10, len: 1.15, den: .8, vib: .75, op: .9, ink: .38, core: .58, soft: .45 },
+  { n: 'Vivid', w: 1.3, lo: 3, hi: 5.5, len: 1.1, den: .85, vib: 1, op: .95, ink: 0, core: 1, soft: .35 },
+  { n: 'Natural', w: 1.3, lo: 3, hi: 5.5, len: 1.15, den: .9, vib: .5, op: .85, ink: 0, core: 1, soft: .5 },
+  { n: 'Sheer', w: 1.7, lo: 4, hi: 7.5, len: 1.25, den: .85, vib: .9, op: .5, ink: 0, core: 1, soft: .6 },
+  { n: 'Fine', w: .9, lo: 2, hi: 3.6, len: 1.3, den: 1.1, vib: .9, op: .95, ink: 0, core: 1, soft: .3 },
+  { n: 'Pale', w: 1.4, lo: 3.4, hi: 6, len: 1.2, den: .85, vib: .12, op: .85, ink: .2, core: .62, soft: .5 },
+  { n: 'Whisper', w: 1.2, lo: 2.8, hi: 5, len: 1.35, den: 1, vib: .35, op: .55, ink: 0, core: 1, soft: .7 }];
 const THREE_URL = new URL('../../assets/vendor/three-0.170.min.js', import.meta.url).href;
 let threeP = null;
 
@@ -792,7 +800,7 @@ async function build(el) {
     for (let n = 0, o = 0; n < N; n++) for (let i = 0; i < M; i++) { const v = (n * S + i) * 2; idx.set([v, v + 2, v + 1, v + 1, v + 2, v + 3], o); o += 6; }
     g.setAttribute('position', pos); g.setAttribute('tg', tg); g.setAttribute('ak', ak); g.setAttribute('q', new THREE.BufferAttribute(q, 2));
     g.setIndex(new THREE.BufferAttribute(idx, 1));
-    const wu = { res: { value: new THREE.Vector2(1, 1) }, hw: { value: .01 }, fogNear: uni.fogNear, fogFar: uni.fogFar, sty: { value: 0 }, wpx: { value: new THREE.Vector2(1.3, 5) } };
+    const wu = { res: { value: new THREE.Vector2(1, 1) }, hw: { value: .01 }, fogNear: uni.fogNear, fogFar: uni.fogFar, sty: { value: 0 }, wpx: { value: new THREE.Vector2(1.3, 5) }, look: { value: new THREE.Vector4(1, 1, 0, 1) }, soft: { value: 0 } };
     const mat = new THREE.ShaderMaterial({
       uniforms: wu, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,   // else three draws a transparent DoubleSide mesh twice
       vertexShader: /* glsl */`
@@ -812,20 +820,25 @@ async function build(el) {
           gl_Position = c;
         }`,
       fragmentShader: /* glsl */`
-        varying vec2 vQ; varying float vA, vK; uniform float sty;
+        varying vec2 vQ; varying float vA, vK; uniform float sty, soft; uniform vec4 look;
         void main() {
-          if (sty > 0.5) {   // 21 Dec round 4: the five tracer looks (TRACERS). t = tail 0 .. head 1, y = 0 centre .. 1 edge
+          if (sty > 0.5) {   // t = tail 0 .. head 1, y = 0 centre .. 1 edge
             float t = vQ.x, y = abs(vQ.y), aa = fwidth(vQ.y), k = vK;
             const vec3 navy = vec3(0.01, 0.06, 0.16);
             vec3 viv = k < 1.0 ? mix(vec3(0.36, 0.82, 1.0), vec3(0.20, 0.96, 0.40), smoothstep(0.45, 1.0, k)) : mix(vec3(0.20, 0.96, 0.40), vec3(1.0, 0.45, 0.05), smoothstep(1.0, 1.5, k));
-            float h, core, al = smoothstep(0.0, 0.35, t), ink = 0.8; vec3 cc = viv, oc = navy;
-            if (sty < 1.5) { h = mix(0.45, 1.0, t) * sqrt(clamp((1.0 - t) / 0.06, 0.0, 1.0)); core = h * 0.56; }                    // 1 outlined
-            else if (sty < 2.5) { h = (0.2 + 0.8 * t * t) * sqrt(clamp((1.0 - t) / 0.12, 0.0, 1.0)); core = h * 0.52; cc = vec3(1.0); ink = 0.85; }   // 2 white comet
-            else if (sty < 3.5) { float b = 1.0 - t; h = b < 0.4 ? b / 0.4 : 0.36; core = b < 0.4 ? (b < 0.375 ? h - 0.24 : 0.14) : 0.16; ink = 0.85; }   // 3 arrow
-            else if (sty < 4.5) { h = mix(0.4, 1.0, t) * sqrt(clamp((1.0 - t) / 0.06, 0.0, 1.0)); core = h * 0.5; cc = navy; oc = vec3(1.0); ink = 0.95; }  // 4 dark ink, white edge
-            else { float m = fract(t * 4.0), e = min(m, 0.66 - m); h = e > 0.0 ? 1.0 : 0.0; core = e > 0.07 ? 0.55 : 0.0; al = smoothstep(0.0, 0.5, t); }  // 5 dashes
-            float inC = core > 0.0 ? 1.0 - smoothstep(core - aa, core + aa, y) : 0.0, inH = h > 0.0 ? 1.0 - smoothstep(h - 1.5 * aa, h, y) : 0.0;
-            gl_FragColor = vec4(pow(mix(oc, cc, inC), vec3(2.2)), max(inC, inH * ink) * al * vA);
+            float h = mix(0.45, 1.0, t) * sqrt(clamp((1.0 - t) / 0.06, 0.0, 1.0)); vec4 o;
+            if (sty < 1.5) {   // 1 outlined, exactly as in round 4
+              float core = h * 0.56, inC = core > 0.0 ? 1.0 - smoothstep(core - aa, core + aa, y) : 0.0, inH = h > 0.0 ? 1.0 - smoothstep(h - 1.5 * aa, h, y) : 0.0;
+              o = vec4(mix(navy, viv, inC), max(inC, inH * 0.8) * smoothstep(0.0, 0.35, t));
+            } else {   // round 5: look = (vib, op, ink, core), soft
+              vec3 nat = k < 1.0 ? mix(vec3(0.66, 0.85, 1.0), vec3(0.27, 0.83, 0.42), smoothstep(0.45, 1.0, k)) : mix(vec3(0.27, 0.83, 0.42), vec3(1.0, 0.54, 0.12), smoothstep(1.0, 1.5, k));
+              vec3 cc = look.x < 0.5 ? mix(mix(nat, vec3(1.0), 0.8), nat, look.x * 2.0) : mix(nat, viv, look.x * 2.0 - 1.0);
+              float core = h * look.w, inC = core > 0.0 ? 1.0 - smoothstep(min(core * (1.0 - soft), core - aa), core + aa * 0.5, y) : 0.0;
+              float edge = look.z > 0.0 && h > 0.0 ? look.z * (1.0 - smoothstep(core * 0.8, h, y)) : 0.0;
+              float ca = inC * look.y, a = ca + edge * (1.0 - ca);             // colour laid over its own soft dark edge
+              o = vec4((cc * ca + navy * edge * (1.0 - ca)) / max(a, 1e-4), a * smoothstep(0.0, 0.6, t));
+            }
+            gl_FragColor = vec4(pow(o.rgb, vec3(2.2)), o.a * vA);
             #include <colorspace_fragment>
             return;
           }
@@ -846,7 +859,14 @@ async function build(el) {
     for (let n = 0; n < N; n++) P.push({ x: 0, y: 0, age: 9, max: 0, k: null, h: null, ph: 0 });
     wind.setTracer = n => {
       const T = TRACERS[n]; if (!T) return; const pr = Math.min(devicePixelRatio, PHONE ? 1.75 : 2);
-      wind.sty = +n; wu.sty.value = +n; wu.wpx.value.set(...(n > 0 ? [T.lo * pr, T.hi * pr] : [1.3, 5]));
+      wind.sty = +n; wu.sty.value = +n; wu.wpx.value.set(...(n > 0 ? [T.lo * pr, T.hi * pr] : [1.3, 5])); wind.T = { ...T };
+      if (n > 1) { wu.look.value.set(T.vib, T.op, T.ink, T.core); wu.soft.value = T.soft; }
+    };
+    // test page sliders: change the current look without touching TRACERS. size = x the style's own width
+    wind.tuneTracer = o => {
+      if (wind.sty < 2) return; const T = Object.assign(wind.T, o), B = TRACERS[wind.sty], z = T.size || 1, pr = Math.min(devicePixelRatio, PHONE ? 1.75 : 2);
+      T.w = B.w * z; wu.wpx.value.set(B.lo * pr * z, B.hi * pr * z); if (T.ink > 0 && B.ink === 0) T.core = .6; else T.core = B.core;
+      wu.look.value.set(T.vib, T.op, T.ink, T.core); wu.soft.value = T.soft; moving = true;
     };
     wind.setTracer(wind.sty);
     const N0 = PHONE ? 480 : 960;   // tracers when zoomed in (d 3): the density James likes
@@ -886,7 +906,7 @@ async function build(el) {
     };
     // 16 Dec: basic CFD (tools/venue3d/cfd.py): thin-layer flow under a lid 20% above the Bill, one 100 m grid of the
     // local wind (u east, v south, 1 = the open-sea breeze) per slice, ~24 KB, fetched when the slice is picked.
-    const CF = WN.cfd, flows = {};
+    const CF = WN.cfd, FM = (CF && CF.margin) || 0, flows = {};   // FM: metres the flow grid runs past the box (21 Dec)
     let flow = null;
     const loadFlow = id => flows[id] || (flows[id] = (async () => {
       const bmp = await createImageBitmap(await (await fetch(base + 'wind-' + id + '.png')).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
@@ -898,7 +918,7 @@ async function build(el) {
     })());
     const flowAt = (x, y) => {   // bilinear, cell centres; outside the grid = the plain breeze
       const f = flow; if (!f) return null;
-      const fx = (x - meta.box[0]) / CF.cell - .5, fy = (y - meta.box[1]) / CF.cell - .5;
+      const fx = (x - meta.box[0] + FM) / CF.cell - .5, fy = (y - meta.box[1] + FM) / CF.cell - .5;
       const i = Math.max(0, Math.min(f.w - 2, fx | 0)), j = Math.max(0, Math.min(f.h - 2, fy | 0));
       const a = Math.max(0, Math.min(1, fx - i)), b = Math.max(0, Math.min(1, fy - j)), q = j * f.w + i;
       const bl = A => (A[q] * (1 - a) + A[q + 1] * a) * (1 - b) + (A[q + f.w] * (1 - a) + A[q + f.w + 1] * a) * b;
@@ -910,16 +930,26 @@ async function build(el) {
     // water look EMPTIER; spawn with odds ~ exp(6(k-1)) (up to 6 tries): the CFD's 10-20% squeeze becomes ~2x the tracers.
     // 17 Dec pm: only on the model (zoomed out, most of the spawn circle was off the box = invisible tracers), and the
     // odds never drop below k 0.7's, so the sheltered lee still has (slow, short, blue) tracers instead of none.
-    const inBox = (x, y) => { const u = (x - meta.box[0]) / (meta.box[2] - meta.box[0]), v = (y - meta.box[1]) / (meta.box[3] - meta.box[1]); return u > .05 && u < .95 && v > .04 && v < .96; };
-    const spawn = (p, tx, ty, R, anywhere) => {
-      const [dx, dy] = wind.dir;
-      for (let tries = 0; tries < 10; tries++) {
-        if (anywhere) { const r = R * Math.sqrt(Math.random()), a = Math.random() * 6.2832; p.x = tx + r * Math.cos(a); p.y = ty + r * Math.sin(a); }
-        else { const s = (Math.random() * 2 - 1) * R; p.x = tx - dx * R * .9 - dy * s; p.y = ty - dy * R * .9 + dx * s; }   // upwind edge
-        if (!inBox(p.x, p.y)) { anywhere = true; continue; }   // upwind edge off the model: try anywhere instead
-        if (Math.random() < .35 * Math.exp(6 * (Math.min(Math.max(gustK(wind.kAt(p.x, p.y), p.x, p.y), .7), 1.6) - 1))) break;   // k 1.1 -> x1.8 odds, 0.85 -> x0.4
+    // 21 Dec round 5 (James: "the boundaries are causing some interference ... clustering"): tracers used to start on a straight
+    // line across the wind (3 in 10) and only inside the box, so they bunched along its upwind edge (11x the normal
+    // number in a northerly). Now they start evenly over an area that reaches past the box on the UPWIND side (live.x0..y1, up
+    // to FM metres, on the wide flow of cfd.py) and is moved upwind by the distance a tracer drifts in half a life, so they
+    // arrive on the map already spread out. Out there they are worked out but not drawn.
+    const live = { x0: 0, y0: 0, x1: 0, y1: 0, sh: 0 };
+    // crowding: slow air behind a coast or hill holds on to its tracers, so they piled up in lanes. OCC counts them once a frame
+    // and windStep ages the ones in a cell with more than its share faster (fast water may hold up to 1.6x)
+    const OCN = 20, OCC = new Uint16Array(OCN * OCN), occ = { x: 0, y: 0, c: 1, mean: 1 };   // tracers per cell of a 20 x 20 grid over the view circle
+    const occAt = (x, y) => { const i = Math.floor((x - occ.x) / occ.c), j = Math.floor((y - occ.y) / occ.c); return i < 0 || j < 0 || i >= OCN || j >= OCN ? -1 : j * OCN + i; };
+    const spawn = (p, tx, ty, R) => {
+      const [dx, dy] = wind.dir, ox = tx - dx * live.sh, oy = ty - dy * live.sh;
+      for (let tries = 0; tries < 12; tries++) {
+        const r = R * Math.sqrt(Math.random()), a = Math.random() * 6.2832; p.x = ox + r * Math.cos(a); p.y = oy + r * Math.sin(a);
+        if (p.x < live.x0 || p.x > live.x1 || p.y < live.y0 || p.y > live.y1) continue;
+        // over land the pull toward fast air is halved: the hill tops are always "fast", and drew a clump each
+        const k = Math.min(Math.max(gustK(wind.kAt(p.x, p.y), p.x, p.y), .7), 1.6), land = hAt(p.x, p.y) > 2;
+        if (Math.random() < .35 * (land ? Math.min(Math.exp(3 * (k - 1)), 1.5) : Math.exp(6 * (k - 1)))) break;   // k 1.1 -> x1.8 odds, 0.85 -> x0.4
       }
-      p.age = 0; p.max = 1.3 + Math.random() * 1.7; p.k = null; p.ph = Math.random() * 6.2832;
+      p.max = 1.3 + Math.random() * 1.7; p.age = p.first ? Math.random() * .75 * p.max : 0; p.k = null; p.ph = Math.random() * 6.2832;   // first: mixed ages, or they all blink out together
     };
     // 17 Dec late: what the land upwind does to the air. obs = how far the ground under a point sits below the high ground
     // upwind of it (metres, real), fading over 3 km downwind of the hill: 0 in open water or on a summit, ~150 in the
@@ -1039,7 +1069,7 @@ async function build(el) {
       wind.relee = () => { if (!wind.id) return; const t0 = performance.now(); ({ o: obs, f: shade } = buildObs(wind.id)); env = buildEnv(wind.id); wind.leeMs = Math.round(performance.now() - t0); };
       wind.kAt = (x, y) => { const f = flowAt(x, y); return (f ? Math.hypot(f[0], f[1]) * shadeAt(x, y) : mulAt(gk, x, y) / WN.base) * zk(x, y); };
       if (CF) { flow = flows[id] && flows[id].done ? flows[id].done : null; if (wind.live) wind.fetch(id); }
-      P.forEach(p => { p.age = 9; p.max = 0; p.first = true; });
+      P.forEach(p => { p.age = 9; p.max = 0; p.first = true; }); wind.t0 = wind.t;   // t0: the new lines fade in together
       moving = true;
     };
     const [BX0, BY0, BX1, BY1] = meta.box;
@@ -1047,7 +1077,7 @@ async function build(el) {
       const dt = Math.min(Math.max(t - wind.t, 0), .1); wind.t = t;
       if (!wind.on) return;
       const d = view.d || fitDist(), tx = view.t.x * KM + cx, ty = view.t.z * KM + cy;
-      const T = TRACERS[wind.sty], R = d * KM * .6, V = d * KM * .11 * wind.str, V0 = d * KM * .11, hov = d * .016, w = d * .0017 * T.w, [dx, dy] = wind.dir;
+      const T = wind.T, R = d * KM * .6, V = d * KM * .11 * wind.str, V0 = d * KM * .11, hov = d * .016, w = d * .0017 * T.w, [dx, dy] = wind.dir;
       const ek = 1 - Math.exp(-dt * 7.5);
       const PA = pos.array, TA = tg.array, KA = ak.array, X = new Float32Array(S), Yy = new Float32Array(S), H = new Float32Array(S), G = new Float32Array(S), Gm = new Float32Array(M);
       wu.hw.value = w;
@@ -1055,19 +1085,33 @@ async function build(el) {
       // cover (spawn circle clipped to the model), A0 = the same zoomed in (d 3). nAct = N0 * (A / A0)^(1 - wind.zd):
       // zd 1 = the old behaviour (same count at every zoom, so sparse on the water when zoomed out), zd 0 = the same
       // density on the water at every zoom (capped at N). wind.zd is the test slider (?tune).
+      const up = Math.min(FM, V * .9) , D5 = .05; live.sh = Math.min(V * .75, R * .4);
+      live.x0 = BX0 + (BX1 - BX0) * D5 - up * Math.max(dx, 0) * 1.3; live.x1 = BX1 - (BX1 - BX0) * D5 + up * Math.max(-dx, 0) * 1.3;
+      live.y0 = BY0 + (BY1 - BY0) * D5 - up * Math.max(dy, 0) * 1.3; live.y1 = BY1 - (BY1 - BY0) * D5 + up * Math.max(-dy, 0) * 1.3;
       const side = (c, lo, hi) => Math.max(0, Math.min(c + R, hi) - Math.max(c - R, lo));
       const A = side(tx, BX0, BX1) * side(ty, BY0, BY1) * .785, R0 = 3 * KM * .6, A0 = 4 * R0 * R0 * .785;
-      const nAct = Math.min(N, Math.round(T.den * N0 * Math.pow(Math.max(A / A0, 1), 1 - wind.zd)));
+      // + the ones upwind of the map that are not drawn (LA / A of them), so the map itself is as full as before
+      const ox = tx - dx * live.sh, oy = ty - dy * live.sh, LA = side(ox, live.x0, live.x1) * side(oy, live.y0, live.y1) * .785;
+      const nAct = Math.min(N, Math.round(T.den * N0 * Math.pow(Math.max(A / A0, 1), 1 - wind.zd) * Math.min(Math.max(A > 0 ? LA / A : 1, 1), 1.5)));
+      const fadeIn = Math.min(1, Math.max(0, (t - (wind.t0 || 0)) / .5));
       if (nAct !== wind.nAct) { for (let n = nAct; n < (wind.nAct || N); n++) { P[n].age = 9; P[n].max = 0; P[n].first = true; } wind.nAct = nAct; g.setDrawRange(0, nAct * M * 6); }
+      occ.c = R * 2.4 / OCN; occ.x = ox - R * 1.2; occ.y = oy - R * 1.2; occ.mean = Math.max(1, nAct * occ.c * occ.c / Math.max(LA, occ.c * occ.c)); OCC.fill(0);
+      for (let n = 0; n < nAct; n++) { const p = P[n]; if (p.age > p.max) continue; const q = occAt(p.x, p.y); if (q >= 0) OCC[q]++; }
       for (let n = 0; n < nAct; n++) {
         const p = P[n], rx = p.x - tx, ry = p.y - ty;
-        if (p.age > p.max || rx * rx + ry * ry > R * R * 1.2) { spawn(p, tx, ty, R, p.first || Math.random() < .7); p.first = false; }
+        if (p.age > p.max || rx * rx + ry * ry > R * R * 2.1) { spawn(p, tx, ty, R); p.first = false; }
         const k = gustK(wind.kAt(p.x, p.y), p.x, p.y); p.k = p.k == null ? k : p.k + (k - p.k) * ek;   // 17 Dec late: + mixed-down gusts   // ease into and out of a zone, like the guide
         const f = flowAt(p.x, p.y), fs = f ? Math.hypot(f[0], f[1]) : 0, [ux, uy] = turn(p.x, p.y, ...(fs > .05 ? steer(p.x, p.y, f[0] / fs, f[1] / fs) : [dx, dy]));   // CFD: bend round Portland; then the swing below hills
         // 17 Dec pm (James: "exaggerate the difference in the speeds"): drawn speed = 1 + (k - 1) x wind.ex, so a 20%
         // squeeze reads as ~45% and the sheltered lee (k ~0.4-0.6) nearly stalls
         const kx = Math.min(Math.max(1 + (p.k - 1) * wind.ex, .2), 2.6);
         const v = V * kx; p.x += ux * v * dt; p.y += uy * v * dt; p.age += dt;
+        { const q = occAt(p.x, p.y), over = q < 0 ? 0 : OCC[q] / (occ.mean * Math.min(Math.max(1 + 2.5 * (p.k - 1), .8), 1.6)) - 1.15; if (over > 0) p.age += dt * Math.min(over * 2.5, 3); }   // crowded: fade out sooner, start again elsewhere
+        const u = (p.x - BX0) / (BX1 - BX0), qq = (p.y - BY0) / (BY1 - BY0);
+        const edge = Math.min(1, Math.max(0, Math.min(u, 1 - u) / .07), Math.max(0, Math.min(qq, 1 - qq) / .06));   // fade where the model fades
+        const rx2 = p.x - tx, ry2 = p.y - ty, rr = Math.sqrt(rx2 * rx2 + ry2 * ry2) / R, far = rr < .65 ? 1 : Math.max(0, 1 - (rr - .65) / .35);   // soft rim: no band of far ticks
+        const al0 = Math.min(1, p.age / .3) * Math.min(1, Math.max(0, (p.max - p.age) / .4)) * edge * far * fadeIn;
+        if (al0 <= .004) { for (let o = n * S * 2; o < (n + 1) * S * 2; o++) KA[o * 2] = 0; continue; }   // off the map or not born yet: worked out, not drawn
         // trace the tail back along the flow (curves round Portland too); each point floats hov above the ground under it,
         // lifted a little early where the ground ahead rises, so the ribbon bends over a hill like the land
         const L = Math.max(V0 * Math.min(wind.str, 1.3) * kx * .5, V0 * .22) * T.len, st = L / M, bob = hov * (1 + .2 * Math.sin(p.ph + t * 1.4));
@@ -1085,13 +1129,10 @@ async function build(el) {
         // float hov above the envelope, then make sure no segment cuts into the ground between its two ends
         for (let i = 0; i < S; i++) H[i] = Math.max(H[i], G[i]) + bob;
         for (let i = 0; i < M; i++) { const lack = Gm[i] + bob * .6 - (H[i] + H[i + 1]) * .5; if (lack > 0) { H[i] += lack; H[i + 1] += lack; } }
-        const u = (p.x - BX0) / (BX1 - BX0), qq = (p.y - BY0) / (BY1 - BY0);
-        const edge = Math.min(1, Math.max(0, Math.min(u, 1 - u) / .07), Math.max(0, Math.min(qq, 1 - qq) / .06));   // fade where the model fades
-        const rr = Math.sqrt(rx * rx + ry * ry) / R, far = rr < .65 ? 1 : Math.max(0, 1 - (rr - .65) / .35);   // soft rim: no band of far ticks
         // 18 Dec: a tracer gliding off high ground fades out once the air surface floats well clear of the ground (full up to 2x the
         // normal float height, gone by 3.5x), instead of hanging in the air over the lee
         const clr = (envAt(X[M], Yy[M]) - G[M]) / hov, lift2 = Math.min(1, Math.max(0, (3.5 - clr) / 1.5));
-        const al = Math.min(1, p.age / .3) * Math.min(1, Math.max(0, (p.max - p.age) / .4)) * edge * far * lift2;
+        const al = al0 * lift2;
         for (let i = 0; i < S; i++) {
           const a = Math.max(i - 1, 0), b2 = Math.min(i + 1, M);
           const wx = (X[i] - cx) / KM, wz = (Yy[i] - cy) / KM, tx2 = (X[b2] - X[a]) / KM, ty2 = H[b2] - H[a], tz2 = (Yy[b2] - Yy[a]) / KM;

@@ -102,3 +102,12 @@ shader), sea LOD fans, desktop mesh 0.75x. Bench + shots: bench.py, shots.py. Fu
   blotches + grain, soft light edge, 1024 canvas, 48x48 drape grid. `?horse=X,Y` to try other scales.
 - Open for James: default or not, haze strength, height fog (not built, ask), swell fade near the Bill, night look
   (haze night colour set, not shot).
+
+## 21 Dec round 5: calculate past the edge
+- domain.py = one wide terrain grid (40 km past the box, OS Terrain 50 + EMODnet, cached). cfd.py, waves.py and chop.py all
+  use it; only the results are cropped to the box. It reads the built height.png + meta.json, so for a NEW venue run
+  build.py once, then cfd / waves / chop again. Delete cache/<venue>/wide-*.npz when the box or height.png changes.
+- Tracers bunched at the box edge (99th percentile / median: N 5.3 -> 2.4, WSW 4.3 -> 2.0, NW 3.5 -> 1.9, E 2.7 -> 1.9).
+- Swell height left in Weymouth Bay (1 = offshore): NW .30 -> .12, W .16, WSW .26, S .76, SE .93.
+- Bakes: wind 24 directions 6 s, swell 24 in ~10 s (rays 25 s once, cached), chop 24 in 58 s (was ~1 h).
+- Open for James: tracer style + slider numbers, swell fade amount, forecast panel on the guide, merge.

@@ -19,12 +19,16 @@ VENUES = {
         'forecast': {'wind': [-2.44, 50.58], 'sea': [-2.5, 50.5]},
         'figure': 'white-horse.json',                 # Osmington White Horse outline, OSM relation 18899260 (ODbL)
         'light': {'name': 'Portland Bill', 'xy': (-1183, 7906), 'height': 43, 'char': 'Fl(4) 20s'},
-        # 15 Dec: swell layer = the Weymouth guide's own wave model (venues/weymouth/index.html VENUE_EXPLORER), see waves.py
+        # swell layer (waves.py): sectors, gates and labels from the Weymouth guide's VENUE_EXPLORER; box is unused since 21 Dec (domain.py)
         'waves': {
             'box': (-12600, -12800, 15000, 14600), 'cell': 70, 'out_cell': 70, 'length': 650,
             'sectors': [('WSW', 247.5), ('SE', 135), ('N', 0)],
             'labels': {'WSW': 'SW–W', 'SE': 'E–S', 'N': 'NW–NE'},
             'amp': {'WSW': 1, 'SE': .7, 'N': .2}, 'start': 'WSW',
+            'ref': (-4240, 9400),      # where the forecast wave height belongs (forecast 'sea', kept just inside the box)
+            'points': {'bay': (4500, -3500), 'bay entrance': (3000, 1500), 'bill': (-1183, 8900), 'chesil': (-5500, 1500), 'east': (9000, 2000)},
+            # a swell from off the land starts at the coast: north-ish = all of it, NW = Lyme Bay's, NE = the coast east of Weymouth
+            'offland': [((325, 35), (-60000, 60000)), ((280, 325), (-60000, -3000)), ((35, 80), (3000, 60000))],
             'seed': (500, 300),        # inside Portland Harbour: closed to the swell, like the guide
             'gates': [(538, -1236, 598, -1037), (1579, -92, 1834, -26), (1383, 1710, 1262, 1743), (830, 1935, 760, 1990), (-670, -1863, -740, -1900)],
         },

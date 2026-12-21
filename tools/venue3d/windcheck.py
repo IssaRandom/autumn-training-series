@@ -33,6 +33,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 1280, 'height': 800})
     pg.goto(f'http://localhost:{PORT}/venues/3d/bench.html?v=r4&shots=1')
     pg.wait_for_function("document.getElementById('m').classList.contains('v3d-live')", timeout=60000)
+    pg.wait_for_function("(() => { const v = document.getElementById('m').v3d; return v.swellLayer.id && !v.swellLayer.job; })()", timeout=30000)   # 21 Dec: let the live forecast land first, or it turns the wind mid-check
     got = pg.evaluate(JS, {'p': PTS, 'l': LEFT, 'r': REST})
     b.close()
 

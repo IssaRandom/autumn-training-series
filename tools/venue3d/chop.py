@@ -5,8 +5,8 @@ python tools/venue3d/chop.py weymouth     -> venues/<v>/3d/chop-<SLICE>.png + pa
 
 Per slice (direction = meta.wind.slices[].bear, the way the wind comes FROM; the chop follows the wind, not the swell's
 refraction) on a 20 m grid over the model box:
-  fetch    march upwind from every sea cell until land (height.png > 0) or a breakwater (meta.walls) is hit. Leaving
-           the box = open sea upwind (fetch counted as FETCH_OPEN). Height factor f = 1 - exp(-fetch / FETCH_L):
+  fetch    march upwind from every sea cell until land (height.png > 0) or a breakwater (meta.walls) is hit, over
+           the real coast WIDE m past the box too (domain.py); nothing within FETCH_MAX = open sea. Height factor f = 1 - exp(-fetch / FETCH_L):
            0 on a shore with the wind blowing off it (Chesil Beach inside the harbour in a SW), ~0.6 after 3.5 km,
            ~0.95 after 12 km. Calm in the lee of a wall (fetch restarts at 0 there), building again beyond it.
   rebound  sea cells just UPWIND of a breakwater (downwind ray hits a wall within REB_M metres): the chop slaps the
@@ -19,6 +19,7 @@ import json, math, os, sys
 
 import numpy as np
 from PIL import Image, ImageDraw
+from numba import njit, prange
 from scipy import ndimage
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -26,41 +27,43 @@ SITE = os.path.join(HERE, '..', '..', 'autumn-training-series')
 CELL = 20.0           # metres
 FETCH_L = 4000.0      # e-folding fetch for the height factor (metres)
 FETCH_MAX = 15000.0   # march no further than this; still on water = open sea
-FETCH_OPEN = 30000.0  # fetch given to rays that leave the box (open sea upwind)
+WIDE = 15000.0        # metres of real coast past the box that the rays run over
 SPREAD = (-10, -5, 0, 5, 10)   # ray angles round the wind (deg)
 REB_M = 260.0         # rebound band in front of a wall's windward face (metres)
 
 
-def masks(meta, d3):
-    X0, Y0, X1, Y1 = meta['box']
-    gw, gh = round((X1 - X0) / CELL), round((Y1 - Y0) / CELL)
+def masks(name, meta):
+    """Land and breakwater masks on the CELL grid over the box + WIDE metres (21 Dec: real coast past the box edge, so the
+    fetch no longer jumps to 'open sea' where a ray leaves the map)."""
+    from domain import terrain
+    X0, Y0, X1, Y1 = meta['box']; m = int(WIDE / CELL)
+    gw, gh = round((X1 - X0) / CELL) + 2 * m, round((Y1 - Y0) / CELL) + 2 * m
+    d3 = os.path.join(SITE, 'venues', name, '3d')
+    H, WX, WY = terrain(name, 100, 40000)
+    c0 = lambda n, o, w: ((np.arange(n) + .5 - m) * CELL + o - w) / 100 - .5
+    land = ndimage.map_coordinates(H, np.meshgrid(c0(gh, Y0, WY), c0(gw, X0, WX), indexing='ij'), order=1) > 0
     px = np.asarray(Image.open(os.path.join(d3, 'height.png')).convert('RGB'), np.float32)
-    H = (px[..., 0] * 256 + px[..., 1]) / meta['enc']['scale'] - meta['enc']['offset']
-    land = np.asarray(Image.fromarray((H > 0).astype(np.uint8) * 255).resize((gw, gh), Image.BILINEAR)) > 127
+    h = (px[..., 0] * 256 + px[..., 1]) / meta['enc']['scale'] - meta['enc']['offset']
+    land[m:-m, m:-m] = np.asarray(Image.fromarray((h > 0).astype(np.uint8) * 255).resize((gw - 2 * m, gh - 2 * m), Image.BILINEAR)) > 127
     im = Image.new('L', (gw, gh), 0); dr = ImageDraw.Draw(im)
     for poly in meta['walls']:
-        p = [((x - X0) / CELL, (y - Y0) / CELL) for x, y in poly]
+        p = [((x - X0) / CELL + m, (y - Y0) / CELL + m) for x, y in poly]
         dr.polygon(p, fill=255); dr.line(p + [p[0]], fill=255, width=2)   # thin walls still block (>= 2 cells)
-    wall = np.asarray(im) > 0
-    return land, wall, gw, gh
+    return land, np.asarray(im) > 0, gw - 2 * m, gh - 2 * m, m
 
 
-def march(block, gw, gh, ux, uy, sign, max_m):
-    """Distance (m) from every cell along sign*(ux, uy) to the first blocked cell; inf if none within max_m;
-    -1 where the ray left the box first."""
-    ys, xs = np.mgrid[0:gh, 0:gw].astype(np.float32)
-    xs += .5; ys += .5
-    out = np.full((gh, gw), np.inf, np.float32)
-    live = ~block
-    dx, dy = sign * ux, sign * uy
-    for s in range(1, int(max_m / CELL) + 1):
-        ix = np.floor(xs + dx * s).astype(np.int32); iy = np.floor(ys + dy * s).astype(np.int32)
-        gone = live & ((ix < 0) | (iy < 0) | (ix >= gw) | (iy >= gh))
-        out[gone] = -1; live &= ~gone
-        hit = live & block[np.clip(iy, 0, gh - 1), np.clip(ix, 0, gw - 1)]
-        out[hit] = s * CELL; live &= ~hit
-        if not live.any():
-            break
+@njit(parallel=True, cache=True)
+def march(block, gw, gh, m, ux, uy, sign, max_m):
+    """Distance (m) from every cell of the box along sign*(ux, uy) to the first blocked cell; inf if none within max_m."""
+    out = np.full((gh, gw), np.inf, np.float32); dx, dy = sign * ux, sign * uy
+    for j in prange(gh):
+        for i in range(gw):
+            if block[j + m, i + m]: continue
+            x, y = i + m + .5, j + m + .5
+            for s in range(1, int(max_m / CELL) + 1):
+                a, b = int(np.floor(x + dx * s)), int(np.floor(y + dy * s))
+                if a < 0 or b < 0 or a >= block.shape[1] or b >= block.shape[0]: break
+                if block[b, a]: out[j, i] = s * CELL; break
     return out
 
 
@@ -68,8 +71,8 @@ def bake(name='weymouth', slices=None):
     d3 = os.path.join(SITE, 'venues', name, '3d')
     path = os.path.join(d3, 'meta.json')
     meta = json.load(open(path, encoding='utf-8'))
-    land, wall, gw, gh = masks(meta, d3)
-    block = land | wall
+    land, wall, gw, gh, m = masks(name, meta)
+    wide = land | wall; block = wide[m:-m, m:-m]
     X0, Y0, X1, Y1 = meta['box']
     mw, mh = meta['waves']['grid']
     # output vertices (corner to corner) in fine-grid cell coordinates
@@ -84,11 +87,11 @@ def bake(name='weymouth', slices=None):
         f = np.zeros((gh, gw), np.float32)
         for da in SPREAD:
             bb = b + math.radians(da)
-            up = march(block, gw, gh, -math.sin(bb), math.cos(bb), -1, FETCH_MAX)   # distance upwind to land/wall
-            F = np.where(up < 0, FETCH_OPEN, np.where(np.isinf(up), FETCH_MAX, up))
+            up = march(wide, gw, gh, m, -math.sin(bb), math.cos(bb), -1, FETCH_MAX)   # distance upwind to land/wall
+            F = np.where(np.isinf(up), FETCH_MAX, up)
             f += (1 - np.exp(-F / FETCH_L)) / len(SPREAD)
         f[block] = 0
-        dn = march(wall, gw, gh, ux, uy, 1, REB_M)                         # distance downwind to a breakwater
+        dn = march(wall, gw, gh, m, ux, uy, 1, REB_M)                         # distance downwind to a breakwater
         reb = np.where((dn > 0) & np.isfinite(dn), 1 - dn / REB_M, 0) * f
         reb[block] = 0
         # soften to the output grid (70 m): gaussian over the fine grid, then sample at the vertices

@@ -21,7 +21,7 @@
   const V = new URLSearchParams(location.search).get('v') || 'r4';
   const el = document.getElementById('m');
   el.dataset.venue3d = V === 'r2' ? '../weymouth/3d-r2/' : '../weymouth/3d/';
-  const s = document.createElement('script'); s.type = 'module'; s.src = V === 'r2' ? 'venue3d-r2.js' : V === 'r4p' ? 'venue3d-r4p.js?' + Date.now() : V === 'r8' ? 'venue3d-r8.js?' + Date.now() : V === 'r9' ? 'venue3d-r9.js?' + Date.now() : V === 'e1' ? 'venue3d-e1.js?' + Date.now() : V === 'e2' ? 'venue3d-e2.js?' + Date.now() : V === 'r3c' ? 'venue3d-r3.js' : V === 'r3' ? 'venue3d-r3.js?' + Date.now() : 'venue3d.js?' + Date.now();   // r3c = round 3 as committed (local copy)
+  const s = document.createElement('script'); s.type = 'module'; s.src = V === 'r2' ? 'venue3d-r2.js' : V === 'r4p' ? 'venue3d-r4p.js?' + Date.now() : V === 'r8' ? 'venue3d-r8.js?' + Date.now() : V === 'r9' ? 'venue3d-r9.js?' + Date.now() : V === 'e1' ? 'venue3d-e1.js?' + Date.now() : V === 'e2' ? 'venue3d-e2.js?' + Date.now() : V === 'e3' ? 'venue3d-e3.js?' + Date.now() : V === 'r3c' ? 'venue3d-r3.js' : V === 'r3' ? 'venue3d-r3.js?' + Date.now() : 'venue3d.js?' + Date.now();   // r3c = round 3 as committed (local copy)
   document.body.appendChild(s);
   const out = document.getElementById('out');
   new MutationObserver((_, mo) => {
