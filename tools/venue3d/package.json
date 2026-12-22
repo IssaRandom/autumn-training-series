@@ -1,0 +1,6 @@
+{
+  "name": "bts-venue3d-tools",
+  "private": true,
+  "description": "Bake helpers for the 3D venue model. sculta-3d (GPL-3.0) is a build-time tool only: its output meshes ship, the engine does not.",
+  "devDependencies": { "sculta-3d": "0.4.7" }
+}

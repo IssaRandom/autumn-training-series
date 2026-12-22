@@ -1,0 +1,46 @@
+# Wind + wave forecast for the 3D venue maps (21 Dec 2026). Runs only once this file is on master.
+# Reads ECMWF open data (CC BY 4.0, commercial use allowed with credit) and writes venues/<venue>/3d/forecast.json,
+# so visitors never call an outside weather service. A push to master redeploys the site on Cloudflare (2 a day).
+name: Venue forecast
+
+on:
+  schedule:
+    - cron: "20 10 * * *" # the 00:00 UTC run at 9 km is out by about 10:00
+    - cron: "20 22 * * *" # the 12:00 UTC run
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: venue-forecast
+  cancel-in-progress: false
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install the GRIB reader
+        run: pip install eccodes==2.51.0 numpy==2.5.5
+
+      - name: Fetch the newest ECMWF run
+        run: python tools/venue3d/forecast.py
+
+      - name: Commit the result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add autumn-training-series/venues/*/3d/forecast.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Venue forecast: new ECMWF run"
+          git pull --rebase origin master
+          git push origin HEAD:master
