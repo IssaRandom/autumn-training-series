@@ -1,6 +1,6 @@
 /* Coaching recap: site tokens from beta.css (navy/ice/blue, Montserrat + Barlow Condensed 800, 12px corners). */
 :root { --navy: #03132e; --navy-2: #0b2a59; --blue: #2463eb; --blue-l: #8fb5ff; --ice: #eef4fb; --mist: #f6f8fc;
-  --line: #d8e1ee; --ink: #0a1830; --ink-2: #26374f; --muted: #52627a; --red: #d92d3f; --r: 12px;
+  --gap: 18px; --line: #d8e1ee; --ink: #0a1830; --ink-2: #26374f; --muted: #52627a; --red: #d92d3f; --r: 12px;
   --display: "Barlow Condensed", "Arial Narrow", Impact, sans-serif; }
 * { box-sizing: border-box; margin: 0; }
 body { background: var(--mist); color: var(--ink-2); font: 500 15px/1.5 Montserrat, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -15,8 +15,15 @@ h1 { font: 800 clamp(40px, 7vw, 72px)/.92 var(--display); text-transform: upperc
 .brand { display: flex; align-items: center; gap: 10px; flex: none; font: 800 18px/1 var(--display); text-transform: uppercase; letter-spacing: .5px; }
 .brand img { width: 46px; height: 46px; border-radius: 10px; }
 
-.grid { padding: 24px 24px 8px; columns: 2; column-gap: 18px; }
-.card { break-inside: avoid; display: block; width: 100%; margin-bottom: 18px; padding: 20px 22px 18px;
+.recap > .cards { padding: 24px; }
+/* one gap everywhere (22 Dec): rows, columns, stacks and group frames all use --gap; cards never carry outside margins */
+.cards, .col, .grp { display: flex; flex-direction: column; gap: var(--gap); }
+.row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+.col > .card { flex: 1 0 auto; }
+:where(.card) ul, :where(.card) ol, :where(.card) p { margin: 0; }
+:where(.card) li { font-size: 15px; line-height: 1.5; } /* the site gives lists and paragraphs their own margins: reset them */
+.card > :last-child, .card > :last-child > li:last-child { margin-bottom: 0; }
+.card { padding: 20px 22px;
   background: #fff; border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 4px 14px rgba(5, 24, 55, .05); }
 .card > header { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
 .n { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
@@ -82,7 +89,6 @@ h2 { font: 800 27px/1 var(--display); text-transform: uppercase; color: var(--in
 .sketch img { display: block; width: 100%; height: auto; max-width: 460px; margin: 0 auto; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
 
 /* writing blocks (21 Dec, camp-report-writer): wide cards, tables, steps, do/don't, style boxes, Q&A */
-.card.wide { column-span: all; display: block; }
 .card h3 { margin: 14px 0 6px; font: 800 18px/1.05 var(--display); text-transform: uppercase; color: var(--navy-2); letter-spacing: .3px; }
 .card header + h3 { margin-top: 2px; }
 .tb { margin: 6px 0 12px; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
@@ -123,10 +129,8 @@ ul.dd li.dont::before { content: "\2715"; background: var(--red); }
 .bx-qa .q > b:first-child, .bx-qa .a > b:first-child { position: absolute; left: 0; top: 0; font: 800 18px/1.2 var(--display); }
 .bx-qa .q > b:first-child { color: var(--navy-2); } .bx-qa .a > b:first-child { color: var(--blue); }
 /* group band (21 Dec): cards that belong together (e.g. Survival) in one framed section */
-.grp { margin: 6px 24px 18px; padding: 16px 0 0; border: 2px solid var(--navy-2); border-radius: 16px; background: var(--ice); }
-.grp-h { padding: 0 20px 2px; }
+.grp { padding: var(--gap); border: 2px solid var(--navy-2); border-radius: 16px; background: var(--ice); }
 .grp-h h2 { font-size: 32px; color: var(--navy-2); }
-.grp > .grid { padding: 12px 14px 0; }
 .cond { margin-top: 8px; font-size: 13px; font-weight: 600; color: #c9d8f1; } .cond i { font-style: normal; opacity: .5; padding: 0 4px; }
 
 footer { padding: 6px 24px 26px; text-align: center; font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
@@ -135,9 +139,11 @@ footer { padding: 6px 24px 26px; text-align: center; font-size: 12px; font-weigh
   .top { padding: 28px 20px 24px; flex-direction: column; align-items: flex-start; }
   .brand { order: -1; font-size: 15px; } .brand img { width: 36px; height: 36px; }
   .meta { font-size: 12px; letter-spacing: 1.8px; }
-  .grid { columns: 1; padding: 16px 14px 4px; }
-  .grp { margin: 4px 14px 16px; } .grp > .grid { padding: 10px 8px 0; } .grp-h { padding: 0 14px 2px; }
-  .card { padding: 18px 16px 16px; }
+  .recap > .cards { padding: 16px 14px; }
+  .cards, .row, .col, .grp { gap: 14px; }
+  .row { grid-template-columns: minmax(0, 1fr); }
+  .grp { padding: 14px 10px; } .grp-h { padding: 0 6px; }
+  .card { padding: 18px 16px; }
   h2 { font-size: 24px; }
   .steps li { font-size: 15px; padding: 10px 6px 10px 14px; }
 }

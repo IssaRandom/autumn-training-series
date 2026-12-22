@@ -63,6 +63,8 @@
     btn.classList.add("is-ok");
     setTimeout(() => btn.classList.remove("is-ok"), 1800);
   }
+  // every photo of a day; a separate main photo (hero file) comes first
+  const allOf = d => (d.hero && !d.photos.some(p => p.id === d.hero) ? [{ id: d.hero }, ...d.photos] : d.photos);
   const priv = iso => notes && notes.days.find(x => x.date === iso);
 
   /* ---------- highlights (Instagram-style circles, one per date with photos) ---------- */
@@ -73,7 +75,7 @@
         <span class="dr-hl-ring"><i${p && p.hero ? ` data-av="${p.hero}"` : ""}>${p ? "" : LOCK_SVG}</i></span><span>${esc(d.short.replace(/^\w+ /, ""))}</span></button>`;
     }).join("");
     hl.querySelectorAll("[data-av]").forEach(el => paint(el, el.dataset.av));
-    hl.querySelectorAll("[data-hl]").forEach(b => b.addEventListener("click", () => notes ? story(b.dataset.hl, 0, b.querySelector(".dr-hl-ring")) : askPassword(b)));
+    hl.querySelectorAll("[data-hl]").forEach(b => b.addEventListener("click", () => notes ? story(b.dataset.hl, null, b.querySelector(".dr-hl-ring")) : askPassword(b)));
   }
 
   /* ---------- locked: the cards stay clear (James, 20 Dec: don't obscure so much); tapping one, or a highlight,
@@ -245,7 +247,7 @@
     [...fan.querySelectorAll("i[data-ph]:not([data-on])")].map(el => [Math.abs(el.parentNode.dataset.i - c), el])
       .filter(a => fine || a[0] <= 7).sort((a, b) => a[0] - b[0]).forEach(([, el]) => { el.dataset.on = 1; paint(el, el.dataset.ph + "s"); });
   }
-  const BIG = 19;  // more photos than this in a day: five as a taster and a button to the gallery (James, 22 Dec)
+  const BIG = 7;  // the most photos a day's fan shows; more than this: five as a taster and a button to the gallery (James, 22 Dec)
   function slideFan(wrap, fan, k, at) {
     const cards = [...fan.querySelectorAll(".dr-fc")], mid = (k - 1) / 2;
     let x = 0, v = 0, goal = 0, pull = .09, damp = .78, raf = 0, top = null;
@@ -312,8 +314,8 @@
     panel = document.createElement("div");
     panel.className = "dr-open"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-modal", "true");
     panel.setAttribute("aria-label", pub.long);
-    const all = d.photos.length, big = all > BIG;
-    const picks = big ? [0, 1, 2, 3, 4].map(n => Math.round(n * (all - 1) / 4)) : d.photos.map((p, i) => i);  // big days: five spread across the day
+    const all = allOf(d).length, big = d.photos.length > BIG;
+    const picks = big ? [0, 1, 2, 3, 4].map(n => Math.round(n * (d.photos.length - 1) / 4)) : d.photos.map((p, i) => i);  // big days: five spread across the day
     const k = picks.length, mid = (k - 1) / 2;
     const tilt1 = Math.min(.2, .5 / (mid || 1)).toFixed(3);  // nearly in line: the end photos lean about 5 degrees (James, 22 Dec)
     panel.innerHTML = `<header class="dr-oh"><div class="dr-oh-in"><div><span>${d.html ? "Camp Report" : "Photos"}</span><h3>${esc(pub.long)}</h3></div>
@@ -326,7 +328,7 @@
     const bg = panel.querySelector(".dr-herobg"); if (bg) paint(bg, bg.dataset.ph);
     if (k) near(panel.querySelector(".dr-fan"), Math.round(mid));
     const at = panel.querySelector("[data-at]"); if (at) at.textContent = k > 1 ? "" : "1 photo";
-    panel.querySelectorAll(".dr-fc").forEach(b => b.addEventListener("click", () => (big ? gallery(iso, b) : story(iso, +b.dataset.i, b))));
+    panel.querySelectorAll(".dr-fc").forEach(b => b.addEventListener("click", () => (big ? gallery(iso, b) : story(iso, d.photos[+b.dataset.i].id, b))));
     panel.querySelector(".dr-all")?.addEventListener("click", e => gallery(iso, e.currentTarget));
     if (big) panel.querySelector(".dr-fanwrap").classList.add("is-spread");
     else if (k > 1) slideFan(panel.querySelector(".dr-fanwrap"), panel.querySelector(".dr-fan"), k, at);
@@ -350,29 +352,51 @@
       { duration: 380, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }).onfinish = done;
   }
 
-  /* ---------- gallery: every photo of a big day in a grid; tap one for the full size (James, 22 Dec) ---------- */
+  /* ---------- gallery: every photo of the camp in one grid, newest day first, opened at the day they came from.
+     Tap one for the full size (James, 22 Dec) ---------- */
   function gallery(iso, fromEl) {
     if (galClose) return;
-    const d = priv(iso), pub = data.days.find(x => x.date === iso), n = d.photos.length;
+    const days = [...notes.days].reverse().map(d => ({ d, all: allOf(d), pub: data.days.find(x => x.date === d.date) })).filter(x => x.all.length);
+    const n = days.reduce((t, x) => t + x.all.length, 0), camp = document.querySelector("h1")?.textContent.trim() || "Camp";
     const g = document.createElement("div");
     g.className = "dr-open dr-gal"; g.setAttribute("role", "dialog"); g.setAttribute("aria-modal", "true");
-    g.setAttribute("aria-label", `${n} photos, ${pub.long}`);
-    g.innerHTML = `<header class="dr-oh"><div class="dr-oh-in"><div><span>${esc(pub.long)}</span><h3>${n} photos</h3></div>
-        <button class="dr-x" type="button" aria-label="Back to the day">${X_SVG}</button></div></header>
-      <div class="dr-grid">${d.photos.map((p, i) => `<div class="dr-gc"><button class="dr-gb" type="button" data-i="${i}" aria-label="Photo ${i + 1} of ${n}"><i data-ph="${p.id}"></i></button>${dlBtn(`Download photo ${i + 1}`)}</div>`).join("")}</div>`;
+    g.setAttribute("aria-label", `${n} photos, ${camp}`);
+    g.innerHTML = `<header class="dr-oh"><div class="dr-oh-in"><div><span>${esc(camp)}</span><h3>${n} photos</h3></div>
+        <button class="dr-x" type="button" aria-label="Back to the day">${X_SVG}</button></div>
+        ${days.length > 1 ? `<nav class="dr-jump" aria-label="Go to a day">${days.map(x => `<button type="button" data-go="${x.d.date}">${esc(x.pub.short.replace(/ \w+$/, ""))}</button>`).join("")}</nav>` : ""}</header>
+      <div class="dr-secs">${days.map(({ d, all, pub }) => `<section class="dr-sec" data-day="${d.date}"><h4>${esc(pub.long)} <small>${all.length} photo${all.length > 1 ? "s" : ""}</small></h4>
+        <div class="dr-grid">${all.map((p, i) => `<div class="dr-gc"><button class="dr-gb" type="button" data-id="${p.id}" aria-label="${esc(pub.short)}, photo ${i + 1} of ${all.length}"><i data-ph="${p.id}"></i></button>${dlBtn(`Download photo ${i + 1}, ${esc(pub.short)}`)}</div>`).join("")}</div></section>`).join("")}</div>`;
     document.body.appendChild(g);
+    const head = g.querySelector(".dr-oh"), secs = [...g.querySelectorAll(".dr-sec")], chips = [...g.querySelectorAll("[data-go]")];
+    const topOf = s => s.offsetTop - head.offsetHeight;
+    g.style.scrollPaddingTop = `${head.offsetHeight + 8}px`;
+    g.scrollTop = topOf(secs.find(s => s.dataset.day === iso) || secs[0]);
+    // the day being looked at is lit in the row of dates; at the very bottom that is the last one
+    let going = null;
+    const mark = () => {
+      const end = g.scrollTop + g.clientHeight >= g.scrollHeight - 2;
+      const now = going || (end && g.scrollTop > 0 ? secs[secs.length - 1] : secs.filter(s => topOf(s) <= g.scrollTop + g.clientHeight * .3).pop() || secs[0]).dataset.day;
+      chips.forEach(c => (c.dataset.go === now ? c.setAttribute("aria-current", "true") : c.removeAttribute("aria-current")));
+    };
+    going = iso; mark();
+    g.addEventListener("scroll", mark, { passive: true });
+    ["wheel", "touchmove", "keydown"].forEach(t => g.addEventListener(t, () => { going = null; }, { passive: true }));
+    chips.forEach(c => c.addEventListener("click", () => {
+      going = c.dataset.go; mark();
+      g.scrollTo({ top: topOf(secs.find(s => s.dataset.day === going)), behavior: calm ? "auto" : "smooth" });
+    }));
     // small copies, fetched just before they scroll into view
     const io = new IntersectionObserver(es => es.forEach(e => {
       if (!e.isIntersecting) return;
       io.unobserve(e.target); const el = e.target.querySelector("i"); paint(el, el.dataset.ph + "s");
     }), { root: g, rootMargin: "400px 0px" });
-    g.querySelectorAll(".dr-gc").forEach((c, i) => {
+    days.forEach(({ d, all }, k) => secs[k].querySelectorAll(".dr-gc").forEach((c, i) => {
       io.observe(c);
-      const b = c.querySelector(".dr-gb"), p = d.photos[i];
-      b.addEventListener("click", () => story(iso, i, b, g));
-      c.querySelector(".dr-dl").addEventListener("click", e => save(e.currentTarget, p.id, iso, i + 1));
-    });
-    lift(g, d);
+      const b = c.querySelector(".dr-gb"), p = all[i];
+      b.addEventListener("click", () => story(d.date, p.id, b, g));
+      c.querySelector(".dr-dl").addEventListener("click", e => save(e.currentTarget, p.id, d.date, p.id === d.hero ? "main" : i + 1));
+    }));
+    lift(g);
     galClose = () => {
       galClose = null; io.disconnect();
       const done = () => { g.remove(); fromEl.focus({ preventScroll: true }); };
@@ -386,8 +410,8 @@
 
   /* The photo under the mouse (or keyboard focus) grows out of the grid while the rest dim. It grows away from the
      screen edges, waits a beat so a quick sweep across doesn't flicker, and swaps to the full-size photo once it's up. */
-  function lift(g, d) {
-    const grid = g.querySelector(".dr-grid"), head = g.querySelector(".dr-oh"), S = 1.6;
+  function lift(g) {
+    const grid = g.querySelector(".dr-secs"), head = g.querySelector(".dr-oh"), S = 1.6;
     let up = null, t1, t2;
     const drop = () => { clearTimeout(t1); clearTimeout(t2); up?.classList.remove("is-up"); up = null; grid.classList.remove("has-up"); };
     const raise = c => {
@@ -400,7 +424,7 @@
       };
       c.style.transformOrigin = `${100 * part(x, w, m, g.clientWidth - m)}% ${100 * part(y, h, head.offsetHeight + m, g.clientHeight - m)}%`;
       c.classList.add("is-up"); grid.classList.add("has-up");
-      const el = c.querySelector("i"), id = d.photos[c.querySelector(".dr-gb").dataset.i].id;
+      const el = c.querySelector("i"), id = c.querySelector(".dr-gb").dataset.id;
       if (!el.dataset.full) t2 = setTimeout(() => img(id).then(async u => {
         const im = new Image(); im.src = u; await im.decode();
         el.dataset.full = 1; el.style.backgroundImage = `url(${u})`;
@@ -422,20 +446,22 @@
   }
 
   /* ---------- story viewer (tap-through, like Instagram) ----------
-     Opened from the gallery (gal) it is a plain photo viewer: that day only, no timer, swipe or tap the sides to move. */
+     Opened from the gallery (gal) it is a plain photo viewer: every day in the gallery's order, no timer, swipe or tap the sides to move.
+     The photo floats over the dimmed gallery, growing out of its tile and shrinking back into it (James, 22 Dec). */
   const rectClip = (el, R) => {
     const r = el.getBoundingClientRect();
     return `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round ${R ?? Math.min(r.width, r.height) / 2}px)`;
   };
   const onScreen = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; };
-  function story(iso, start, fromEl, gal) {
+  function story(iso, pid, fromEl, gal) {
     const seq = [];
-    notes.days.filter(d => !gal || d.date === iso).forEach(d => (d.photos.length ? d.photos : [{ id: d.hero }]).filter(p => p.id).forEach((p, i, all) => seq.push({ d, p, i, n: all.length, pub: data.days.find(x => x.date === d.date) })));
-    let at = Math.max(0, seq.findIndex(s => s.d.date === iso && s.i === start)), timer, t0, left = 5000;
+    (gal ? [...notes.days].reverse() : notes.days).forEach(d => allOf(d).forEach((p, i, all) => seq.push({ d, p, i, n: all.length, pub: data.days.find(x => x.date === d.date) })));
+    let at = Math.max(0, seq.findIndex(s => s.d.date === iso && (pid == null || s.p.id === pid))), timer, t0, left = 5000;
+    const arrow = (c, label, path) => `<button class="dr-x dr-${c}" type="button" aria-label="${label}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg></button>`;
     const v = document.createElement("div");
     v.className = gal ? "dr-viewer is-still" : "dr-viewer"; v.setAttribute("role", "dialog"); v.setAttribute("aria-modal", "true"); v.setAttribute("aria-label", "Photo story");
     v.innerHTML = `<div class="dr-bars"></div><div class="dr-vh"><b></b><span class="dr-vb">${dlBtn("Download this photo")}<button class="dr-x dr-vx" type="button" aria-label="Close">${X_SVG}</button></span></div>
-      <img alt=""><button class="dr-prev" type="button" aria-label="Previous photo"></button><button class="dr-next" type="button" aria-label="Next photo"></button>`;
+      <img alt="">${gal ? arrow("prev", "Previous photo", "M15 5l-7 7 7 7") + arrow("next", "Next photo", "M9 5l7 7-7 7") : `<button class="dr-prev" type="button" aria-label="Previous photo"></button><button class="dr-next" type="button" aria-label="Next photo"></button>`}`;
     document.body.appendChild(v);
     document.documentElement.classList.add("dr-lockscroll");
     const bars = v.querySelector(".dr-bars"), im = v.querySelector("img"), head = v.querySelector(".dr-vh b");
@@ -443,20 +469,49 @@
     let closing = false;
     const close = () => {
       if (closing) return; closing = true; clearTimeout(timer); storyClose = null;
-      if (gal) { fromEl = gal.querySelector(`[data-i="${seq[at].i}"]`); fromEl.scrollIntoView({ block: "nearest" }); }  // back to the photo they got to
-      const done = () => { v.remove(); if (!panel) document.documentElement.classList.remove("dr-lockscroll"); fromEl?.closest("button")?.focus({ preventScroll: true }); };
+      if (gal) { gal.scrollTo({ top: gal.scrollTop, behavior: "instant" }); fromEl = tile(); fromEl.scrollIntoView({ block: "nearest" }); }  // back to the photo they got to
+      const done = () => { v.remove(); gal?.querySelector(".is-out")?.classList.remove("is-out"); if (!panel) document.documentElement.classList.remove("dr-lockscroll"); fromEl?.closest("button")?.focus({ preventScroll: true }); };
+      if (gal) { v.classList.remove("is-open"); gal.classList.remove("is-viewing"); }
       if (calm) return done();
+      if (gal) return fly(true).onfinish = done;
       if (!onScreen(fromEl)) return v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).onfinish = done;
       v.animate([{ clipPath: "inset(0 0 0 0 round 0px)" }, { clipPath: rectClip(fromEl, R) }], { duration: 400, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }).onfinish = done;
     };
+    const tile = () => gal.querySelector(`[data-id="${seq[at].p.id}"]`);
+    // the photo travels between its tile and the middle of the screen, cropped to the tile's shape at the tile end
+    const fly = back => {
+      const t = tile().getBoundingClientRect(), from = im.getBoundingClientRect();
+      im.getAnimations().forEach(a => a.cancel());
+      const b = im.getBoundingClientRect(), box = r => { const s = Math.max(r.width / b.width, r.height / b.height), x = Math.max(0, (b.width - r.width / s) / 2), y = Math.max(0, (b.height - r.height / s) / 2);
+        return { transform: `translate(${r.left + r.width / 2 - b.left - b.width / 2}px, ${r.top + r.height / 2 - b.top - b.height / 2}px) scale(${s})`, clipPath: `inset(${y}px ${x}px round ${12 / s}px)` }; };
+      return im.animate(back ? [box(from), box(t)] : [box(t), { transform: "none", clipPath: "inset(0px 0px round 14px)" }],
+        back ? { duration: 340, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" } : { duration: 480, easing: "cubic-bezier(.2,1,.3,1)" });
+    };
+    let dir = 0;
+    // gallery: the small copy shows at once and the full one replaces it; the last photo stays up until then
+    function float(s) {
+      let got = 0;
+      const put = (u, q) => {
+        if (seq[at] !== s || closing || q <= got) return;
+        const first = !got; got = q;
+        if (s.p.w) im.style.setProperty("--r", s.p.w / s.p.h);
+        im.src = u;
+        if (first && dir && !calm) im.animate([{ opacity: 0, transform: `translateX(${dir * 36}px)` }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.2,1,.3,1)" });
+      };
+      const t = tile(), bg = t.querySelector("i").style.backgroundImage.slice(5, -2);
+      gal.querySelector(".is-out")?.classList.remove("is-out"); t.classList.add("is-out");
+      if (dir) t.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });  // the gallery behind keeps up
+      if (bg) put(bg, 1); else { img(s.p.id + "s").then(u => put(u, 1)).catch(() => {}); setTimeout(() => { if (!got && seq[at] === s) im.removeAttribute("src"); }, 200); }
+      img(s.p.id).then(async u => { const f = new Image(); f.src = u; await f.decode(); put(u, 2); }).catch(() => {});
+      v.querySelector(".dr-prev").disabled = at === 0; v.querySelector(".dr-next").disabled = at === seq.length - 1;
+    }
     function show() {
       const s = seq[at], same = seq.filter(x => x.d === s.d);
       head.textContent = `${s.pub.short} · ${s.i + 1} of ${s.n}`;
       if (!gal) bars.innerHTML = same.map((x, i) => `<i class="${i < s.i ? "is-done" : i === s.i ? "is-now" : ""}"><b></b></i>`).join("");
-      if (gal) img(s.p.id + "s").then(u => { if (seq[at] === s && !im.getAttribute("src")) im.src = u; }).catch(() => {});  // small copy until the full one is in
       bars.style.gap = same.length > 30 ? "2px" : "";
-      im.removeAttribute("src");
-      img(s.p.id).then(u => { if (seq[at] === s) im.src = u; }).catch(() => {});
+      if (gal) float(s);
+      else { im.removeAttribute("src"); img(s.p.id).then(u => { if (seq[at] === s) im.src = u; }).catch(() => {}); }
       if (seq[at + 1]) img(seq[at + 1].p.id).catch(() => {});  // next one ready before it is needed
       left = 5000; run();
     }
@@ -467,7 +522,7 @@
       if (now && !calm) now.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 5000, fill: "forwards" }).currentTime = 5000 - left;
       timer = setTimeout(() => go(1), left);
     }
-    const go = d => { if (closing) return; at += d; if (at < 0) at = 0; if (at >= seq.length) { if (!gal) return close(); at = seq.length - 1; } show(); };
+    const go = d => { if (closing || (gal && !seq[at + d])) return; dir = d; at += d; if (at < 0) at = 0; if (at >= seq.length) return close(); show(); };
     v.querySelector(".dr-next").addEventListener("click", () => go(1));
     v.querySelector(".dr-prev").addEventListener("click", () => go(-1));
     v.querySelector(".dr-vx").addEventListener("click", close);
@@ -489,11 +544,16 @@
         if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(e.clientY - sy)) { swiped = true; go(dx < 0 ? 1 : -1); }
       });
       v.addEventListener("click", e => { if (swiped) { swiped = false; e.stopPropagation(); } }, true);
+      v.addEventListener("click", e => {   // on the photo: its sides move; around it: back to the gallery
+        if (e.target === im) { const r = im.getBoundingClientRect(); go(e.clientX < r.left + r.width * .4 ? -1 : 1); } else if (e.target === v) close();
+      });
+      im.addEventListener("load", () => im.style.setProperty("--r", im.naturalWidth / im.naturalHeight));
     }
     storyClose = close;
     v.tabIndex = -1; v.focus();
-    if (!calm && onScreen(fromEl)) v.animate([{ clipPath: rectClip(fromEl, R) }, { clipPath: "inset(0 0 0 0 round 0px)" }], { duration: 520, easing: "cubic-bezier(.16,1,.3,1)" });
+    if (!calm && !gal && onScreen(fromEl)) v.animate([{ clipPath: rectClip(fromEl, R) }, { clipPath: "inset(0 0 0 0 round 0px)" }], { duration: 520, easing: "cubic-bezier(.16,1,.3,1)" });
     show();
+    if (gal) { if (!calm) fly(); v.offsetWidth; v.classList.add("is-open"); gal.classList.add("is-viewing"); }
   }
 
   /* ---------- who's on the camp: avatar row, each springs out a tooltip card in the booking page's style

@@ -102,12 +102,13 @@ def main(slug):
                         hero = n  # hero-*.jpg: the day's big photo behind the fan, on the card and highlight (not in the fan)
                     else:
                         pics.append({"id": n, "w": w, "h": h})
-                        open(os.path.join(out, "p", f"{n}s.bin"), "wb").write(seal(key, small))
+                    open(os.path.join(out, "p", f"{n}s.bin"), "wb").write(seal(key, small))  # small copy: fan and gallery
+        total = len(pics) + bool(hero)  # a separate main photo counts too: the gallery shows it
         hero = hero or (pics[0]["id"] if pics else None)
         if not cards and not pics and not hero:
             continue
         short, long = f"{day:%a} {day.day} {day:%b}", f"{day:%A} {day.day} {day:%B}"
-        public.append({"date": iso, "short": short, "long": long, "cards": len(cards), "photos": len(pics), "hero": bool(hero)})
+        public.append({"date": iso, "short": short, "long": long, "cards": len(cards), "photos": total, "hero": bool(hero)})
         private.append({"date": iso, "hero": hero, "title": re.sub(r"^Day\s*\d+\s*[–—:-]\s*", "", title) or "Camp Report", "photos": pics,
                         "html": (cond_html(meta) + render_cards(cards)) if cards else ""})
     if not public:
