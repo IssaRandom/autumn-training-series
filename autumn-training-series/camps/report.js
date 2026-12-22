@@ -213,10 +213,17 @@
   let panel, from;
   /* Photo fan: the mouse slides it so the far photos can be reached; off the photos it springs back to the centre (James, 20 Dec).
      The whole fan moves (each card keeps its own spread transition); the photo nearest the middle of the screen sits on top. */
-  function slideFan(wrap, fan, k) {
+  /* Photos load from the middle outwards. Phones fetch only the ones near the middle of the screen, and the rest as they swipe
+     (22 Dec: 60+ photos in a day). The strip uses the small copies ("12s.bin"); the story view opens the full size. */
+  function near(fan, c) {
+    [...fan.querySelectorAll("i[data-ph]:not([data-on])")].map(el => [Math.abs(el.parentNode.dataset.i - c), el])
+      .filter(a => fine || a[0] <= 7).sort((a, b) => a[0] - b[0]).forEach(([, el]) => { el.dataset.on = 1; paint(el, el.dataset.ph + "s"); });
+  }
+  const BIG = 19;  // more photos than this in a day: always spread, and phones start at the first photo
+  function slideFan(wrap, fan, k, at) {
     const cards = [...fan.querySelectorAll(".dr-fc")], mid = (k - 1) / 2;
     let x = 0, v = 0, goal = 0, pull = .09, damp = .78, raf = 0, top = null;
-    const step = () => innerWidth <= 700 ? innerWidth * .12 : Math.min(innerWidth * .15, 120);
+    const step = () => innerWidth <= 700 ? innerWidth * .24 : Math.min(innerWidth * .15, 120);
     let last = 0;
     const tick = now => {
       // fixed 60 Hz steps, so a 120 Hz screen springs at the same speed
@@ -225,14 +232,20 @@
       if (calm || (Math.abs(goal - x) < .3 && Math.abs(v) < .3)) { x = goal; v = 0; raf = 0; last = 0; } else raf = requestAnimationFrame(tick);
       fan.style.transform = x ? `translateX(${x.toFixed(1)}px)` : "";
       const c = Math.max(0, Math.min(k - 1, Math.round(mid - x / step())));
-      if (c !== top) { top = c; cards.forEach((b, i) => b.style.setProperty("--z", k - Math.abs(i - c) * 2)); }
+      if (c !== top) { top = c; near(fan, c); if (at) at.textContent = `${c + 1} of ${k}`; cards.forEach((b, i) => b.style.setProperty("--z", k - Math.abs(i - c) * 2)); }
     };
     const go = g => { goal = g; if (!raf) raf = requestAnimationFrame(tick); };
-    const max = () => Math.max(0, mid * step() - (wrap.clientWidth / 2 - cards[0].offsetWidth / 2 - 16));
+    const max = () => !fine ? mid * step() : Math.max(0, mid * step() - (wrap.clientWidth / 2 - cards[0].offsetWidth / 2 - 16));
     /* phones (James, 20 Dec): the fan is laid out wide and a sideways swipe slides it, with a little fling;
        past either end it stretches and springs back. Up/down still scrolls the page; a tap still opens the story. */
     let sx = null, sy = 0, x0 = 0, dragged = false, lx = 0, lt = 0, vel = 0;
-    if (!fine) wrap.classList.add("is-spread");
+    if (!fine || k > BIG) wrap.classList.add("is-spread");
+    if (!fine && k > BIG) x = goal = max();
+    tick(performance.now());
+    fan.addEventListener("focusin", e => {   // Tab through the photos: the strip follows
+      const b = e.target.closest(".dr-fc"), m = max();
+      if (b && b.matches(":focus-visible")) go(Math.max(-m, Math.min(m, (mid - b.dataset.i) * step())));
+    });
     wrap.addEventListener("pointerdown", e => {
       if (e.pointerType === "mouse") return;
       sx = lx = e.clientX; sy = e.clientY; x0 = x; lt = e.timeStamp; vel = 0; dragged = false;
@@ -255,7 +268,7 @@
       sx = null;
       if (!dragged) return;
       const m = max(); pull = .03; damp = .82;
-      go(Math.max(-m, Math.min(m, x + vel * 260)));
+      go(Math.max(-m, Math.min(m, x + vel * (k > BIG ? 520 : 260))));
     };
     wrap.addEventListener("pointerup", lift); wrap.addEventListener("pointercancel", lift);
     wrap.addEventListener("click", e => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
@@ -265,7 +278,7 @@
       const r = wrap.getBoundingClientRect(), f = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - .5) * 2.4));
       pull = .04; damp = .8; go(-f * max());
     });
-    wrap.addEventListener("pointerleave", e => { if (e.pointerType !== "mouse") return; wrap.classList.remove("is-spread"); pull = .017; damp = .83; go(0); });  // ~1 s glide home, soft ~3% overshoot (James: smoother, 20 Dec)
+    wrap.addEventListener("pointerleave", e => { if (e.pointerType !== "mouse") return; if (k <= BIG) wrap.classList.remove("is-spread"); pull = .017; damp = .83; go(0); });  // ~1 s glide home, soft ~3% overshoot (James: smoother, 20 Dec)
   }
 
   function openDay(iso, card) {
@@ -275,17 +288,21 @@
     panel.className = "dr-open"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-modal", "true");
     panel.setAttribute("aria-label", pub.long);
     const k = d.photos.length, mid = (k - 1) / 2;
+    const tilt1 = Math.min(.2, .5 / (mid || 1)).toFixed(3);  // nearly in line: the end photos lean about 5 degrees (James, 22 Dec)
+    const start = !fine && k > BIG ? 0 : mid;
     panel.innerHTML = `<header class="dr-oh"><div class="dr-oh-in"><div><span>${d.html ? "Camp Report" : "Photos"}</span><h3>${esc(pub.long)}</h3></div>
         <button class="dr-x" type="button" aria-label="Close">${X_SVG}</button></div></header>
-      ${k || d.hero ? `<div class="dr-fanwrap">${d.hero ? `<i class="dr-herobg" data-ph="${d.hero}"></i>` : ""}<div class="dr-fan" style="--k:${k}">${d.photos.map((p, i) =>
+      ${k || d.hero ? `<div class="dr-fanwrap">${d.hero ? `<i class="dr-herobg" data-ph="${d.hero}"></i>` : ""}<div class="dr-fan" style="--k:${k};--t:${tilt1}">${d.photos.map((p, i) =>
         `<button class="dr-fc" type="button" data-i="${i}" style="--o:${(i - mid).toFixed(2)};--z:${k - Math.round(Math.abs(i - mid) * 2)};aspect-ratio:${p.w}/${p.h}" aria-label="Photo ${i + 1} of ${k}"><i data-ph="${p.id}"></i></button>`).join("")}</div></div>
-        ${k ? `<p class="dr-hint">${fine ? "Hover to spread the photos" : "Swipe through the photos"} · tap one to watch them as a story</p>` : ""}` : ""}
+        ${k ? `<p class="dr-hint"><span data-at></span>${k > 1 ? ` · ${!fine ? "Swipe for more" : k > BIG ? "Move along for more" : "Hover to spread"}` : ""} · ${fine ? "click" : "tap"} to open</p>` : ""}` : ""}
       <div class="dr-sheet">${d.html ? `<div class="rc">${d.html}</div>` : `<p class="dr-none">No written report for this day, just photos.</p>`}</div>`;
     document.body.appendChild(panel);
     document.documentElement.classList.add("dr-lockscroll");
-    panel.querySelectorAll("[data-ph]").forEach(el => paint(el, el.dataset.ph));
+    const bg = panel.querySelector(".dr-herobg"); if (bg) paint(bg, bg.dataset.ph);
+    if (k) near(panel.querySelector(".dr-fan"), Math.round(start));
+    const at = panel.querySelector("[data-at]"); if (at) at.textContent = k > 1 ? "" : "1 photo";
     panel.querySelectorAll(".dr-fc").forEach(b => b.addEventListener("click", () => story(iso, +b.dataset.i, b)));
-    if (k > 1) slideFan(panel.querySelector(".dr-fanwrap"), panel.querySelector(".dr-fan"), k);
+    if (k > 1) slideFan(panel.querySelector(".dr-fanwrap"), panel.querySelector(".dr-fan"), k, at);
     panel.querySelector(".dr-x").addEventListener("click", closeDay);
     panel.querySelector(".dr-x").focus({ preventScroll: true });
     if (calm) return;
@@ -293,7 +310,7 @@
     const clip = `inset(${r.top}px ${W - r.right}px ${H - r.bottom}px ${r.left}px round 16px)`;
     panel.animate([{ clipPath: clip }, { clipPath: "inset(0 0 0 0 round 0px)" }], { duration: 520, easing: "cubic-bezier(.16,1,.3,1)" });
     panel.querySelectorAll(".dr-fc").forEach((b, i) => b.animate([{ transform: "translate(-50%, 0) rotate(0deg) translateY(30px)", opacity: 0 }, {}],
-      { duration: 600, delay: 260 + 50 * i, easing: "cubic-bezier(.34,1.4,.64,1)", fill: "backwards" }));
+      { duration: 600, delay: 260 + 30 * Math.min(20, Math.abs(i - start)), easing: "cubic-bezier(.34,1.4,.64,1)", fill: "backwards" }));
   }
   function closeDay() {
     if (!panel) return;
@@ -335,8 +352,10 @@
       const s = seq[at], same = seq.filter(x => x.d === s.d);
       head.textContent = `${s.pub.short} · ${s.i + 1} of ${s.n}`;
       bars.innerHTML = same.map((x, i) => `<i class="${i < s.i ? "is-done" : i === s.i ? "is-now" : ""}"><b></b></i>`).join("");
+      bars.style.gap = same.length > 30 ? "2px" : "";
       im.removeAttribute("src");
       img(s.p.id).then(u => { if (seq[at] === s) im.src = u; });
+      if (seq[at + 1]) img(seq[at + 1].p.id);  // next one ready before it is needed
       left = 5000; run();
     }
     function run() {

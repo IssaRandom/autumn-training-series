@@ -10,12 +10,14 @@ Sources (gitignored, private): recaps/<camp-slug>/
                           without one the first photo is used.
 Output (committed, deployed): autumn-training-series/camps/<camp-slug>/report/
     data.json             public counts (days, cards, photos) + the notes sealed with AES-GCM
-    p/<n>.bin             each photo, sealed the same way
+    p/<n>.bin             each photo, sealed the same way (full size: story view, hero)
+    p/<n>s.bin            a small copy for the photo strip (James, 22 Dec)
     camps/report.css      shared styles (recap.css scoped under .rc + report.css); camps/report.js shows it all
 Key = PBKDF2-SHA256(password, salt from the slug, 310k rounds). The camp page unlocks it in the browser (WebCrypto);
 a correct password is remembered on that device. Signed-in parents booked on the camp get the password from Apps Script. Re-run after adding a day: the page is rebuilt from all days, and the share PNGs + link-preview card are refreshed too.
 """
 import base64, datetime, hashlib, html, io, json, os, re, sys
+from concurrent.futures import ThreadPoolExecutor
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from PIL import Image
 
@@ -56,11 +58,15 @@ def cond_html(meta):
 
 def photo(path, size=1600):
     im = Image.open(path)
+    im.draft("RGB", (size, size))  # big phone JPEGs decode at the nearest size up: much quicker, same result
     im = im.convert("RGB")
     im.thumbnail((size, size))
     buf = io.BytesIO()
     im.save(buf, "JPEG", quality=82, optimize=True)  # re-saving drops EXIF (no GPS or phone details)
-    return buf.getvalue(), im.size
+    small, sbuf = im.copy(), io.BytesIO()
+    small.thumbnail((640, 640))
+    small.save(sbuf, "JPEG", quality=72, optimize=True)
+    return buf.getvalue(), im.size, sbuf.getvalue()
 
 
 def main(slug):
@@ -74,6 +80,7 @@ def main(slug):
         os.remove(os.path.join(out, "p", f))
 
     public, private, n = [], [], 0
+    pool = ThreadPoolExecutor(4)  # photos are resized side by side
     # One entry per date (James, 20 Dec): YYYY-MM-DD.md (the written report) and/or a YYYY-MM-DD/ photo folder.
     dates = sorted({f[:10] for f in os.listdir(srcdir) if re.fullmatch(r"\d{4}-\d\d-\d\d(\.md)?", f)})
     for iso in dates:
@@ -83,16 +90,19 @@ def main(slug):
         pics, hero = [], None
         pdir = os.path.join(srcdir, iso)
         if os.path.isdir(pdir):
-            for f in sorted(os.listdir(pdir), key=lambda f: (not f.lower().startswith("hero"), f)):
-                if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+            files = [f for f in sorted(os.listdir(pdir), key=lambda f: (not f.lower().startswith("hero"), f))
+                     if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))]
+            done = pool.map(lambda f: photo(os.path.join(pdir, f), 2000 if f.lower().startswith("hero") else 1600), files)
+            for f, (data, (w, h), small) in zip(files, done):
+                if data:
                     is_hero = f.lower().startswith("hero")
-                    data, (w, h) = photo(os.path.join(pdir, f), 2000 if is_hero else 1600)
                     n += 1
                     open(os.path.join(out, "p", f"{n}.bin"), "wb").write(seal(key, data))
                     if is_hero:
                         hero = n  # hero-*.jpg: the day's big photo behind the fan, on the card and highlight (not in the fan)
                     else:
                         pics.append({"id": n, "w": w, "h": h})
+                        open(os.path.join(out, "p", f"{n}s.bin"), "wb").write(seal(key, small))
         hero = hero or (pics[0]["id"] if pics else None)
         if not cards and not pics and not hero:
             continue
