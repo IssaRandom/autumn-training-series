@@ -72,8 +72,26 @@ function hasGL() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; }
 }
 
+// 22 Dec: every map file gets three goes. A dropped phone signal used to leave the still picture for good, and in Chrome a read
+// that joins a preload still on its way can fail right at the end (the second go then comes straight from the browser's store).
+async function grab(url, as = 'blob') {
+  for (let k = 0; ; k++) {
+    try { const r = await fetch(url); if (!r.ok) throw Object.assign(new Error(url + ' ' + r.status), { gone: r.status < 500 }); return await r[as](); }
+    catch (e) { if (k === 2 || e.gone) throw e; await new Promise(f => setTimeout(f, k * 900)); }
+  }
+}
+
+// 22 Dec: pictures are unpacked off the main thread (createImageBitmap). As an <img> the browser unpacked them while handing
+// them to the graphics card, which froze the page for a second or more. Same pixels: no colour conversion, flipped here.
+async function picture(THREE, url) {
+  try {
+    const bmp = await createImageBitmap(await grab(url), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    const t = new THREE.Texture(bmp); t.flipY = false; t.needsUpdate = true; return t;
+  } catch (e) { return new THREE.TextureLoader().loadAsync(url); }   // browsers without those options
+}
+
 async function heights(url, wave) {
-  const blob = await (await fetch(url)).blob();
+  const blob = await grab(url);
   const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0);
@@ -379,14 +397,16 @@ const SKY_FRAG = /* glsl */`
   }`;
 
 async function build(el) {
-  const THREE = await (threeP ||= import(THREE_URL));
+  threeP ||= import(THREE_URL);
   const base = el.dataset.venue3d, night = el.dataset.mode === 'night';
   // data-ui="guide" (21 Dec, Weymouth guide): the page drives the map. It starts on the guide's own wind (not the forecast), the
   // wheel scrolls the page and touch leaves the page scrolling until the map is opened full screen (el.v3d.active(true)).
   const GUIDE = el.dataset.ui === 'guide';
-  const [meta, H, wallBin] = await Promise.all([fetch(base + 'meta.json').then(r => r.json()), heights(base + 'height.png'),
-    fetch(base + 'walls.bin').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)]);   // Sculta walls (optional)
-  const tex = await new THREE.TextureLoader().loadAsync(base + (night ? (PHONE ? 'night-1024.jpg' : 'night-2048.jpg') : (PHONE ? 'day-2048.webp' : 'day-4096.webp')));
+  const dayTex = threeP.then(T => picture(T, base + (night ? (PHONE ? 'night-1024.jpg' : 'night-2048.jpg') : (PHONE ? 'day-2048.webp' : 'day-4096.webp'))));
+  dayTex.catch(() => {});   // reported where it is awaited
+  const [THREE, meta, H, wallBin] = await Promise.all([threeP, grab(base + 'meta.json', 'json'), heights(base + 'height.png'),
+    grab(base + 'walls.bin', 'arrayBuffer').catch(() => null)]);   // Sculta walls (optional)
+  const tex = await dayTex;
   tex.colorSpace = THREE.SRGBColorSpace;
 
   const [X0, Y0, X1, Y1] = meta.box, W = (X1 - X0) / 1000, D = (Y1 - Y0) / 1000;
@@ -624,7 +644,7 @@ async function build(el) {
     if (!EG || !EG.wbox || ring.mesh) return;
     try {
       const [RH, rtex] = await Promise.all([heights(base + 'ring-height.png'),
-        new THREE.TextureLoader().loadAsync(base + 'ring-day-' + (PHONE ? EG.tex[1] : EG.tex[0]) + '.webp')]);
+        picture(THREE, base + 'ring-day-' + (PHONE ? EG.tex[1] : EG.tex[0]) + '.webp')]);
       rtex.colorSpace = THREE.SRGBColorSpace; rtex.anisotropy = Math.min(4, ren.capabilities.getMaxAnisotropy());
       const [wx0, wy0, wx1, wy1] = EG.wbox, EA = EG.A;
       const unw = (w, a0, a1) => w < a0 ? a0 - EA * Math.expm1((a0 - w) / EA) : w > a1 ? a1 + EA * Math.expm1((w - a1) / EA) : w;
@@ -696,7 +716,8 @@ async function build(el) {
       uni.rUv.value.set((X0 - wx0) / WX, 1 - (Y1 - wy0) / WY, (X1 - X0) / WX, (Y1 - Y0) / WY); uni.rMap.value = rtex; uni.rOn.value = 1;
       ring.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: ru, vertexShader: RING_VERT, fragmentShader: RING_FRAG, side: THREE.DoubleSide }));
       ring.mesh.frustumCulled = false; ring.verts = P.length / 3; ring.tris = RI.length / 3;
-      scene.add(ring.mesh); ren.initTexture(rtex); moving = true;
+      ren.initTexture(rtex); await ren.compileAsync(ring.mesh, cam, scene).catch(() => {});
+      scene.add(ring.mesh); moving = true;
     } catch (e) { console.warn('venue3d edge ring', e); }
   };
 
@@ -1544,6 +1565,12 @@ async function build(el) {
     view.d = (view.d || fitDist()) * Math.exp(e.deltaY * (e.deltaMode ? .05 : .0015)); clampView(); moving = true;
   }, { passive: false });
 
+  // 22 Dec: hand the big picture and the shaders to the graphics card in separate steps and wait for them without blocking,
+  // so the loading picture keeps moving (this was one freeze of 1-4 s)
+  if (WN) setWind(meta.waves ? meta.waves.start : WN.slices[0].id);
+  const breathe = () => new Promise(r => setTimeout(r, 0));
+  await breathe(); ren.initTexture(tex); await breathe();
+  await ren.compileAsync(scene, cam).catch(() => {}); await breathe();
   const onScroll = () => {
     const r = el.getBoundingClientRect();
     scrollP = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight + r.height))); if (!touched) moving = true;
@@ -1557,7 +1584,6 @@ async function build(el) {
     requestAnimationFrame(loop);
   }
   clampView(); view.d = 0;
-  if (WN) setWind(meta.waves ? meta.waves.start : WN.slices[0].id);
   draw(0);
   el.classList.add('v3d-live');
   el.v3d = { swLevels: SW_LEVELS, windStep: t => windStep(t), flyTo, spots: SPOTS, view, ren, draw, spot, slice, groundAt, high, drop, morph, fit, project, calm: setCalm, active: setActive, moveOn: () => { moving = true; }, ring, edgeReady: null, swell: loadSwell, swellLayer: swell, forecast: fc, applyForecast, applyState, tracers: TRACERS, setTracer: n => { if (wind.setTracer) wind.setTracer(n); moving = true; }, panel, presetOf, chop, wind, setWind, scene, uni };   // handy for previews, tests, bench.html

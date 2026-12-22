@@ -378,6 +378,7 @@
   let ended = false;
   const waiting = () => {
     if (noMap || !pic) return () => {};
+    if (window.mapDraw) return drawn(window.mapDraw);   /* trial, 22 Dec: ?load=1..5 = the map draws itself. Started in the page's head, so it is under way before the page is */
     const L = document.createElement("div"); L.className = "vm-load"; L.innerHTML = `<canvas aria-hidden="true"></canvas><p role="status"><span>Loading the 3D map</span><i aria-hidden="true"></i></p>`; box.append(L);
     const cv = L.firstChild, c = cv.getContext("2d"), bar = $("i", L), dx = -.485, dy = .874;   /* a west-south-westerly, seen from that height */
     let W = 0, H = 0, P = [], pt = performance.now(), p = 0, got = 0, stop = false, vis = true;
@@ -401,6 +402,23 @@
     requestAnimationFrame(step);
     return () => { if (ended) return; ended = true; po.disconnect(); io.disconnect(); bar.style.setProperty("--p", "100%"); L.classList.add("is-out"); setTimeout(() => { stop = true; L.remove(); }, 1000); };
   };
+  function drawn({ canvas: cv, worker: wk }) {
+    const L = document.createElement("div"), html = document.documentElement; L.className = "vm-load is-drawn"; L.innerHTML = `<p role="status"><span>Loading the 3D map</span><i aria-hidden="true"></i></p>`; L.prepend(cv); box.append(L);
+    const bar = $("i", L);
+    const NEED = [/three-/, /height\.png/, /walls\.bin/, /3d\/day-/, /ring-height/, /ring-day/], done = new Set();
+    const tell = p => { bar.style.setProperty("--p", (p * 100).toFixed(1) + "%"); wk.postMessage({ p }); };
+    const po = new PerformanceObserver(l => { l.getEntries().forEach(e => NEED.forEach((r, i) => { if (r.test(e.name)) done.add(i); })); tell(.12 + done.size / NEED.length * .6); });
+    const gone = () => { html.classList.remove("will-draw"); L.classList.add("is-out"); setTimeout(() => { wk.terminate(); L.remove(); }, 1000); };
+    const size = () => { const a = L.getBoundingClientRect(), b = pic.getBoundingClientRect(), k = Math.min(devicePixelRatio, Math.sqrt(7e5 / (a.width * a.height))), sq = b.width < b.height * 1.5;
+      wk.postMessage({ w: Math.round(a.width * k), h: Math.round(a.height * k), at: { x: (b.left - a.left - (sq ? b.height * .6 : 0)) * k, y: (b.top - a.top) * k, H: b.height * k } }); };
+    const ro = new ResizeObserver(size);
+    let finish = false, dead = false;
+    wk.onmessage = e => { if (e.data === "fail" || e.data === "done") { dead = true; if (e.data === "fail" || finish) gone(); } };
+    wk.onerror = () => { dead = true; gone(); };
+    ro.observe(L);
+    try { po.observe({ type: "resource", buffered: true }); } catch (e) { tell(.5); } if (window.mapDraw.failed) { dead = true; gone(); }
+    return () => { if (ended) return; ended = true; finish = true; po.disconnect(); ro.disconnect(); bar.style.setProperty("--p", "100%"); if (dead) gone(); else wk.postMessage({ end: 1 }); };
+  }
   const loaded = waiting();
   const ready = () => { api = el.v3d; api.under = under; api.side = side; api.cover = () => box.classList.contains("has-fc") ? $("[data-ff]", box).offsetHeight : 0; root.classList.add("is-live"); api.fit(); paint(); loaded(); lendWhenNear(); };
   /* live = first frame drawn; the land and sea round the edge follow a moment later. Wait for them (4 s at most), so nothing pops in */

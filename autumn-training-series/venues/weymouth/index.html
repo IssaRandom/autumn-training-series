@@ -163,9 +163,28 @@
   <link rel="stylesheet" href="../venues.css?v=20261222c">
   <link rel="stylesheet" href="../../camps/camps.css?v=20261222c">
   <link rel="stylesheet" href="../3d/venue3d.css?v=20261222c">
+  <script>
+    /* the loading picture draws itself in a worker, started here so it is moving before the page is ready (trial: ?load=1..5) */
+    (() => { const look = +(/[?&]load=([1-5])/.exec(location.search) || [])[1], canvas = document.createElement("canvas"), sm = matchMedia("(max-width: 640px)").matches;
+      if (!look || !window.WebGL2RenderingContext || !canvas.transferControlToOffscreen || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const at = f => new URL("3d/" + f, location.href).href, worker = new Worker("../guide-draw.js"), off = canvas.transferControlToOffscreen(); canvas.setAttribute("aria-hidden", "true");
+      worker.onmessage = e => { if (e.data === "fail") mapDraw.failed = true; };
+      worker.postMessage({ canvas: off, look, pic: at(sm ? "guide-top-750.webp" : "guide-top-2200.webp"), dat: at("guide-draw.webp"), crop: sm }, [off]);
+      window.mapDraw = { canvas, worker }; document.documentElement.classList.add("will-draw"); })();
+  </script>
   <link rel="stylesheet" href="../guide3d.css?v=20261222c">
   <link rel="preload" as="image" href="3d/guide-top-2200.webp" media="(min-width: 641px)">
   <link rel="preload" as="image" href="3d/guide-top-750.webp" media="(max-width: 640px)">
+  <!-- the 3D map: ask for all its files at once, not one after another -->
+  <link rel="modulepreload" href="../../assets/vendor/three-0.170.min.js">
+  <link rel="preload" as="fetch" crossorigin href="3d/meta.json">
+  <link rel="preload" as="fetch" crossorigin href="3d/height.png">
+  <link rel="preload" as="fetch" crossorigin href="3d/walls.bin">
+  <link rel="preload" as="fetch" crossorigin href="3d/day-2048.webp" media="(max-width: 760px)">
+  <link rel="preload" as="fetch" crossorigin href="3d/day-4096.webp" media="(min-width: 760.02px)">
+  <link rel="preload" as="fetch" crossorigin href="3d/ring-height.png" fetchpriority="low">
+  <link rel="preload" as="fetch" crossorigin href="3d/ring-day-2048.webp" media="(max-width: 760px)" fetchpriority="low">
+  <link rel="preload" as="fetch" crossorigin href="3d/ring-day-4096.webp" media="(min-width: 760.02px)" fetchpriority="low">
 </head>
 <body class="guide-page venue-page art-page vm-page">
   <a class="sr-only" href="#main">Skip to content</a>
