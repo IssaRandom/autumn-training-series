@@ -61,13 +61,11 @@
 .vm.is-on .vm-note:not([hidden]) { animation: vm-in .5s var(--ease); }
 @keyframes vm-in { from { opacity: 0; transform: translateY(10px); } }
 .vm:not(.is-on) .vm-note { margin-bottom: 56px; }
-.vm:not(.is-on) .vm-next, .vm:not(.is-on) .vm-bar, .vm:not(.is-live) .vm-tools, .vm:not(.is-live) .vm-up, .vm:not(.is-live) [data-full] { display: none; }
+.vm:not(.is-on) .vm-go, .vm:not(.is-on) .vm-bar, .vm:not(.is-live) .vm-tools, .vm:not(.is-live) .vm-up, .vm:not(.is-live) [data-full] { display: none; }
 .vm-note .bias-bar { height: 12px; background: #35588f; }
 .vm-note .bias-bar i { background: #ffca3a; }
 .vm-note .table-wrap table { min-width: 0; }
 .vm-note .table-wrap td:first-child { white-space: normal; width: 34%; }
-.vm-next { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 52px; margin: 24px 0 18px; padding: 0 18px; border-radius: var(--radius); border: 1px solid rgba(143, 181, 255, .35); background: transparent; color: #fff; font: 700 1rem/1.2 var(--font); text-align: left; cursor: pointer; }
-.vm-next:hover { border-color: #8fb5ff; background: rgba(143, 181, 255, .08); }
 .vm-small { font-size: .82rem !important; line-height: 1.5 !important; color: var(--muted) !important; }
 .vm-small a { color: inherit !important; }
 .vm-credits { font-size: .8rem; color: var(--muted); }
@@ -134,29 +132,11 @@
   .vm-stage.is-full .vm-ff { left: calc(12px + env(safe-area-inset-left, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); width: auto; transform: none; }
   .vm-ff-in { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); align-items: center; gap: 0 14px; padding: 7px 10px; }
   .vm-ff .vf-now { grid-column: 1; font-size: .8rem; margin-bottom: 0 !important; }
-  .vm-ff .vf-days { grid-column: 1; }
-  .vm-ff .vf-days button { font-size: .78rem; gap: 3px; padding: 0; min-height: 44px; line-height: 40px; }
-  .vm-ff .vf-times { grid-column: 2; grid-row: 1 / 3; margin: 0; }
-  .vm-ff .vf-times button { gap: 5px; padding: 7px 2px; } .vm-ff .vf-times b { font-size: 1.25rem; } .vm-ff .vf-times svg { height: 14px; }
   .vm-ff-src { grid-column: 1 / -1; margin-top: 4px; font-size: .6rem; }
 }
 
 /* ---------- Forecast strip ---------- */
 .vf { margin: 4px 0 30px; }
-.vf-days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.vf-days button { display: flex; align-items: baseline; justify-content: center; gap: 6px; min-height: 46px; padding: 0 4px; border: 0; border-bottom: 3px solid rgba(143, 181, 255, .25); background: transparent; color: var(--muted); font: 700 .92rem/46px var(--font); cursor: pointer; }
-.vf-days b { font-size: 1.05rem; }
-.vf-days button[aria-pressed="true"] { color: #fff; border-color: #ffca3a; }
-.vf-times { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; margin-top: 12px; }
-.vf-times button { display: grid; justify-items: center; gap: 8px; min-width: 0; padding: 11px 2px 10px; border-radius: 10px; border: 1px solid rgba(143, 181, 255, .22); background: var(--navy-900); color: #fff; font: 600 .8rem/1 var(--font); cursor: pointer; }
-.vf-times button:only-child { max-width: 90px; }
-.vf-times small { font-size: .76rem; color: #c6d3e8; }
-.vf-times i { color: #ffca3a; line-height: 0; }
-.vf-times b { font: 800 1.55rem/1 var(--font-display); }
-.vf-times b span { font: 600 .68rem/1 var(--font); color: #c6d3e8; }
-.vf-times button:hover { border-color: #8fb5ff; }
-.vf-times button[aria-pressed="true"] { background: var(--blue-600); border-color: #8fb5ff; }
-.vf-times button[aria-pressed="true"] small, .vf-times button[aria-pressed="true"] b span { color: #fff; }
 .vf-now { margin: 16px 0 !important; }
 .vf-now b { color: #fff; }
 .vf-go { display: grid; gap: 14px; margin-bottom: 14px; }
@@ -301,42 +281,35 @@
 
 /* ---------- Liquid glass (James, 22 Dec): everything that sits over the moving map. Same layers as the menu and the Camp
    Reports close button: tint + frosted backdrop, a 1px rim of light, a sheen from the top. --gt = tint. ---------- */
-.vm-seg, .vm-tools button, .vm-up, .vm-ff-in, .vm-key, .vm-box.is-turn .vm-turn, .v3d-labels a.v3d-link.is-off, .vp-pin b, .vm-page.vm-glass .toc-toggle {
+.vm-seg, .vm-tools button, .vm-up, .vm-ff-in, .vm-key, .vm-box.is-turn .vm-turn, .vp-pin b, .vm-page.vm-glass .toc-toggle {
   isolation: isolate; border: 0; background: var(--gt, rgba(8, 24, 56, .4)); box-shadow: var(--lg-shadow); color: #fff;
   -webkit-backdrop-filter: blur(14px) saturate(185%) brightness(.92); backdrop-filter: blur(14px) saturate(185%) brightness(.92); }
 .vm-seg, .vm-tools button, .vm-key { position: relative; }
-.vm-seg::before, .vm-tools button::before, .vm-up::before, .vm-ff-in::before, .vm-key::before, .vm-turn::before, .v3d-labels a.v3d-link.is-off::before {
+.vm-seg::before, .vm-tools button::before, .vm-up::before, .vm-ff-in::before, .vm-key::before, .vm-turn::before {
   content: ""; position: absolute; inset: 0; left: 0; bottom: 0; z-index: -1; width: auto; height: auto; border-radius: inherit; padding: 1px; pointer-events: none; box-shadow: none;
   background: linear-gradient(135deg, rgba(255, 255, 255, .8), rgba(255, 255, 255, .1) 30%, rgba(255, 255, 255, 0) 52%, rgba(255, 255, 255, .12) 72%, rgba(255, 255, 255, .5));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
-.vm-seg::after, .vm-tools button::after, .vm-up::after, .vm-ff-in::after, .vm-turn::after, .v3d-labels a.v3d-link.is-off::after {
+.vm-seg::after, .vm-tools button::after, .vm-up::after, .vm-ff-in::after, .vm-turn::after {
   content: ""; position: absolute; inset: 1px; z-index: -1; width: auto; height: auto; border-radius: inherit; pointer-events: none; opacity: 1;
   background: radial-gradient(120% 60% at 30% 0%, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 62%); }
 .vm-seg { border-radius: 999px; }
 .vm-seg button { border-radius: 999px; color: #fff; text-shadow: 0 1px 2px rgba(3, 19, 46, .6); transition: background .2s, transform .56s var(--lg-spring); }
 .vm-seg button:active, .vm-tools button:active, .vm-ff button:active { transform: scale(1.05, .92); transition-duration: .11s; }
 .vm-seg button:hover { background: rgba(255, 255, 255, .14); }
-.vm-seg button[aria-pressed="true"], .vm-ff .vf-times button[aria-pressed="true"] { background: rgba(36, 99, 235, .82); box-shadow: inset 0 1px .5px rgba(255, 255, 255, .5), inset 0 -1px 1px rgba(255, 255, 255, .14), 0 3px 10px rgba(0, 8, 30, .3); }
+.vm-seg button[aria-pressed="true"] { background: rgba(36, 99, 235, .82); box-shadow: inset 0 1px .5px rgba(255, 255, 255, .5), inset 0 -1px 1px rgba(255, 255, 255, .14), 0 3px 10px rgba(0, 8, 30, .3); }
 .vm-tools button { border-radius: 999px; transition: background .2s, transform .56s var(--lg-spring); }
 .vm-tools button:hover { background: rgba(40, 72, 130, .5); }
 .vm-north[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #ffca3a, var(--lg-shadow); }
 .vm-up { border-radius: 999px; }
 /* the forecast sheet: one pane of glass, the days and times are lighter glass on it */
 .vm-ff-in { --gt: rgba(8, 24, 56, .5); position: relative; border-radius: 26px; padding: 14px 16px 14px; text-shadow: 0 1px 2px rgba(3, 19, 46, .55); }
-.vm-ff .vf-now, .vm-ff-src, .vm-ff .vf-times small, .vm-ff .vf-times b span { color: #fff; }
-.vm-ff .vf-days { gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 1px 3px rgba(0, 8, 30, .3); }
-.vm-ff .vf-days button { border: 0; border-radius: 999px; min-height: 44px; line-height: 44px; color: #fff; transition: background .2s, transform .56s var(--lg-spring); }
-.vm-ff .vf-days button:hover { background: rgba(255, 255, 255, .12); }
-.vm-ff .vf-days button[aria-pressed="true"] { background: rgba(255, 255, 255, .92); color: #03132e; text-shadow: none; box-shadow: 0 2px 8px rgba(0, 8, 30, .3); }
-.vm-ff .vf-times button { border: 0; border-radius: 16px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 1px .5px rgba(255, 255, 255, .35), inset 0 0 0 1px rgba(255, 255, 255, .08); transition: background .2s, transform .56s var(--lg-spring); }
-.vm-ff .vf-times button:hover { background: rgba(255, 255, 255, .2); }
-.vm-ff .vf-times button[aria-pressed="true"]:hover { background: rgba(36, 99, 235, .92); }
+.vm-ff .vf-now, .vm-ff-src { color: #fff; }
 .vm-key { border-radius: 999px; padding: 9px 14px; }
 .vm-box.is-turn .vm-turn { --gt: rgba(8, 24, 56, .5); border-radius: 26px; }
 .vm-page.vm-glass .toc-toggle { --gt: rgba(8, 24, 56, .5); }
 @media (max-height: 500px) and (orientation: landscape) { .vm-ff-in { padding: 8px 12px; border-radius: 22px; } }
 @media (prefers-reduced-transparency: reduce) {
-  .vm-seg, .vm-tools button, .vm-up, .vm-ff-in, .vm-key, .vm-box.is-turn .vm-turn, .v3d-labels a.v3d-link.is-off, .vp-pin b, .vm-page.vm-glass .toc-toggle { background: #12284d; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+  .vm-seg, .vm-tools button, .vm-up, .vm-ff-in, .vm-key, .vm-box.is-turn .vm-turn, .vp-pin b, .vm-page.vm-glass .toc-toggle { background: #12284d; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 
 /* ---------- Parents' guide: the same map, calm (guide3d.js moves it here) ---------- */
 .recs.is-3d .recs-map { border: 0; background: var(--navy-950); }
@@ -367,8 +340,8 @@
 @keyframes vm-sway { 0% { --vix: 3deg; --viy: -5deg; --vhx: 15%; --vhy: 20%; } 50% { --vix: -2deg; --viy: 2deg; --vhx: 55%; --vhy: 60%; } 100% { --vix: 2deg; --viy: 5deg; --vhx: 90%; --vhy: 85%; } }
 .vm-live img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) invert(1) contrast(1.2); opacity: .75; }
 .vm-live::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(3, 19, 46, .1) 25%, rgba(3, 19, 46, .94) 82%); }
-.vm-live-foil { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: color-dodge; opacity: .62;
-  background: repeating-linear-gradient(115deg, #ff5fa2 0%, #ffd36e 7%, #6dffb8 14%, #59c7ff 21%, #a98bff 28%, #ff5fa2 35%) var(--vhx) var(--vhy) / 420% 420%;
+.vm-live-foil { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: .74;
+  background: repeating-linear-gradient(115deg, #04163c 0%, #123c8c 6%, #04163c 11%, #6e5312 14%, #e2b84a 17%, #fff3c9 18.5%, #e2b84a 20%, #6e5312 23%, #04163c 27%) var(--vhx) var(--vhy) / 420% 420%;
   -webkit-mask-image: linear-gradient(160deg, #000 10%, rgba(0, 0, 0, .35) 55%, #000 95%); mask-image: linear-gradient(160deg, #000 10%, rgba(0, 0, 0, .35) 55%, #000 95%); }
 .vm-live-glare { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, .3), transparent 55%); }
 .vm-live-t { position: relative; }
@@ -378,3 +351,111 @@
 .vm-live:focus-visible { outline: 3px solid #ffca3a; outline-offset: 4px; }
 @media (hover: hover) { .vm-live:hover { animation: none; --vhx: var(--gx, 50%); --vhy: var(--gy, 50%); box-shadow: 0 26px 60px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .3); } .vm-live:hover .vm-live-glare { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .vm-live { animation: none; transition: none; } }
+
+/* ========== 22 Dec round 4: James's picks from the options board ========== */
+/* 1. Computers: the map fills the window, the words lie over its left side on glass. --side = side() in guide3d.js */
+.vm-pat { display: none; }
+@media (min-width: 1001px) {
+  .vm-page { --pad: clamp(24px, 3vw, 56px); --side: min(44vw, 600px); }
+  .vm { grid-template-columns: minmax(0, 1fr); }
+  .vm-stage { grid-column: 1; z-index: 1; }
+  .vm-stage.is-full { z-index: 300; }
+  .vm-hero, .vm-text { grid-column: 1; z-index: 3; width: var(--side); padding-right: 0; pointer-events: none; }
+  .vm-hero { grid-row: 1; overflow: visible; }
+  .vm-text { position: relative; grid-row: 2; padding-bottom: 12vh; }
+  .vm-hero > *, .vm-text > * { pointer-events: auto; }
+  .vm-hero-img, .vm-hero-credit, .vm-hero::after { display: none; }
+  .vm-title { text-shadow: 0 2px 24px rgba(3, 19, 46, .75); }
+  .vm-lede { font-weight: 600; text-shadow: 0 1px 3px #03132e, 0 0 18px rgba(3, 19, 46, .9); }
+  .vm-box:not(:fullscreen)::before { width: min(52vw, 780px); background: linear-gradient(90deg, rgba(3, 19, 46, .72), rgba(3, 19, 46, .42) 55%, rgba(3, 19, 46, 0)); }
+  .vm-text .g-sec, .vm-text .vm-credits { position: relative; isolation: isolate; padding: 30px 30px 34px; margin-bottom: 46vh; border-radius: 26px; background: rgba(6, 20, 48, .66); box-shadow: var(--lg-shadow);
+    -webkit-backdrop-filter: blur(18px) saturate(170%) brightness(.8); backdrop-filter: blur(18px) saturate(170%) brightness(.8); }
+  .vm-text .vm-credits { padding: 8px 22px; margin-bottom: 0; }
+  .vm-text .g-sec::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 1px; pointer-events: none; background: linear-gradient(135deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, .08) 30%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, .3));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .vm-text p:not(.note *), .vm-text li { color: #eaf0fa; }
+  .vm-text .g-sec p.wind-watch { color: #eaf0fa; }
+  .vm-text .vm-small, .vm-text .vm-credits, .vm-text .vm-note h3 span { color: #c6d3e8 !important; }
+  .vm-text .table-wrap, .vm-text .callout { background: rgba(3, 19, 46, .45); }
+  .vm-stage:not(.is-full) .vm-up { left: calc(50% + var(--side) / 2); }
+  .vm-bar, .vm-pat-line { display: none; }                      /* the winds are picked on the cards; "pattern, not a forecast" sits with the wind */
+  .vm:not(.is-fc) .vm-pat { display: inline; }
+  .vm .v3d-still:not(.is-top) { left: var(--side); width: calc(100% - var(--side)); }
+}
+@media (prefers-reduced-transparency: reduce) { .vm-text .g-sec, .vm-text .vm-credits { background: #0a2047 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
+
+/* 2. Loading: the picture is the opening view itself, 1.4 times bigger than the frame, so the real map takes over in the same spot */
+.vm-box .v3d { background: #0a4ea6; }
+.vm-stage .v3d .v3d-still.is-top { inset: auto; left: calc(50% + var(--side, 0px) / 2); top: calc((100% - var(--strip, 0px)) / 2); width: auto; max-width: none; height: calc((100% - var(--strip, 0px)) * 1.4); transform: translate(-50%, -50%); }
+.vm:not(.is-live) .v3d-canvas, .vm:not(.is-live) .v3d-labels { opacity: 0; }
+.vm-load { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; transition: opacity .9s; }
+.vm-load.is-out { opacity: 0; }
+.vm-load canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vm-load p { position: absolute; left: calc(50% + var(--side, 0px) / 2); bottom: 36px; transform: translateX(-50%); display: grid; gap: 9px; width: min(300px, 70%); margin: 0; color: #fff; font: 700 .95rem/1.2 var(--font); text-align: center; text-shadow: 0 1px 4px #03132e; }
+.vm-load i { height: 4px; border-radius: 4px; background: linear-gradient(90deg, #ffca3a var(--p, 0%), rgba(255, 255, 255, .35) 0); }
+
+/* 3. Wind notes: three pictures of the map, each with its answer */
+.vm-pick { margin: 0 0 26px; }
+.vm-pick .vm-seg { display: inline-flex; margin-bottom: 14px; }
+.vm-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.vm-cards button { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 178px; padding: 12px; border: 0; border-radius: 16px; overflow: hidden; color: #fff; text-align: left; cursor: pointer; background: #0b2a59; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); transition: transform .35s var(--ease), box-shadow .25s; }
+.vm-cards img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; transition: transform .8s var(--ease); }
+.vm-cards button::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(3, 19, 46, .05) 25%, rgba(3, 19, 46, .92) 78%); }
+.vm-cards b, .vm-cards small, .vm-cards em { position: relative; z-index: 2; }
+.vm-cards b { font: 800 1.65rem/1 var(--font-display); text-transform: uppercase; }
+.vm-cards small { margin-top: 5px; font: 600 .8rem/1.25 var(--font); }
+.vm-cards em { position: absolute; top: 10px; right: 10px; padding: 7px 10px; border-radius: 99px; background: #fff; color: #03132e; font: 700 .75rem/1 var(--font); }
+.vm-cards button[aria-pressed="true"] { box-shadow: 0 0 0 3px #ffca3a, 0 14px 30px rgba(0, 8, 30, .5); }
+.vm-cards button[aria-pressed="true"] em { background: #ffca3a; }
+@media (hover: hover) { .vm-cards button:hover { transform: translateY(-3px); } .vm-cards button:hover img { transform: scale(1.08); } }
+
+/* 4. End of a note: the next wind first, the other water second */
+.vm-go { display: grid; gap: 10px; margin: 28px 0 6px; }
+.vm-go button { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 64px; padding: 10px 18px; border: 0; border-radius: 16px; background: rgba(143, 181, 255, .14); color: #fff; font: 700 1.05rem/1.2 var(--font); text-align: left; cursor: pointer; transition: background .2s; }
+.vm-go button:hover { background: rgba(143, 181, 255, .26); }
+.vm-go button:first-child { background: var(--blue-600); box-shadow: 0 10px 26px rgba(36, 99, 235, .35); }
+.vm-go button:first-child:hover { background: #174dc4; }
+.vm-go small { display: block; margin-top: 3px; font: 500 .85rem/1.25 var(--font); color: #eaf0fa; }
+.vm-go svg { width: 26px; height: 26px; fill: none; stroke: #ffca3a; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.vm-go button:first-child svg { stroke: #fff; }
+
+/* 5. Forecast: one coloured table, all the days at once */
+.vf-tab { display: grid; grid-template-columns: 52px minmax(0, 1fr); margin: 4px 0 14px; border-radius: 14px; overflow: hidden; background: #0a2047; font-variant-numeric: tabular-nums; }
+.vf-lb { display: grid; grid-template-rows: 32px 26px 32px 36px 28px 30px; font: 600 .76rem/1 var(--font); color: #c6d3e8; }
+.vf-lb span { align-self: center; padding-left: 10px; }
+.vf-sc { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #5b7fbd transparent; }
+.vf-day { flex: 1 0 auto; border-left: 1px solid rgba(143, 181, 255, .3); }
+.vf-day > b { display: block; height: 32px; font: 700 .85rem/32px var(--font); color: #fff; }
+.vf-day > b span { position: sticky; left: 0; padding: 0 9px; }
+.vf-day > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(42px, 1fr); }
+.vf-c { position: relative; display: grid; grid-template-rows: 26px 32px 36px 28px 30px; padding: 0; border: 0; background: none; color: #fff; font: 600 .82rem/1 var(--font); text-align: center; text-shadow: none; cursor: pointer; }
+.vf-c > * { display: grid; place-items: center; }
+.vf-c time { font-size: .76rem; color: #c6d3e8; }
+.vf-c .w { color: #04122b; font-weight: 800; font-size: 1rem; }
+.vf-c .g[style] { color: #04122b; }
+.vf-c.is-past { opacity: .38; }
+.vf-c[aria-pressed="true"]::after { content: ""; position: absolute; inset: 0 0 2px; border: 3px solid #fff; border-radius: 9px; box-shadow: 0 0 0 2px #03132e, inset 0 0 0 1px #03132e; pointer-events: none; }
+.vf-c:hover::before { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, .13); }
+.vm .vf-c:focus-visible { outline: 3px solid #ffca3a; outline-offset: -3px; }
+.vm-ff .vf-tab { margin: 0; background: rgba(6, 20, 48, .72); }
+.vm-stage.is-full .vm-ff { width: min(1180px, calc(100% - 24px)); }
+@media (max-height: 500px) and (orientation: landscape) {   /* phone on its side: a lower table, so the map keeps the height */
+  .vm-stage.is-full .vm-ff { width: auto; }
+  .vm-ff-in { display: block; }
+  .vm-ff .vf-lb { grid-template-rows: 20px 18px 22px 26px 22px 22px; } .vm-ff .vf-c { grid-template-rows: 18px 22px 26px 22px 22px; } .vm-ff .vf-day > b { height: 20px; line-height: 20px; }
+}
+
+/* 6. Poole Harbour out of the picture: plain lettering like the other names, a small gold arrow. Still a link */
+.v3d-labels a.v3d-link.is-off { gap: 6px; padding: 0 4px; color: rgba(238, 243, 251, .92); text-shadow: 0 1px 3px rgba(3, 19, 46, .95), 0 0 10px rgba(3, 19, 46, .7); }
+.v3d-labels a.v3d-link.is-off::before, .v3d-labels a.v3d-link.is-off::after { display: none; }
+.v3d-link.is-off b { font: 700 11.5px/1 var(--font); letter-spacing: .08em; text-transform: uppercase; }
+.v3d-link.is-off i { order: 2; }
+
+@media (max-width: 1000px) and (min-height: 501px), (max-width: 640px) {
+  .vm-stage:not(.is-full) { --strip: 60px; }
+  .vm-load p { bottom: 78px; }
+  .vm-pick .vm-seg { display: none; }                            /* Harbour / Bay is already pinned right above, on the map */
+}
+@media (max-width: 560px) { .vm-cards { gap: 6px; } .vm-cards button { min-height: 150px; padding: 9px; } .vm-cards b { font-size: 1.3rem; } .vm-cards em { display: none; } }
+@media (prefers-reduced-motion: reduce) { .vm-cards button, .vm-cards img { transition: none; } }
+.vm-stage.is-full .vm-ff { pointer-events: none; } .vm-ff-in { pointer-events: auto; }   /* the clear strip beside the colour key must not block the map or the Poole link */

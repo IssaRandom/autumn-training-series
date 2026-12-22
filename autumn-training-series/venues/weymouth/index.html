@@ -155,17 +155,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Barlow+Condensed:wght@800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../beta.css?v=20261214c">
-  <link rel="stylesheet" href="../../fx.css?v=20261214c">
-  <script src="../../vt.js?v=20261214c"></script>
-  <link rel="stylesheet" href="../../advice/advice.css?v=20261214c">
-  <link rel="stylesheet" href="../../advice/article.css?v=20261214c">
-  <link rel="stylesheet" href="../venues.css?v=20261214c">
-  <link rel="stylesheet" href="../../camps/camps.css?v=20261214c">
-  <link rel="stylesheet" href="../3d/venue3d.css?v=20261222a">
-  <link rel="stylesheet" href="../guide3d.css?v=20261222a">
-  <link rel="preload" as="image" href="3d/guide-high-1000.webp" media="(min-width: 1001px)">
-  <link rel="preload" as="image" href="3d/guide-high-750.webp" media="(max-width: 1000px)">
+  <link rel="stylesheet" href="../../beta.css?v=20261222c">
+  <link rel="stylesheet" href="../../fx.css?v=20261222c">
+  <script src="../../vt.js?v=20261222c"></script>
+  <link rel="stylesheet" href="../../advice/advice.css?v=20261222c">
+  <link rel="stylesheet" href="../../advice/article.css?v=20261222c">
+  <link rel="stylesheet" href="../venues.css?v=20261222c">
+  <link rel="stylesheet" href="../../camps/camps.css?v=20261222c">
+  <link rel="stylesheet" href="../3d/venue3d.css?v=20261222c">
+  <link rel="stylesheet" href="../guide3d.css?v=20261222c">
+  <link rel="preload" as="image" href="3d/guide-top-2200.webp" media="(min-width: 641px)">
+  <link rel="preload" as="image" href="3d/guide-top-750.webp" media="(max-width: 640px)">
 </head>
 <body class="guide-page venue-page art-page vm-page">
   <a class="sr-only" href="#main">Skip to content</a>
@@ -191,7 +191,7 @@
   </header>
 
   <main id="main">
-    <!-- THE MAP PART (21 Dec 2026). One live 3D map stays on screen while the words go past: right half on a computer, top of
+    <!-- THE MAP PART (21 Dec 2026). One live 3D map stays on screen while the words go past: the whole window on a computer with the words on glass over its left, top of
          the screen on a phone. guide3d.js flies it: each [data-scene] sets the view, the Harbour / Bay + wind buttons pick one
          of the six notes. The map always looks upwind, so left in the notes is left on screen. Viewer: ../3d/venue3d.js. -->
     <div class="vm-guide" data-guide>
@@ -206,7 +206,7 @@
 
       <div class="vm" data-venue-map>
         <header class="vm-hero" data-scene="overview">
-          <img class="vm-hero-img" src="bands/tide-1280.webp" srcset="bands/tide-750.webp 750w, bands/tide-1280.webp 1280w" sizes="(max-width: 640px) 230vw, 1280px" width="1280" height="853" alt="Portland Bill and its lighthouse from the air" fetchpriority="high" decoding="async">
+          <picture><source media="(min-width: 1001px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><img class="vm-hero-img" src="bands/tide-1280.webp" srcset="bands/tide-750.webp 750w, bands/tide-1280.webp 1280w" sizes="(max-width: 640px) 230vw, 1280px" width="1280" height="853" alt="Portland Bill and its lighthouse from the air" fetchpriority="high" decoding="async"></picture>
           <p class="cx-credit vm-hero-credit">Photo: <a href="https://wdlh.co.uk/things-to-do/portland-bill/" target="_blank" rel="noopener">West Dorset Leisure Holidays</a></p>
           <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Venue guides</a> <span aria-hidden="true">/</span> Weymouth &amp; Portland</nav>
           <h1 class="vm-title">Weymouth <span>&amp; Portland</span></h1>
@@ -224,13 +224,13 @@
         <div class="vm-stage" data-stage data-spy-under>
           <div class="vm-box" data-box>
             <div class="v3d" data-venue3d="3d/" data-mode="day" data-edge="1" data-ui="guide">
-              <picture><source media="(max-width: 1000px)" srcset="3d/guide-high-750.webp"><img class="v3d-still" src="3d/guide-high-1000.webp" width="1000" height="1000" alt="3D map of Portland Harbour and Weymouth Bay, with Portland, Chesil Beach and Weymouth" fetchpriority="high" decoding="async"></picture>
+              <picture><source media="(max-width: 640px)" srcset="3d/guide-top-750.webp"><img class="v3d-still is-top" src="3d/guide-top-2200.webp" width="2200" height="1000" alt="3D map of Portland Harbour and Weymouth Bay, with Portland, Chesil Beach and Weymouth" fetchpriority="high" decoding="async"></picture>
             </div>
             <div class="vm-tools">
               <button type="button" class="vm-north" data-north aria-pressed="false" aria-label="Turn the map north up"><i aria-hidden="true"><b>N</b></i></button>
               <button type="button" class="vm-fullbtn" data-full><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg><span>Full screen</span></button>
             </div>
-            <p class="vm-up" data-up aria-hidden="true"><svg viewBox="0 0 16 22" width="12" height="17"><path d="M8 1v17M2 12.5 8 19l6-6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Wind <b data-up-t>WSW</b></span></p>
+            <p class="vm-up" data-up aria-hidden="true"><svg viewBox="0 0 16 22" width="12" height="17"><path d="M8 1v17M2 12.5 8 19l6-6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Wind <b data-up-t>WSW</b><span class="vm-pat"> pattern, not a forecast</span></span></p>
             <div class="vm-bar" data-bar>
               <div class="vm-seg" role="group" aria-label="Race area">
                 <button type="button" data-area="harbour" aria-pressed="false">Harbour</button>
@@ -248,8 +248,7 @@
               <p class="vm-key" aria-label="Wind line colours: blue is slower, orange is faster"><span>Slower</span><i aria-hidden="true"></i><span>Faster</span></p>
               <div class="vm-ff-in">
                 <p class="vf-now" data-vf-now aria-live="polite"></p>
-                <div class="vf-days" role="group" aria-label="Day" data-vf-days></div>
-                <div class="vf-times" role="group" aria-label="Time" data-vf-times></div>
+                <div data-vf-table></div>
                 <p class="vm-ff-src" data-vf-src></p>
               </div>
             </div>
@@ -281,7 +280,10 @@
             <p><strong>Inner loop:</strong> play the left, but don’t hammer it. The right always looks fine, fine, fine… then 200 metres on there’s an extra 10 degrees of left that just never disappears, and slightly less breeze over there too. It feels random enough that, if you didn’t know better, you’d try the right several times before giving up.</p>
             <p><strong>Outer loop:</strong> it’s just left. Take the right-turn gate (the right-hand mark as you come down the run), which sends you off to the left, pretty much every time, unless you’re building leverage on some pressure, and then you’ve got to get back to the left again.</p>
             <p class="wind-watch"><b>Watch for</b> the bottom left: it doesn’t always come out. But the top right never comes in.</p>
-            <button type="button" class="vm-next" data-pick="bay-WSW">Same wind, out in the bay <span aria-hidden="true">→</span></button>
+            <div class="vm-go">
+              <button type="button" data-pick="harbour-N"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(0deg)"><path d="M12 3v17M5.5 14l6.5 6.5 6.5-6.5"/></svg><span>Next wind: northerly<small>First beat: left about 60:40 to 65:35</small></span><span aria-hidden="true">→</span></button>
+              <button type="button" data-pick="bay-WSW"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/></svg><span>Same wind, out in the bay<small>No strong side: the swell decides</small></span><span aria-hidden="true">→</span></button>
+            </div>
           </article>
           <article class="vm-note" id="harbour-n" data-note="harbour-N">
             <h3><small>Portland Harbour</small><b>Northerly</b> <span>(NW to NE)</span></h3>
@@ -293,14 +295,20 @@
             <p class="wind-watch"><b>Watch for</b> the breeze clocking past the Nothe. Once it’s got any east in it, it’s a bit more persistent again; left of the Nothe it’s random.</p>
             <p>On the left there’s a wind bend. Sail into it and it lifts you, but overstand and you’ll pop out the other side too high.</p>
             <div class="callout callout-tip"><p class="callout-title">Not the same in the bay</p><p>The same direction out in the bay doesn’t do this. Check which area your race is in before you plan the first beat.</p></div>
-            <button type="button" class="vm-next" data-pick="bay-N">Same wind, out in the bay <span aria-hidden="true">→</span></button>
+            <div class="vm-go">
+              <button type="button" data-pick="harbour-SE"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(135deg)"><path d="M12 3v17M5.5 14l6.5 6.5 6.5-6.5"/></svg><span>Next wind: south-easterly<small>South-east: left along the wall about 85:15</small></span><span aria-hidden="true">→</span></button>
+              <button type="button" data-pick="bay-N"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/></svg><span>Same wind, out in the bay<small>Top left pays a little more</small></span><span aria-hidden="true">→</span></button>
+            </div>
           </article>
           <article class="vm-note" id="harbour-se" data-note="harbour-SE">
             <h3><small>Portland Harbour</small><b>South-easterly</b> <span>(E to S)</span></h3>
             <div class="bias" style="--left:85"><span>Left</span><div class="bias-bar"><i></i></div><span>Right</span><em>South-east: left along the wall about 85:15</em></div>
             <p><strong>South-east:</strong> left is strong. There’s always a little more wind along the wall (you notice it wing-foiling or in a WASZP when you’re struggling to get up on the foil). Hammer against the wall: inexplicably, it comes out about 85:15. It isn’t always a huge gain. You can get up to about ten boat lengths from the wall, and that’s your max gain.</p>
             <p><strong>Southerly:</strong> occasional, and they should never race you in one in the harbour, but they do. There’s a big dead spot behind the Bill. The wind wraps round either side of it and flicks from one side to the other, so it’s never truly southerly. Pick your poison: decide which side you think will prevail, and don’t go middle.</p>
-            <button type="button" class="vm-next" data-pick="bay-SE">Same wind, out in the bay <span aria-hidden="true">→</span></button>
+            <div class="vm-go">
+              <button type="button" data-pick="harbour-WSW"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(247.5deg)"><path d="M12 3v17M5.5 14l6.5 6.5 6.5-6.5"/></svg><span>Next wind: west-south-westerly<small>Left: the top right never comes in</small></span><span aria-hidden="true">→</span></button>
+              <button type="button" data-pick="bay-SE"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/></svg><span>Same wind, out in the bay<small>Speed day: no strong side</small></span><span aria-hidden="true">→</span></button>
+            </div>
           </article>
           <article class="vm-note" id="bay-wsw" data-note="bay-WSW">
             <h3><small>Weymouth Bay</small><b>West-south-westerly</b> <span>(SW to W)</span></h3>
@@ -318,7 +326,10 @@
             </table>
             </div>
             <p class="wind-watch"><b>Watch for</b> the swell angle changing as you get closer to Portland.</p>
-            <button type="button" class="vm-next" data-pick="harbour-WSW">Same wind, inside the harbour <span aria-hidden="true">→</span></button>
+            <div class="vm-go">
+              <button type="button" data-pick="bay-N"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(0deg)"><path d="M12 3v17M5.5 14l6.5 6.5 6.5-6.5"/></svg><span>Next wind: northerly<small>Top left pays a little more</small></span><span aria-hidden="true">→</span></button>
+              <button type="button" data-pick="harbour-WSW"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/></svg><span>Same wind, inside the harbour<small>Left: the top right never comes in</small></span><span aria-hidden="true">→</span></button>
+            </div>
           </article>
           <article class="vm-note" id="bay-n" data-note="bay-N">
             <h3><small>Weymouth Bay</small><b>Northerly</b> <span>(NW to NE)</span></h3>
@@ -327,7 +338,10 @@
             <p>It’s hard to predict. The land is high above the cliffs and the pressure bounces down, so what you see isn’t what you get: sail to pressure you can see upwind and you’re probably doing the wrong thing. <strong>Pressure first, then attack the lift</strong>, not sailing through pressure to get to a shift. Be ready to get dunked.</p>
             <p>An old venue guide said top left pays about 70:30 in a bay northerly. Top left does seem to pay a little more than the right; from mid-beat down we don’t think there’s anything in it either way. Courses are usually much bigger in the bay too.</p>
             <p class="wind-watch"><b>Watch for</b> the other side. It can feel like the left is really working, then somebody comes out of the right. Sail your own beat: what’s happening to you isn’t happening everywhere on the course. Head out of the boat, look confident.</p>
-            <button type="button" class="vm-next" data-pick="harbour-N">Same wind, inside the harbour <span aria-hidden="true">→</span></button>
+            <div class="vm-go">
+              <button type="button" data-pick="bay-SE"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(135deg)"><path d="M12 3v17M5.5 14l6.5 6.5 6.5-6.5"/></svg><span>Next wind: south-easterly<small>Speed day: no strong side</small></span><span aria-hidden="true">→</span></button>
+              <button type="button" data-pick="harbour-N"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/></svg><span>Same wind, inside the harbour<small>First beat: left about 60:40 to 65:35</small></span><span aria-hidden="true">→</span></button>
+            </div>
           </article>
           <article class="vm-note" id="bay-se" data-note="bay-SE">
             <h3><small>Weymouth Bay</small><b>South-easterly</b> <span>(E to S)</span></h3>
@@ -335,10 +349,13 @@
             <p>Our favourite: east through to south in the bay. It’s a speed day, and now you’ve got the swell. Expect longer-phase oscillations.</p>
             <p><strong>Downwind speed is the number one priority.</strong> Understand the wave angle and think about how it changes your downwind decisions.</p>
             <p class="wind-watch"><b>Watch for</b> the tide. On neaps, ignore it. On springs, if the course is set really close to the harbour entrances, think about it.</p>
-            <button type="button" class="vm-next" data-pick="harbour-SE">Same wind, inside the harbour <span aria-hidden="true">→</span></button>
+            <div class="vm-go">
+              <button type="button" data-pick="bay-WSW"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(247.5deg)"><path d="M12 3v17M5.5 14l6.5 6.5 6.5-6.5"/></svg><span>Next wind: west-south-westerly<small>No strong side: the swell decides</small></span><span aria-hidden="true">→</span></button>
+              <button type="button" data-pick="harbour-SE"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/></svg><span>Same wind, inside the harbour<small>South-east: left along the wall about 85:15</small></span><span aria-hidden="true">→</span></button>
+            </div>
           </article>
             </div>
-            <p class="vm-small">Wind lines and swell show the pattern, not a forecast.</p>
+            <p class="vm-small vm-pat-line">Wind lines and swell show the pattern, not a forecast.</p>
           </section>
 
           <section class="g-sec" id="forecast" data-part="Sailing" data-scene="forecast">
@@ -346,8 +363,7 @@
             <!-- FIVE-DAY FORECAST: guide3d.js fills it from 3d/forecast.json (ECMWF, tools/venue3d/forecast.py, twice a day).
                  Tap a time and the map shows that wind and sea. -->
             <div class="vf" data-forecast hidden>
-              <div class="vf-days" role="group" aria-label="Day" data-vf-days></div>
-              <div class="vf-times" role="group" aria-label="Time" data-vf-times></div>
+              <div data-vf-table></div>
               <p class="vf-now" data-vf-now aria-live="polite"></p>
               <div class="vf-go">
                 <button type="button" class="btn btn-accent" data-full="forecast"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg> Full-screen forecast map</button>
@@ -600,14 +616,14 @@
     </div>
   </footer>
 
-  <script src="../../data/events.js?v=20261214c"></script>
-  <script src="../../calendar/cal-core.js?v=20261214c"></script>
-  <script src="../../advice/advice.js?v=20261222a"></script>
-  <script src="../venues.js?v=20261222a"></script>
-  <script src="../../advice/minical.js?v=20261214c"></script>
-  <script src="geo.js?v=20261214c"></script>
-  <script type="module" src="../3d/venue3d.js?v=20261222a"></script>
-  <script src="../guide3d.js?v=20261222a"></script>
-  <script src="../../fx.js?v=20261214c" defer></script>
+  <script src="../../data/events.js?v=20261222c"></script>
+  <script src="../../calendar/cal-core.js?v=20261222c"></script>
+  <script src="../../advice/advice.js?v=20261222c"></script>
+  <script src="../venues.js?v=20261222c"></script>
+  <script src="../../advice/minical.js?v=20261222c"></script>
+  <script src="geo.js?v=20261222c"></script>
+  <script type="module" src="../3d/venue3d.js?v=20261222c"></script>
+  <script src="../guide3d.js?v=20261222c"></script>
+  <script src="../../fx.js?v=20261222c" defer></script>
 </body>
 </html>

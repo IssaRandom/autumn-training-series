@@ -11,6 +11,7 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const still = matchMedia("(prefers-reduced-motion: reduce)"), stacked = matchMedia("(max-width: 1000px) and (min-height: 501px), (max-width: 640px)");
   const el = $("[data-venue3d]", root), stage = $("[data-stage]", root), box = $("[data-box]", root);
+  const wide = matchMedia("(min-width: 1001px)");               /* the map fills the window, the words lie over its left side */
   const smooth = () => still.matches ? "auto" : "smooth";
 
   /* ---- Views. x east, y south, metres from the model's origin; d = km from the camera; el = tilt ---- */
@@ -38,9 +39,10 @@
 
   /* where the camera goes for a view, whatever shape the map's frame is */
   const under = () => !S.full && !S.lent && stacked.matches ? 60 : 0;   /* phones: the map carries on under the glass buttons */
+  const side = () => !S.full && !S.lent && wide.matches ? Math.min(innerWidth * .44, 600) : 0;   /* same sum as --side in guide3d.css */
   const target = w => {
-    const k = el.clientWidth / Math.max(1, el.clientHeight - under()), id = w.view + "-" + w.wind, m = stacked.matches && VIEWS["m-" + id], v = m || VIEWS[id] || VIEWS[w.view];
-    const far = m ? Math.max(.8, 1.42 / k) : k < 1 ? 1.16 : k > 1.5 ? .92 : 1;   /* narrower frame: step back so both sides fit */
+    const k = (el.clientWidth - side()) / Math.max(1, el.clientHeight - under()), id = w.view + "-" + w.wind, m = stacked.matches && VIEWS["m-" + id], v = m || VIEWS[id] || VIEWS[w.view];
+    const far = m ? Math.max(.8, 1.42 / k) : (k < 1 ? 1.16 : k > 1.5 ? .92 : 1) * (side() ? .95 : 1);   /* narrower frame: step back so both sides fit */
     const az = S.northUp ? 0 : upwind(w.bear) + (v.turn || 0) * RAD;
     return { key: w.view + "|" + w.wind + "|" + az.toFixed(2) + "|" + far.toFixed(2), v, az, d: v.d * far };
   };
@@ -56,6 +58,7 @@
   const pic = $(".v3d-still", el), noMap = still.matches || !window.WebGL2RenderingContext;
   const stillFor = w => {
     if (!noMap || !pic) return;
+    pic.classList.remove("is-top");
     const n = (w.view === "harbour" || w.view === "bay") && w.wind ? w.view + "-" + w.wind.toLowerCase() : "overview";
     const src = el.dataset.venue3d + "guide-" + n + (stacked.matches ? "-750" : "-1000") + ".webp";
     if (pic.getAttribute("src") === src) return;
@@ -68,6 +71,8 @@
     upT.textContent = compass(w.bear);
     $$("[data-area]", root).forEach(b => b.setAttribute("aria-pressed", String(w.view === b.dataset.area)));
     const sec = sectorOf(w.bear);
+    root.classList.toggle("is-fc", w.fc != null);                /* a real forecast on the map: no "pattern, not a forecast" */
+    picker();
     $$("[data-breeze]", root).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.breeze === sec)));
     if (!api) { stillFor(w); return; }
     el.dataset.far = w.view === "overview" ? "1" : "";            /* the Poole Harbour pointer: first view and full screen, not over the notes */
@@ -98,11 +103,26 @@
 
   /* ---- Six notes: one shows, the rest are a tap away (all stay in the page for search and for no-JS) ---- */
   const notes = $$("[data-note]", root), wrap = $("[data-notes]", root), wind = $("#wind");
+  /* the three winds as pictures of the map, each with its answer; the answers are read from the notes themselves */
+  const ORDER = ["WSW", "N", "SE"], NAMES = { WSW: "SW–W", N: "NW–NE", SE: "E–S" };
+  const pickBox = document.createElement("div"); pickBox.className = "vm-pick"; wrap.before(pickBox);
+  let pickArea = "";
+  const picker = () => {
+    if (pickArea !== S.area) {
+      pickArea = S.area;
+      const bias = w => $(".bias", notes.find(n => n.dataset.note === S.area + "-" + w)), pct = w => { const l = +bias(w).style.getPropertyValue("--left"); return l === 50 ? "Even" : "Left " + l + "%"; };
+      if (!pickBox.firstChild) pickBox.innerHTML = `<div class="vm-seg" role="group" aria-label="Race area"><button type="button" data-ca="harbour">Harbour</button><button type="button" data-ca="bay">Bay</button></div><div class="vm-cards" role="group" aria-label="Wind direction">${ORDER.map(w => `<button type="button" data-cw="${w}"><img alt="" width="420" height="433" decoding="async"><em></em><b>${NAMES[w]}</b><small></small></button>`).join("")}</div>`;
+      ORDER.forEach(w => { const b = $(`[data-cw="${w}"]`, pickBox); $("img", b).src = `${el.dataset.venue3d}card-${S.area}-${w.toLowerCase()}.webp`; $("em", b).textContent = pct(w); $("small", b).textContent = $("em", bias(w)).textContent; });
+    }
+    $$("[data-ca]", pickBox).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ca === S.area)));
+    $$("[data-cw]", pickBox).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.cw === S.wind)));
+  };
+  pickBox.addEventListener("click", e => { const b = e.target.closest("button"); if (b) pick(b.dataset.ca || S.area, b.dataset.cw || S.wind, false); });
   const showNote = () => notes.forEach(n => { n.hidden = n.dataset.note !== S.area + "-" + S.wind; });
   const line = () => stacked.matches ? stage.offsetHeight + (parseFloat(getComputedStyle(stage).top) || 0) + 24 : 84;   /* where the map sits once pinned, not where it is now */
   let hold = 0;                                                  /* while the page scrolls itself, scenes wait */
   const toNotes = always => {
-    const top = wrap.getBoundingClientRect().top, y = line();
+    const top = pickBox.getBoundingClientRect().top, y = line();
     if (!always && Math.abs(top - y) < 6) return;
     if (!always && top > y && top < innerHeight * .6) return;     /* already in view */
     hold = performance.now() + (still.matches ? 0 : 900);
@@ -172,11 +192,23 @@
     F.pick = { i, wd: F.d.wd[i] }; strip();
     if (S.full) { S.fullFc = true; strip(); api.applyForecast(i).catch(() => {}); } else paint();
   };
+  /* one coloured table, every day at once: direction, wind, gust, wave. Colours by knots: light blue > green > yellow > orange > red */
+  const RAMP = [[0, 205, 228, 250], [6, 140, 205, 245], [10, 92, 214, 150], [15, 150, 224, 84], [19, 250, 214, 74], [24, 255, 160, 66], [30, 246, 100, 84], [40, 222, 80, 150]];
+  const kn = v => { let i = 1; while (i < RAMP.length - 1 && v > RAMP[i][0]) i++; const a = RAMP[i - 1], b = RAMP[i], k = Math.max(0, Math.min(1, (v - a[0]) / (b[0] - a[0]))); return `rgb(${[1, 2, 3].map(j => Math.round(a[j] + (b[j] - a[j]) * k)).join()})`; };
+  const table = () => {
+    const f = F.d, days = [...new Set(F.cols.map(s => s.day))];
+    return `<div class="vf-tab"><div class="vf-lb" aria-hidden="true"><span></span><span>Time</span><span></span><span>Wind</span><span>Gust</span><span>Wave</span></div><div class="vf-sc">${days.map(d => { const list = F.cols.filter(s => s.day === d), name = lon(list[0].t, { weekday: "short", day: "numeric" });
+      return `<div class="vf-day" role="group" aria-label="${name}"><b><span>${name}</span></b><div>${list.map(s => { const i = s.i, g = f.gust[i], h = f.hs[i];
+        return `<button type="button" class="vf-c${s.past ? " is-past" : ""}" data-i="${i}" tabindex="-1" aria-label="${name} ${s.h}, ${compass(f.wd[i])} ${Math.round(f.ws[i])} knots${g == null ? "" : `, gusts ${Math.round(g)}`}${h == null ? "" : `, waves ${h.toFixed(1)} metres`}"><time>${s.h.slice(0, 2)}</time><span><svg viewBox="0 0 24 24" width="17" height="17" style="transform:rotate(${Math.round(f.wd[i])}deg)"><path d="M12 2.500v18M5 13.500l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="w" style="background:${kn(f.ws[i])}">${Math.round(f.ws[i])}</span><span class="g"${g == null ? "" : ` style="background:${kn(g)}"`}>${g == null ? "–" : Math.round(g)}</span><span>${h == null ? "–" : h.toFixed(1)}</span></button>`; }).join("")}</div></div>`; }).join("")}</div></div>`;
+  };
+  const showCell = (sc, c) => {                                   /* slide the table sideways only as far as the picked time needs */
+    const a = sc.getBoundingClientRect(), b = c.getBoundingClientRect(); if (!a.width) return;
+    if (b.left < a.left + 6) sc.scrollLeft += b.left - a.left - 48; else if (b.right > a.right - 6) sc.scrollLeft += b.right - a.right + 48;
+  };
   const strip = () => {
     const f = F.d; if (!f || !F.pick) return;
-    const i = F.pick.i, on = !S.full || S.fullFc, day = dayKey(f.t[i]);   /* full screen opened from a note: the note's wind stays until a time is tapped */
-    $$("[data-vf-day]", root).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.vfDay === day)));
-    set("[data-vf-times]", F.slots.filter(s => s.day === day).map(s => `<button type="button" data-i="${s.i}" aria-pressed="${on && s.i === i}"><small>${s.h}</small><i style="transform:rotate(${Math.round(f.wd[s.i])}deg)" aria-hidden="true"><svg viewBox="0 0 16 22" width="13" height="18"><path d="M8 1v17M2 12.5 8 19l6-6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i><b>${Math.round(f.ws[s.i])}<span> kn</span></b><small>${compass(f.wd[s.i])}</small></button>`).join(""));
+    const i = F.pick.i, on = !S.full || S.fullFc;                 /* full screen opened from a note: the note's wind stays until a time is tapped */
+    $$(".vf-c", root).forEach(b => { const me = +b.dataset.i === i; b.setAttribute("aria-pressed", String(on && me)); b.tabIndex = me ? 0 : -1; if (me) showCell(b.closest(".vf-sc"), b); });
     const g = f.gust[i], h = f.hs[i], hd = f.hd[i], sec = sectorOf(f.wd[i]);
     set("[data-vf-now]", on ? `<b>${lon(f.t[i], { weekday: "long", hour: "2-digit", minute: "2-digit" })}</b> ${compass(f.wd[i])} ${Math.round(f.ws[i])} knots${g > f.ws[i] + 1 ? `, gusting ${Math.round(g)}` : ""}${h == null ? "" : `. Waves ${h.toFixed(1)} m${hd == null ? "" : " from the " + compass(hd)}`}.`
       : `<b>Tap a time</b> to see the forecast on the map.`);
@@ -185,16 +217,18 @@
   const loadForecast = async () => {
     const r = await fetch(el.dataset.venue3d + "forecast.json", { cache: "no-cache" }); if (!r.ok) throw new Error(r.status);
     const f = F.d = await r.json(), now = Date.now();
-    F.slots = f.t.map((t, i) => ({ i, t: Date.parse(t), day: dayKey(t), n: hourOf(t), h: lon(t, { hour: "2-digit", minute: "2-digit" }) }))
-      .filter(s => s.n >= 6 && s.n <= 21 && s.t > now - 54e5);  /* daytime, from now on */
+    const all = f.t.map((t, i) => ({ i, t: Date.parse(t), day: dayKey(t), n: hourOf(t), h: lon(t, { hour: "2-digit", minute: "2-digit" }), past: Date.parse(t) <= now - 54e5 })).filter(s => s.n >= 6 && s.n <= 21);   /* daytime */
+    F.slots = all.filter(s => !s.past);                           /* from now on */
+    F.cols = all.filter((s, k) => !s.past || (all[k + 1] && !all[k + 1].past && all[k + 1].day === s.day));   /* the table also keeps the one just gone */
     if (!F.slots.length) throw new Error("out of date");
-    const days = [...new Map(F.slots.map(s => [s.day, s])).values()].slice(0, 5);
-    set("[data-vf-days]", days.map(s => `<button type="button" data-vf-day="${s.day}" aria-pressed="false">${lon(s.t, { weekday: "short" })}<b>${lon(s.t, { day: "numeric" })}</b></button>`).join(""));
-    [fbox, $("[data-ff]", box)].forEach(host => host.addEventListener("click", e => {
-      const d = e.target.closest("[data-vf-day]"), t = e.target.closest("[data-i]");
-      if (d) { const list = F.slots.filter(s => s.day === d.dataset.vfDay); choose((list.find(s => s.n >= 12) || list[list.length - 1]).i); }
-      else if (t) { const i = +t.dataset.i; choose(i); const b = $(`[data-i="${i}"]`, host); if (b) b.focus({ preventScroll: true }); }
-    }));
+    set("[data-vf-table]", table());
+    $$("[data-vf-table]", root).forEach(host => {
+      host.addEventListener("click", e => { const t = e.target.closest("[data-i]"); if (t) choose(+t.dataset.i); });
+      host.addEventListener("keydown", e => {                     /* one Tab stop, arrows move through the times */
+        const t = e.target.closest("[data-i]"), step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!t || !step) return; e.preventDefault();
+        const list = $$(".vf-c", host), n = list[list.indexOf(t) + step]; if (n) { choose(+n.dataset.i); n.focus({ preventScroll: true }); }
+      });
+    });
     set("[data-vf-src]", `Adapted from ECMWF open data, ${f.res === "0p1" ? "9" : "25"} km model, run ${lon(f.run, { weekday: "short", hour: "2-digit", minute: "2-digit" })}. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. A guide, not race-committee data.`);
     fbox.hidden = false; box.classList.add("has-fc"); choose((F.slots.find(s => s.n >= 9 && s.n <= 18) || F.slots[0]).i);   /* the next sailing hour, not 21:00 tonight */
   };
@@ -330,7 +364,7 @@
     if (document.readyState === "complete") loaded(); else addEventListener("load", loaded, { once: true });
     const check = () => {
       if (!on || S.full) return;
-      const off = wrap.getBoundingClientRect().top - line();
+      const off = pickBox.getBoundingClientRect().top - line();
       if (Math.abs(off) > 6) { hold = performance.now() + 300; scrollTo({ top: scrollY + off, behavior: "instant" }); }
       if (performance.now() < end) setTimeout(check, 120);
     };
@@ -340,6 +374,36 @@
   /* ---- Go ---- */
   root.classList.add("is-on");
   showNote(); if (fromHash()) holdNote(); onScroll(); paint();
-  const ready = () => { api = el.v3d; api.under = under; api.cover = () => box.classList.contains("has-fc") ? $("[data-ff]", box).offsetHeight : 0; root.classList.add("is-live"); api.fit(); paint(); lendWhenNear(); };
-  if (el.v3d) ready(); else el.addEventListener("v3d:live", ready, { once: true });
+  /* ---- Loading: the picture from above is there at once with wind running over it; the real map takes over in the same spot and drops in ---- */
+  let ended = false;
+  const waiting = () => {
+    if (noMap || !pic) return () => {};
+    const L = document.createElement("div"); L.className = "vm-load"; L.innerHTML = `<canvas aria-hidden="true"></canvas><p role="status"><span>Loading the 3D map</span><i aria-hidden="true"></i></p>`; box.append(L);
+    const cv = L.firstChild, c = cv.getContext("2d"), bar = $("i", L), dx = -.485, dy = .874;   /* a west-south-westerly, seen from that height */
+    let W = 0, H = 0, P = [], pt = performance.now(), p = 0, got = 0, stop = false, vis = true;
+    const NEED = [/three-/, /height\.png/, /walls\.bin/, /3d\/day-/, /ring-height/, /ring-day/], done = new Set();
+    const po = new PerformanceObserver(l => { l.getEntries().forEach(e => NEED.forEach((r, i) => { if (r.test(e.name)) done.add(i); })); got = done.size; });
+    try { po.observe({ type: "resource", buffered: true }); } catch (e) { /* the bar just creeps */ }
+    const seed = q => Object.assign(q, { x: Math.random() * 1.3 - .05, y: Math.random() * 1.3 - .25 });
+    const size = () => { const d = Math.min(2, devicePixelRatio), w = Math.round(L.clientWidth * d), h = Math.round(L.clientHeight * d); if (w === W && h === H) return; W = cv.width = w; H = cv.height = h; const n = W < 900 * d ? 130 : 280; P = Array.from({ length: n }, () => seed({ a: Math.random(), v: .8 + Math.random() * .5 })); };
+    const io = new IntersectionObserver(es => { vis = es[es.length - 1].isIntersecting; }); io.observe(L);
+    const step = t => {
+      if (stop) return; requestAnimationFrame(step);
+      const dt = Math.min(.05, (t - pt) / 1000); pt = t; if (!vis) return; size();
+      p += (Math.min(.96, (got + .7) / NEED.length) - p) * dt * 1.6; bar.style.setProperty("--p", (p * 100).toFixed(1) + "%");
+      c.clearRect(0, 0, W, H); c.lineCap = "round"; const M = Math.max(W, H); c.lineWidth = M * .0028;
+      for (const q of P) {
+        q.a += dt * .42 * q.v; if (q.a > 1) { q.a = 0; seed(q); } q.x += dx * dt * .1 * q.v; q.y += dy * dt * .1 * q.v;
+        const o = Math.sin(q.a * Math.PI), x = q.x * W, y = q.y * H, l = M * .062 * q.v, g = c.createLinearGradient(x, y, x - dx * l, y - dy * l);
+        g.addColorStop(0, `rgba(70, 232, 100, ${.95 * o})`); g.addColorStop(1, "rgba(70, 232, 100, 0)"); c.strokeStyle = g; c.beginPath(); c.moveTo(x, y); c.lineTo(x - dx * l, y - dy * l); c.stroke();
+      }
+    };
+    requestAnimationFrame(step);
+    return () => { if (ended) return; ended = true; po.disconnect(); io.disconnect(); bar.style.setProperty("--p", "100%"); L.classList.add("is-out"); setTimeout(() => { stop = true; L.remove(); }, 1000); };
+  };
+  const loaded = waiting();
+  const ready = () => { api = el.v3d; api.under = under; api.side = side; api.cover = () => box.classList.contains("has-fc") ? $("[data-ff]", box).offsetHeight : 0; root.classList.add("is-live"); api.fit(); paint(); loaded(); lendWhenNear(); };
+  /* live = first frame drawn; the land and sea round the edge follow a moment later. Wait for them (4 s at most), so nothing pops in */
+  const live1 = () => setTimeout(() => Promise.race([Promise.resolve(el.v3d.edgeReady).catch(() => {}), new Promise(r => setTimeout(r, 4000))]).then(ready), 80);
+  if (el.v3d) live1(); else { el.addEventListener("v3d:live", live1, { once: true }); el.addEventListener("v3d:fail", loaded, { once: true }); }
 })();

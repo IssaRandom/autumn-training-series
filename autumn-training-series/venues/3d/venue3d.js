@@ -1217,10 +1217,12 @@ async function build(el) {
   let wid = 0, hei = 0, scrollP = .5, moving = true, onScreen = true, touched = false, fly = null;
   const fitDist = () => 12.5 / Math.min(1, Math.pow(cam.aspect / 1.55, cam.aspect < 1 ? .5 : .7));
   const upNow = () => GUIDE && el.v3d && el.v3d.cover && el.classList.contains('v3d-active') ? el.v3d.cover() / 2 : 0;   // px of the bottom covered by the forecast sheet: the middle of the map sits in the space above it
+  // 22 Dec round 4: px of the block's left covered by the page's words (wide screens): the middle of the map sits in the space beside them
+  const sideNow = () => GUIDE && el.v3d && el.v3d.side && !el.classList.contains('v3d-active') ? el.v3d.side() / 2 : 0;
   // 22 Dec: px of the block's bottom that carry on UNDER the page's buttons (phones: glass over the map). The picture above
   // that line is exactly what it would be without them; the extra strip only shows more of the same view.
   const underNow = () => GUIDE && el.v3d && el.v3d.under && !el.classList.contains('v3d-active') ? el.v3d.under() : 0;
-  const offs = () => { const un = underNow(); if (un) cam.setViewOffset(wid, hei - un, 0, 0, wid, hei); else if (upNow()) cam.setViewOffset(wid, hei, 0, upNow(), wid, hei); else cam.clearViewOffset(); };
+  const offs = () => { const un = underNow(); if (un) cam.setViewOffset(wid, hei - un, 0, 0, wid, hei); else if (upNow() || sideNow()) cam.setViewOffset(wid, hei, -sideNow(), upNow(), wid, hei); else cam.clearViewOffset(); };
   const fit = () => {
     const h0 = hei; const w0 = wid; wid = el.clientWidth; hei = el.clientHeight; if (wid !== w0 || hei !== h0) ren.setSize(wid, hei, false); else if (mo.on) return;
     if (GUIDE && h0 && h0 !== hei && !mo.hold && el.classList.contains('v3d-active')) {   // full screen changed shape (phone turned): widen or narrow the lens, so the map keeps its place and size
@@ -1321,7 +1323,7 @@ async function build(el) {
       if (l.link && l.off !== off) { l.off = off; l.w = 0; l.s.classList.toggle('is-off', off); if (!off) l.s.firstChild.nextSibling.style.transform = ''; }
       if (off) {
         const dx = l.p.x - cam.position.x, dz = l.p.z - cam.position.z, sa = Math.sin(view.az), ca = Math.cos(view.az), r = dx * ca - dz * sa, f = -dx * sa - dz * ca;
-        const H1 = hei - underNow() - upNow() * 2, wd = (l.w ||= l.s.offsetWidth), px = r >= 0 ? wid - 14 - wd / 2 : 14 + wd / 2, py = Math.max(H1 * (.5 - .1 * f / Math.hypot(r, f)) + 22, el.classList.contains('v3d-active') ? 174 : 0);   // clear of the close button and compass
+        const H1 = hei - underNow() - upNow() * 2, wd = (l.w ||= l.s.offsetWidth), px = r >= 0 ? wid - 14 - wd / 2 : 14 + sideNow() * 2 + wd / 2, py = Math.max(H1 * (.5 - .1 * f / Math.hypot(r, f)) + 22, el.classList.contains('v3d-active') ? 174 : 0);   // clear of the close button and compass
         l.s.firstChild.nextSibling.style.transform = `rotate(${Math.round(Math.atan2(r, f) * 180 / Math.PI)}deg)`;
         l.s.style.opacity = 1; l.s.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-100%)`;
         for (const o of labels) if (!o.link && Math.abs(o.sx - px) < wd / 2 + o.w / 2 && Math.abs(o.sy + 14 - py) < 34) o.s.style.opacity = 0;   // no place name half under it
@@ -1359,17 +1361,17 @@ async function build(el) {
   // The camera never moves: a bigger block gets a wider lens, so what was there stays pixel for pixel. Closing goes back to 30 deg.
   const morph = (change, dur = .8) => {
     touched = true; fly = null; view.d ||= fitDist();
-    const r0 = ren.domElement.getBoundingClientRect(), u0 = upNow(), h0 = hei - underNow(), f = Math.tan(cam.fov * Math.PI / 360);
+    const r0 = ren.domElement.getBoundingClientRect(), u0 = upNow(), s0 = sideNow(), h0 = hei - underNow(), f = Math.tan(cam.fov * Math.PI / 360);
     mo.hold = true; change(); fit(); mo.hold = false;
     const r1 = ren.domElement.getBoundingClientRect(), h1 = hei - underNow(), f0 = f * h1 / h0;
     Object.assign(mo, { on: true, t0: performance.now() / 1000, dur: REDUCE ? .01 : dur, f0, f1: el.classList.contains('v3d-active') ? f0 : TAN,
-      ox: r0.x + r0.width / 2 - r1.x - r1.width / 2, oy: r0.y + h0 / 2 - u0 - r1.y - h1 / 2 });
+      ox: r0.x + s0 + r0.width / 2 - r1.x - r1.width / 2, oy: r0.y + h0 / 2 - u0 - r1.y - h1 / 2 });
     draw(performance.now() / 1000);   // now, not next frame: no flash of the wrong size
   };
   const morphStep = t => {
     const k = Math.min(1, Math.max(0, (t - mo.t0) / mo.dur)), e = k * k * (3 - 2 * k);
     cam.fov = Math.atan(mo.f0 + (mo.f1 - mo.f0) * e) * 360 / Math.PI;
-    if (k < 1) cam.setViewOffset(wid, hei - underNow(), -mo.ox * (1 - e), -mo.oy * (1 - e) + upNow() * e, wid, hei); else { mo.on = false; offs(); }
+    if (k < 1) cam.setViewOffset(wid, hei - underNow(), -mo.ox * (1 - e) - sideNow() * e, -mo.oy * (1 - e) + upNow() * e, wid, hei); else { mo.on = false; offs(); }
     cam.updateProjectionMatrix(); moving = true;
   };
   const spot = (x, y, d, az = Math.PI, e2 = .6) => ({ t: toW(x, y, lift(Math.max(hAt(x, y), 0))), d, az, el: e2 });   // aim at the ground, not sea level
@@ -1570,7 +1572,7 @@ function init() {
   if (!els.length || REDUCE || !hasGL()) return;
   const io = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return; io.unobserve(e.target);
-    build(e.target).catch(err => console.warn('venue3d', err));
+    build(e.target).catch(err => { console.warn('venue3d', err); e.target.dispatchEvent(new CustomEvent('v3d:fail')); });
   }), { rootMargin: '300px 0px' });
   els.forEach(el => io.observe(el));
 }
