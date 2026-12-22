@@ -170,9 +170,49 @@ main:has(> .dr:not([hidden])) > .wrap:has(> .cx-hud) { background: #03132e; box-
 .dr-open .rc .tb table { font-size: 13.5px; }
 .dr-none { margin: 10px 0 0; text-align: center; color: #52627a; font-weight: 600; }
 
+.dr-all { min-height: 48px; padding: 14px 26px; border: 0; border-radius: 12px; background: var(--blue-500); color: #fff; font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.dr-all:hover { background: #0b2a59; }
+.dr-all:focus-visible { outline: 3px solid #0b2a59; outline-offset: 3px; }
+
+/* gallery (22 Dec): every photo of a big day */
+.dr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; max-width: 1240px; margin: 0 auto; padding: 18px 18px 60px; }
+.dr-gal { background: #03132e; }
+.dr-gc { position: relative; z-index: 0; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: #0b2a59;
+  transition: transform .42s cubic-bezier(.22, 1, .36, 1), opacity .35s, box-shadow .42s, z-index 0s .42s; }
+.dr-gb { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.dr-grid.has-up .dr-gc { opacity: .42; }
+.dr-grid .dr-gc.is-up { z-index: 5; opacity: 1; transform: scale(1.6); box-shadow: 0 16px 40px rgba(0, 6, 20, .6), 0 0 0 1px rgba(255, 255, 255, .22);
+  transition: transform .52s cubic-bezier(.2, 1.25, .36, 1), opacity .2s, box-shadow .42s, z-index 0s; }
+.dr-gb i { display: block; width: 100%; height: 100%; background: center / cover; opacity: 0; transition: opacity .3s; }
+.dr-gb i.is-in { opacity: 1; }
+.dr-gb:focus-visible { outline: 3px solid #8fb5ff; outline-offset: -3px; border-radius: 12px; }
+
+/* download: the same liquid glass as the close button */
+.dr-dl svg { overflow: visible; }
+.dr-dl-arrow, .dr-dl-tray, .dr-dl-ok { transition: transform .4s cubic-bezier(.3, 1.6, .5, 1), opacity .2s; transform-origin: 12px 12px; }
+.dr-dl-ok { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.dr-dl:hover .dr-dl-arrow { transform: translateY(2px); }
+.dr-dl.is-busy .dr-dl-arrow { animation: dr-dl-drop .7s ease-in-out infinite alternate; }
+.dr-dl.is-ok .dr-dl-arrow { transform: translateY(10px) scale(.4); opacity: 0; }
+.dr-dl.is-ok .dr-dl-tray { transform: scaleX(.2); opacity: 0; }
+.dr-dl.is-ok .dr-dl-ok { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .35s .12s ease-out, opacity .1s .1s; }
+.dr-dl.is-ok { background: rgba(28, 160, 96, .62); }
+@keyframes dr-dl-drop { from { transform: translateY(-3px); } to { transform: translateY(2px); } }
+.dr-vb { display: flex; gap: 10px; }
+.dr-fanwrap > .dr-dl { position: absolute; top: 12px; right: 14px; z-index: 60; }
+/* in the grid it fades in on the enlarged photo; drawn small because the photo is scaled up. Phones download from the full-size view */
+.dr-gc .dr-dl { position: absolute; right: 7px; bottom: 7px; width: 29px; height: 29px; opacity: 0; visibility: hidden; transform: scale(.6);
+  transition: opacity .2s, visibility 0s .2s, transform .45s cubic-bezier(.3, 1.6, .5, 1), background .3s; }
+.dr-gc .dr-dl svg { width: 14px; height: 14px; }
+.dr-gc.is-up .dr-dl { opacity: 1; visibility: visible; transform: none; transition-delay: .12s, 0s, .12s, 0s; }
+.dr-gc.is-up .dr-dl:hover { transform: scale(1.1); transition-delay: 0s; }
+
 /* story viewer */
-.dr-viewer { position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center; background: #000; outline: none; }
-.dr-viewer img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.dr-viewer.is-still { touch-action: pinch-zoom; }
+.dr-viewer.is-still img { width: 100%; height: 100%; -webkit-user-drag: none; }
+.dr-viewer.is-still .dr-bars { display: none; }
+.dr-viewer { position: fixed; inset: 0; z-index: 1100; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; background: #000; outline: none; }
+.dr-viewer img { min-height: 0; max-width: 100%; max-height: 100%; object-fit: contain; }
 .dr-bars { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 2; display: flex; gap: 4px; }
 .dr-bars i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .35); overflow: hidden; }
 .dr-bars b { display: block; height: 100%; background: #fff; transform-origin: left; transform: scaleX(0); }
@@ -233,6 +273,9 @@ main:has(> .dr:not([hidden])) > .wrap:has(> .cx-hud) { background: #03132e; box-
   .dr-days:has(.dr-day:only-child) { grid-template-columns: 1fr; }
   .dr-lock { margin-top: -150px; padding: 14px; }
   .dr-fc { --w: 46vw; }
+  .dr-grid { grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px 4px 40px; }
+  .dr-gc { border-radius: 4px; }
+  .dr-gc .dr-dl { display: none; }
   .dr-fan:hover .dr-fc, .dr-fan:focus-within .dr-fc, .dr-fanwrap.is-spread .dr-fc { transform: translateX(-50%) translateX(calc(var(--o) * 24vw)) rotate(calc(var(--o) * var(--t, 1) * 8deg)); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -240,6 +283,8 @@ main:has(> .dr:not([hidden])) > .wrap:has(> .cx-hud) { background: #03132e; box-
   .dr-day { transform: none; }
   .dr-day::after, .cx-ctas .dr-cta::after, .dr-day.is-flash .dr-glare, .dr-mini i::after { animation: none; }
   .dr-shackle { transition: none; }
+  .dr-gc, .dr-grid .dr-gc.is-up, .dr-gc .dr-dl, .dr-dl-arrow, .dr-dl-tray, .dr-dl-ok { transition: none; }
+  .dr-dl.is-busy .dr-dl-arrow { animation: none; }
   .dr-hl-ring, .dr-hl-ring i::after { animation: none; }
 }
 /* first face sits at the left edge: its card opens to the right so it never spills off a phone screen */
