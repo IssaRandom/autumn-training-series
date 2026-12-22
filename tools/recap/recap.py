@@ -18,7 +18,7 @@ Notes format (see tools/recap/EXAMPLE.md):
     [img alt=Moding angles sketch] 2026-12-20/sketch-modes.png   a drawing, embedded (path from the notes' folder)
     [modes] / [course] / [load]   fixed drawings: moding angles, race-course mode guide, flick vs press
     Writing blocks (21 Dec, camp-report-writer skill):
-    ## Title {wide}               -> card spans both columns (use for tables)
+    ## Title {wide}               -> card spans both columns (use for tables with 3+ columns)
     cond: 15-25 kn W, gusts 28 | Poole Harbour | tide dropping   (top line under sub, optional)
     | Head | Head |  + |---|---| + rows    -> table
     1. step                       -> numbered steps
@@ -290,32 +290,72 @@ def body_html(items):
     return "".join(parts)
 
 
-def render_card(n, c):
+def render_card(n, c, full=False):
     sub = f'<p class="sub">{inline(c["sub"])}</p>' if c["sub"] else ""
-    return (f'<section class="card{" wide" if c.get("wide") else ""}"><header><span class="n">{n}</span><div><h2>{inline(c["h"])}</h2>{sub}</div></header>'
+    return (f'<section class="card{" wide" if full else ""}"><header><span class="n">{n}</span><div><h2>{inline(c["h"])}</h2>{sub}</div></header>'
             f'{body_html(c["body"])}</section>')
 
 
-def render_cards(cards):
-    """Cards in .grid blocks; a run of cards in one group sits in a framed band with its own heading."""
-    out, run, cur = [], [], None
+def est(items, w=46):
+    """Rough height in px of a card body in a half-width column (w = letters per line). Only used to choose pairs."""
+    h = 0
+    for k, v in items:
+        lines = lambda t, less=0: -(-len(t.replace("**", "")) // (w - less)) * 25
+        if k == "box":
+            h += 46 + (24 if v["t"] else 0) + est(v["body"], w - 4)
+        elif k == "table":
+            cw = max(8, w // len(v["head"]) - 3)
+            h += 56 + sum(18 + 20 * max(-(-len(c) // cw) for c in r) for r in v["rows"])
+        elif k == "fig":
+            m = re.search(r'width="(\d+)" height="(\d+)"', v) or re.search(r'viewBox="0 0 (\d+) (\d+)"', v)
+            h += min(440, int(m[1]) * 2) * int(m[2]) / int(m[1]) + 30 if m else 110
+        else:
+            h += {"li": 6, "p": 6, "ol": 12, "do": 9, "dont": 9, "h3": 38}.get(k, 6) + (0 if k == "h3" else lines(v, 4 if k in ("ol", "do", "dont") else 0))
+    return h
 
-    def flush():
-        if not run:
-            return
-        inner = '<div class="grid">' + "".join(run) + "</div>"
-        if cur:
-            gs = f'<p class="sub">{inline(cur["sub"])}</p>' if cur["sub"] else ""
-            inner = f'<section class="grp"><header class="grp-h"><h2>{inline(cur["h"])}</h2>{gs}</header>{inner}</section>'
+
+def rows(cards):
+    """Split cards, in reading order, into rows of (left stack, right stack) with the closest heights (James, 22 Dec:
+    uniform spacing, no holes). A {wide} card is always a row of its own. A lone card goes full width."""
+    hs = [98 + (24 if len(c["h"]) > 27 else 0) + est(c["body"]) for c in cards]
+    n, best = len(cards), {len(cards): (0, [])}
+    for i in range(n - 1, -1, -1):
+        opts_ = []
+        if cards[i]["wide"]:
+            opts_.append((best[i + 1][0], [([i], [])] + best[i + 1][1]))
+        else:
+            alone = 80 if i == n - 1 and hs[i] < 230 else 260  # a short closing card may sit full width
+            opts_.append((best[i + 1][0] + alone ** 2, [([i], [])] + best[i + 1][1]))
+            for a in (1, 2, 3):
+                for b in (1, 2, 3):
+                    k = i + a + b
+                    if k > n or any(c["wide"] for c in cards[i:k]):
+                        continue
+                    l, r = sum(hs[i:i + a]) + 18 * (a - 1), sum(hs[i + a:k]) + 18 * (b - 1)
+                    cost = (l - r) ** 2 / (a if l < r else b) + 900 * (a + b - 2)
+                    opts_.append((best[k][0] + cost, [(list(range(i, i + a)), list(range(i + a, k)))] + best[k][1]))
+        best[i] = min(opts_, key=lambda o: o[0])
+    return best[0][1]
+
+
+def render_cards(cards):
+    """Rows of cards with one gap everywhere; a run of cards in one group sits in a framed band with its own heading."""
+    out, i = [], 0
+    while i < len(cards):
+        g, j = cards[i].get("group"), i
+        while j < len(cards) and cards[j].get("group") is g:
+            j += 1
+        part, inner = cards[i:j], []
+        for left, right in rows(part):
+            col = lambda ks: '<div class="col">' + "".join(render_card(i + k + 1, part[k]) for k in ks) + "</div>"
+            inner.append('<div class="row">' + col(left) + col(right) + "</div>" if right else render_card(i + left[0] + 1, part[left[0]], True))
+        inner = "".join(inner)
+        if g:
+            gs = f'<p class="sub">{inline(g["sub"])}</p>' if g["sub"] else ""
+            inner = f'<section class="grp"><header class="grp-h"><h2>{inline(g["h"])}</h2>{gs}</header>{inner}</section>'
         out.append(inner)
-        run.clear()
-    for i, c in enumerate(cards):
-        if c.get("group") is not cur:
-            flush()
-            cur = c.get("group")
-        run.append(render_card(i + 1, c))
-    flush()
-    return "".join(out)
+        i = j
+    return '<div class="cards">' + "".join(out) + "</div>"
 
 
 def build(src):
