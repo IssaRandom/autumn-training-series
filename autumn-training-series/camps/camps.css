@@ -430,3 +430,11 @@
    overlap (--vv-gap from camps.js) and hide it properly while it's off, so no sliver shows. */
 .cx-bar { bottom: calc(12px + env(safe-area-inset-bottom) + var(--vv-gap, 0px)); visibility: hidden; opacity: 0; transition: transform .35s var(--ease), opacity .25s, visibility 0s linear .35s; }
 .cx-bar.is-on { visibility: visible; opacity: 1; transition: transform .35s var(--ease), opacity .25s, visibility 0s; }
+
+/* Finished camp (22 Dec 2026): Completed, no booking, next camp linked. .cx-live = only before it ends, .cx-done = only after. */
+.cx-page:not(.is-done) .cx-done, .cx-page.is-done .cx-live { display: none; }
+.cx-page.is-done .cx-status { display: inline-flex; align-items: center; margin: 18px 0 0; padding: 7px 14px; border-radius: 999px; background: #e3f7ef; color: #0b7a55; font-size: .76rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.cx-page.is-done .cx-dot, .cx-page.is-done .cx-status b { display: none; }
+.cx-bookcard-over { margin: 0 0 8px; color: var(--ink-2); }
+.cx-title .cx-nb { all: unset; white-space: nowrap; }
+.cx-bookcard-price.cx-done { text-transform: uppercase; }
