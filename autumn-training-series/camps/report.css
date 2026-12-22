@@ -308,10 +308,10 @@ main:has(> .dr:not([hidden])) > .wrap:has(> .cx-hud) { background: #03132e; box-
 .dr-fan { will-change: transform; position: relative; height: clamp(230px, 36vw, 320px); max-width: 900px; margin: 0 auto; }
 .dr-fc { --w: clamp(150px, 30vw, 300px); position: absolute; left: 50%; bottom: 0; width: var(--w); padding: 6px; border: 0; border-radius: 12px; background: #fff; cursor: zoom-in;
   z-index: var(--z); box-shadow: 0 10px 28px rgba(5, 24, 55, .28); transform-origin: 50% 120%;
-  transform: translateX(-50%) translateX(calc(var(--o) * 26px)) rotate(calc(var(--o) * 6deg)); transition: transform .5s cubic-bezier(.34, 1.3, .64, 1); }
+  transform: translateX(-50%) translateX(calc(var(--o) * 26px)) rotate(calc(var(--o) * var(--t, 1) * 6deg)); transition: transform .5s cubic-bezier(.34, 1.3, .64, 1); }
 .dr-fc i { display: block; width: 100%; height: 100%; border-radius: 8px; background: #eef4fb center / cover; }
-.dr-fan:hover .dr-fc, .dr-fan:focus-within .dr-fc, .dr-fanwrap.is-spread .dr-fc { transform: translateX(-50%) translateX(calc(var(--o) * min(15vw, 120px))) rotate(calc(var(--o) * 9deg)); }
-.dr-fc:hover, .dr-fc:focus-visible { z-index: 50; outline: none; transform: translateX(-50%) translateX(calc(var(--o) * min(15vw, 120px))) rotate(calc(var(--o) * 4deg)) translateY(-18px) scale(1.06) !important; }
+.dr-fan:hover .dr-fc, .dr-fan:focus-within .dr-fc, .dr-fanwrap.is-spread .dr-fc { transform: translateX(-50%) translateX(calc(var(--o) * min(15vw, 120px))) rotate(calc(var(--o) * var(--t, 1) * 9deg)); }
+.dr-fc:hover, .dr-fc:focus-visible { z-index: 50; outline: none; transform: translateX(-50%) translateX(calc(var(--o) * min(15vw, 120px))) rotate(calc(var(--o) * var(--t, 1) * 4deg)) translateY(-18px) scale(1.06) !important; }
 .dr-hint { margin: 8px 0 18px; text-align: center; font-size: 12px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #52627a; }
 .dr-open .rc .grid { padding: 6px 0 0; }
 .dr-open .rc .grp { margin: 4px 0 18px; } .dr-open .rc .grp > .grid { padding: 10px 10px 0; } /* group band (21 Dec) */
@@ -382,7 +382,7 @@ main:has(> .dr:not([hidden])) > .wrap:has(> .cx-hud) { background: #03132e; box-
   .dr-days:has(.dr-day:only-child) { grid-template-columns: 1fr; }
   .dr-lock { margin-top: -150px; padding: 14px; }
   .dr-fc { --w: 46vw; }
-  .dr-fan:hover .dr-fc, .dr-fan:focus-within .dr-fc, .dr-fanwrap.is-spread .dr-fc { transform: translateX(-50%) translateX(calc(var(--o) * 12vw)) rotate(calc(var(--o) * 8deg)); }
+  .dr-fan:hover .dr-fc, .dr-fan:focus-within .dr-fc, .dr-fanwrap.is-spread .dr-fc { transform: translateX(-50%) translateX(calc(var(--o) * 24vw)) rotate(calc(var(--o) * var(--t, 1) * 8deg)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .dr-day, .dr-fc, .dr-av, .dr-av-b, .dr-tip, .bk-myst-q, .dr-av.is-mystery .dr-tip::before { transition: none; animation: none; }
