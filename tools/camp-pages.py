@@ -233,6 +233,20 @@ def ask_band(up, text_q):
     </section>"""
 
 
+# Camp Reports (password-locked notes + photos per date, built by tools/recap/camp_notes.py, shown by camps/report.js).
+# Once camps/<slug>/report/data.json exists the page gets a hero button, the section under the at-a-glance strip,
+# and its styles/scripts (James, 20 Dec 2026: the main thing families come to the page for during and after a camp).
+REPORT_CTA = ('<a class="btn dr-cta" href="#camp-reports" data-dr-cta hidden>Camp Reports <small>Notes and photos</small> '
+              '<span aria-hidden="true">↓</span></a>\n          ')
+REPORT_SEC = ('\n    <section class="dr" id="camp-reports" data-report="report/" data-camp="{camp}" data-slug="{slug}" aria-labelledby="dr-h" hidden>'
+              '<div class="wrap"><div class="dr-top"><h2 id="dr-h">Camp Reports</h2><div class="dr-hl" data-dr-hl></div></div>'
+              '<div data-dr-body></div></div></section>\n')
+REPORT_WHO = ('\n          <div class="dr-crew"><h3 class="cx-h3">Who\u2019s on the camp</h3><div data-dr-who data-camp="{camp}"></div></div>')
+REPORT_HEAD = '\n  <link rel="stylesheet" href="../../camps/report.css?v={stamp}">'
+REPORT_JS = ('<script src="../../booking/config.js?v={stamp}"></script>\n  <script src="../../booking/api.js?v={stamp}"></script>\n  '
+             '<script src="../../camps/report.js?v={stamp}" defer></script>\n  ')
+
+
 def page(f, d, nxt=None):
     """One camp page, built as an advert for the camp (design pass 12 Dec)."""
     rigs = " and ".join(f"ILCA {r}" for r in f["rigs"]) or "ILCA"
@@ -240,6 +254,7 @@ def page(f, d, nxt=None):
     addr, guide = VENUE_INFO.get(f["venue"], (f["venue"], None))
     town = TOWNS.get(f["venue"], f["venue"])
     name = d["title"].replace("Winter Training Series - ", "")
+    has_report = os.path.exists(os.path.join(ROOT, "camps", d["slug"], "report", "data.json"))
     series = "Winter Training Series" if d.get("season") == "winter" else "Summer 2027 · the road to Volos"
     short = re.sub(r"\s*\b(19|20)\d\d\b", "", d["date"])
     short = re.sub(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b", r"\1", short)
@@ -288,7 +303,7 @@ def page(f, d, nxt=None):
         </a>
       </div>
     </section>"""
-    return head(title, desc, "../../") + f"""<body class="cx cx-page" data-start="{f['start']}">
+    return report(has_report, f, d, head(title, desc, "../../", REPORT_HEAD.format(stamp=STAMP)) + f"""<body class="cx cx-page" data-start="{f['start']}">
 {nav_html("../../")}
   <main id="main">
     <section class="cx-hero" aria-labelledby="cx-title">
@@ -300,7 +315,7 @@ def page(f, d, nxt=None):
         <p class="cx-status" data-countdown><span class="cx-dot" aria-hidden="true"></span><span data-countdown-text>Booking open</span>{' · <b>Venue TBC</b>' if provisional else ''}</p>
         <p class="cx-hero-lede">{e(d['intro'])}</p>
         <div class="cx-ctas">
-          <a class="btn btn-accent cx-btn-book" href="/book/?camp={e(f['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
+          {REPORT_CTA if has_report else ""}<a class="btn btn-accent cx-btn-book" href="/book/?camp={e(f['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
           <a class="btn cx-btn-wa" href="{WHATSAPP}?text={ask_q}" target="_blank" rel="noopener">Ask James a question</a>
         </div>
       </div>
@@ -357,7 +372,16 @@ def page(f, d, nxt=None):
     <span><b>{e(d['price'])}</b> · {e(dd)} {e(mon)}</span>
     <a class="btn btn-accent" href="/book/?camp={e(f['id'])}" tabindex="-1">Book</a>
   </div>
-""" + foot_html("../../")
+""" + foot_html("../../"))
+
+
+def report(on, f, d, html_):
+    """Who's on the camp under What to expect and the scripts on EVERY camp page (James, 21 Dec 2026: families liked
+    seeing who's booked); the Camp Reports section under the at-a-glance strip only once the camp has reports."""
+    if on:
+        html_ = html_.replace('    <section class="cx-body">', REPORT_SEC.format(camp=e(f["id"]), slug=e(d["slug"])) + '    <section class="cx-body">', 1)
+    html_ = re.sub(r'(<p class="cx-suit">.*?</p>)', lambda m: m.group(1) + REPORT_WHO.format(camp=e(f["id"])), html_, count=1)
+    return html_.replace('<script src="../../camps/camps.js', REPORT_JS.format(stamp=STAMP) + '<script src="../../camps/camps.js', 1)
 
 
 def load_all_details():

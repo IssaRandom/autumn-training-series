@@ -71,11 +71,52 @@ p{font-weight:500;font-size:27px;line-height:1.3;color:#d5e0f5;max-width:700px;m
 .foot{margin-top:34px;height:74px;display:flex;align-items:center;justify-content:space-between;
   border-top:3px solid #2463eb;font-size:20px;font-weight:700;color:#fff}
 .foot span{color:#8fb5ff}
+.rp{position:absolute;right:58px;top:118px;width:400px;height:400px;perspective:900px}
+.rp .d{position:absolute;width:196px;height:248px;padding:16px;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;
+  background:linear-gradient(160deg,#2463eb,#0b2a59 58%,#03132e);border:1px solid rgba(143,181,255,.4);
+  box-shadow:0 26px 50px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.1)}
+.rp .d:nth-child(1){right:0;top:0;transform:rotateY(-14deg) rotateX(6deg) rotate(8deg)}
+.rp .d:nth-child(2){right:150px;top:52px;transform:rotateY(12deg) rotateX(4deg) rotate(-7deg)}
+.rp .holo{position:absolute;inset:0;mix-blend-mode:color-dodge;opacity:.5;
+  background:repeating-linear-gradient(115deg,#ff5fa2 0%,#ffd36e 7%,#6dffb8 14%,#59c7ff 21%,#a98bff 28%,#ff5fa2 35%) 30% 30%/420% 420%,
+    repeating-radial-gradient(circle at 30% 30%,rgba(255,255,255,.16) 0 1px,transparent 1px 4px);
+  -webkit-mask-image:linear-gradient(160deg,#000 10%,rgba(0,0,0,.3) 55%,#000 95%);mask-image:linear-gradient(160deg,#000 10%,rgba(0,0,0,.3) 55%,#000 95%)}
+.rp .sheen{position:absolute;inset:-20%;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.5) 48%,rgba(255,255,255,.12) 54%,transparent 62%)}
+.rp .d:nth-child(2) .sheen{background:linear-gradient(105deg,transparent 52%,rgba(255,255,255,.4) 60%,rgba(255,255,255,.1) 65%,transparent 72%)}
+.rp .n{position:relative;font-family:"Barlow Condensed",sans-serif;font-weight:800;font-size:76px;line-height:.8;text-shadow:0 6px 18px rgba(0,0,0,.45)}
+.rp .n small{display:inline-block;margin-bottom:8px;padding:4px 8px;border-radius:6px;background:rgba(3,19,46,.7);font:800 13px/1 Montserrat,sans-serif;letter-spacing:2px;text-shadow:none}
+.rp .n em{display:block;font-style:normal;font-size:34px;color:#dbe7ff}
+.rp b{position:relative;display:block;margin-top:8px;font-size:17px}
+.rp i{position:relative;display:block;margin-top:3px;font-style:normal;font-size:13px;font-weight:700;color:#c9d8f5}
+.rp .lk{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(3,19,46,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.rp .tag{position:absolute;left:96px;top:336px;padding:8px 16px;border-radius:999px;background:#fff;color:#03132e;font-weight:800;font-size:18px;
+  box-shadow:0 10px 24px rgba(0,0,0,.4)}
 .cr{position:absolute;right:16px;top:14px;font-size:13px;font-weight:500;color:rgba(255,255,255,.75);
   text-shadow:0 1px 3px rgba(0,0,0,.6)}
 </style></head><body><div class="card"><div class="ph"></div><div class="fade"></div>
 <div class="in"><div class="mark">Beyond the <b>Shift</b></div><div class="kick">__KICK__</div><h1>__TITLE__</h1><p>__LINE__</p>
-<div class="foot">__POS__<span>beyondtheshift.co.uk</span></div></div>__CREDIT__</div></body></html>"""
+<div class="foot">__POS__<span>beyondtheshift.co.uk</span></div></div>__REPORTS____CREDIT__</div></body></html>"""
+
+LOCK = ('<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/>'
+        '<path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>')
+
+
+def reports(rel):
+    """Camp pages with Camp Reports (James, 20 Dec): the latest two report cards, holographic foil caught mid-shimmer,
+    over the photo. Public counts only (dates, key points, photos); the photos themselves stay locked."""
+    m = re.match(r"camps/([^/]+)/$", rel)
+    f = m and os.path.join(ROOT, "camps", m[1], "report", "data.json")
+    if not f or not os.path.exists(f):
+        return "", 0
+    days = json.load(open(f, encoding="utf-8")).get("days", [])[-2:]
+    cards = []
+    for d in days:
+        wd, dd, mon = d["short"].split(" ")
+        meta = " · ".join(x for x in [f'{d["cards"]} key points' if d.get("cards") else "", f'{d["photos"]} photos' if d.get("photos") else ""] if x)
+        cards.append(f'<div class="d"><div class="holo"></div><div class="sheen"></div><div class="lk">{LOCK}</div>'
+                     f'<div class="n"><small>{html.escape(wd.upper())}</small><br>{html.escape(dd)}<em>{html.escape(mon.upper())}</em></div>'
+                     f'<b>{"Camp Report" if d.get("cards") else "Photos"}</b><i>{html.escape(meta)}</i></div>')
+    return f'<div class="rp">{"".join(cards)}<div class="tag">Camp Reports · {len(json.load(open(f, encoding="utf-8"))["days"])} days</div></div>', len(days)
 
 
 def camp_pages():
@@ -119,6 +160,7 @@ def main():
             size = 104 if len(title) <= 18 else 88 if len(title) <= 28 else 74
             doc = (TEMPLATE.replace("__PHOTO__", src.as_uri()).replace("__KICK__", e(kick)).replace("__TITLE__", e(title))
                    .replace("__LINE__", e(line)).replace("__POS__", e(LINE)).replace("__SIZE__", str(size)).replace("__PHL__", "380" if rel.startswith("camps/") else "0")
+                   .replace("__REPORTS__", reports(rel)[0])
                    .replace("__CREDIT__", f'<div class="cr">{e(credit)}</div>' if credit else ""))
             f = os.path.join(tmp, name + ".html")
             open(f, "w", encoding="utf-8").write(doc)

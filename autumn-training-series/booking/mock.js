@@ -164,6 +164,13 @@
       const sailors = Object.fromEntries(db.sailors.map(s => [s.sailor_id, s]));
       return { camp: campOut(db, c), booked: list.length + (c.signups_offline || 0), listed: list.map(b => sailors[b.sailor_id]).filter(s => s && s.show_on_list).map(s => ({ name: `${s.first_name} ${s.surname[0]}.`, club: s.club, rig: s.rig })) };
     },
+    /* Test only: the password comes from localStorage "bts-mock-notes-pw" (never commit the real one). */
+    campNotes: (db, r) => {
+      const email = auth(db, r.token);
+      const mine = new Set(db.sailors.filter(s => s.parent_email === email).map(s => s.sailor_id));
+      if (!db.bookings.some(b => b.camp_id === r.camp_id && (b.parent_email === email || mine.has(b.sailor_id)) && active(b.status))) fail("No booking on this camp.", "NOT_BOOKED");
+      return { password: localStorage.getItem("bts-mock-notes-pw") || "" };
+    },
     signOut: (db, r) => { delete db.sessions[r.token]; return { signedOut: true }; },
   };
 

@@ -26,7 +26,7 @@ const TURNSTILE_VERIFY = 'https://challenges.cloudflare.com/turnstile/v0/sitever
 
 const TABS = {
   Bookings: ['booking_id', 'created', 'parent_email', 'sailor_id', 'sailor_name', 'camp_id', 'camp_title', 'amount', 'late_fee_applied', 'reference', 'payment_due', 'status', 'admin_notes'],
-  Camps: ['camp_id', 'title', 'start', 'end', 'venue', 'price', 'ref_code', 'booking_deadline', 'late_fee', 'capacity', 'open', 'signups_offline', 'second_group', 'waitlist'],
+  Camps: ['camp_id', 'title', 'start', 'end', 'venue', 'price', 'ref_code', 'booking_deadline', 'late_fee', 'capacity', 'open', 'signups_offline', 'second_group', 'waitlist', 'notes_password'],
   Parents: ['email', 'name', 'phone', 'emergency_name', 'emergency_phone', 'created'],
   Sailors: ['sailor_id', 'parent_email', 'first_name', 'surname', 'dob', 'rig', 'sail_number', 'club', 'image_consent', 'show_on_list', 'medical_date', 'created'],
   Settings: ['key', 'value', 'notes'],
@@ -83,6 +83,7 @@ const ACTIONS = {
   deleteSailor: req => deleteSailor_(auth_(req), req.sailor_id),
   book: req => book_(auth_(req), req.camp_id, req.sailor_ids || []),
   whoIsGoing: req => whoIsGoing_(auth_(req), req.camp_id),
+  campNotes: req => campNotes_(auth_(req), req.camp_id),
   signOut: req => signOut_(req.token),
 };
 
@@ -314,6 +315,19 @@ function book_(email, campId, sailorIds) {
     bank: bank_(s),
     me: me_(email),
   };
+}
+
+/* Camp Reports on the camp page (camps/report.js): a signed-in parent with a booking on this camp gets the camp's
+ * notes password (Camps tab, notes_password column), so the report opens without typing it. Everyone else types it
+ * from the camp WhatsApp group. Blank column = nothing returned. (James, 20 Dec 2026) */
+function campNotes_(email, campId) {
+  const camp = rows_('Camps').find(c => c.camp_id === campId);
+  if (!camp) fail_('Camp not found.');
+  const booked = rows_('Bookings').some(b => b.camp_id === campId && b.parent_email === email && ACTIVE(b.status));
+  /* Coaches (Settings notify_emails) can open every camp's reports without a booking. */
+  const coaches = String(settings_().notify_emails || '').toLowerCase().split(/[,;\s]+/);
+  if (!booked && coaches.indexOf(String(email).toLowerCase()) < 0) fail_('No booking on this camp.', 'NOT_BOOKED');
+  return { password: String(camp.notes_password || '') };
 }
 
 function whoIsGoing_(email, campId) {
