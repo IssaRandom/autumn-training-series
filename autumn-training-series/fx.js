@@ -86,6 +86,7 @@
     const d = new DOMParser().parseFromString(html, "text/html"), full = u => new URL(u, url).href;
     const all = [...d.querySelectorAll('link[rel="preload"], link[rel="modulepreload"], link[rel="stylesheet"], script[type="module"][src], script[src*="guide3d"]')]
       .filter(e => !e.media || matchMedia(e.media).matches).map(e => full(e.getAttribute("href") || e.getAttribute("src"))).filter(u => u.startsWith(location.origin));
+    const w = /\.\.\/guide-draw\.js\?v=\w+/.exec(html); if (w) all.push(full(w[0]), full("3d/guide-draw.webp"), full("3d/guide-lights.webp"));   /* the loading picture: its worker and what it draws from */
     const heavy = u => /\/3d\/(?!guide-)[^/]+\.(webp|png|bin)$/.test(u);
     await Promise.all(all.filter(u => !heavy(u)).map(get));
     return all.filter(heavy);

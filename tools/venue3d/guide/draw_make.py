@@ -1,8 +1,8 @@
 import json
-J=json.load(open('path.json')); path=J['p']
+J=json.load(open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'path.json'))); path=J['p']
 FRAG=r'''#version 300 es
 precision highp float; precision highp int;
-uniform sampler2D pic, dat, noi; uniform vec3 av; uniform vec4 fr; uniform vec2 res, pr; uniform float P, T, px; uniform vec4 boat; out vec4 o;
+uniform sampler2D pic, dat, noi, lit; uniform vec3 av; uniform vec4 fr; uniform vec2 res, pr; uniform float P, T, px; uniform vec4 boat; out vec4 o;
 /* uv = 0..1 over the opening view picture (2.2 : 1), y down. A point in "map units" = uv * (2.2, 1) */
 float h1(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec2 h2(vec2 p){ float n = h1(p); return vec2(n, h1(p + n + 7.1)); }
@@ -108,10 +108,9 @@ vec3 dawn(vec2 u, vec2 m){
   float e = dot(mc, E), sweep = (P - .16) / .66 * 2.5 - .85 + (fbm(m * 2.5) - .5) * .22, x = sweep - (.75 - e);                       /* <0 night, 0..1 dawn, >1 day */
   vec3 night = mix(vec3(.018,.05,.17) + vec3(.03,.11,.30) * pow(l, 1.2) * 1.3, vec3(.035,.06,.17) + vec3(.10,.15,.34) * l, land);
   float draw = smoothstep(0., .02, clamp(P / .26, 0., 1.) * (av.z + .03) - arr(u)); night += (vec3(.35,.62,1.) * line(d, .0014) + vec3(.10,.28,.75) * exp(-abs(d) * 55.) * .6) * draw;
-  /* town lights: Weymouth, Portland and the villages, brightest where the picture is built-up grey */
-  vec2 gp = m * 210., gi = floor(gp); vec2 jt = h2(gi) - .5; vec2 at = (gi + .5 + jt * .6) / 210.; vec3 pc = real(at / vec2(2.2, 1.)); float grey = 1. - smoothstep(.04, .16, max(max(pc.r, pc.g), pc.b) - min(min(pc.r, pc.g), pc.b));
-  float near = exp(-min(distance(at, vec2(1.225,.555)), min(distance(at, vec2(1.045,.38)), distance(at, vec2(1.10,.445)))) * 13.); float lit = step(.996 - .62 * near - .16 * grey, h1(gi + 2.)) * step(.0, sdf(at / vec2(2.2, 1.)));
-  float tw = .75 + .25 * sin(T * (2. + 3. * h1(gi)) + 30. * h1(gi + 5.)), dd = length(gp - gi - .5 - jt * .6); night += vec3(1.,.76,.36) * lit * tw * (exp(-dd * dd * 26.) * 1.7 + exp(-dd * 3.2) * .30) * smoothstep(.02, .16, P);
+  /* street lamps where they really are (guide-lights.webp, from the OpenStreetMap streets): they come on patch by patch, then twinkle */
+  vec3 lp = texture(lit, u).rgb; float on = smoothstep(0., .10, P - .02 - .16 * ns(m * 9. + 3.)), tw = .80 + .20 * sin(T * (1.5 + 3. * ns(m * 310.)) + 40. * ns(m * 420. + 9.));
+  night += vec3(1.,.46,.10) * lp.g * .55 * on; night = mix(night, mix(vec3(.90,.95,1.), vec3(1.,.74,.34), lp.b), clamp(lp.r * tw * 1.5, 0., 1.) * on);
   vec2 lh = m - vec2(1.0086, .2945); float an = atan(lh.y, lh.x), ld = length(lh), bm = 0.; for (int i = 0; i < 2; i++) { float da = abs(mod(an - T * 1.1 - float(i) * 3.14159 + 3.14159, 6.28318) - 3.14159); bm += exp(-da * da * 260.) + .25 * exp(-da * da * 30.); }
   night += vec3(1.,.93,.70) * (bm * .55 * exp(-ld * 3.2) * smoothstep(0., .03, ld) + exp(-ld * 95.) * 1.6 + exp(-ld * 18.) * .2) * smoothstep(.04, .14, P);
   /* long shadows from the real heights, shorter as the sun climbs */
@@ -126,25 +125,25 @@ void main(){ vec2 f = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y), u = vec2((f.
   vec3 c = LOOK(uc, m);
   o = vec4(mix(c, real(uc), smoothstep(.985, 1., P)), 1.); }
 '''
-JS='''/* Weymouth guide: the loading picture draws itself (22 Dec 2026). Five looks, one shader. MapDraw(canvas, {pic, dat, crop}) -> {draw(p, t, idea, w, h, side, strip)}.
+JS='''/* Weymouth guide: the loading picture draws itself (22 Dec 2026). ABOUT. MapDraw(canvas, {pic, dat, crop}) -> {draw(p, t, idea, w, h, side, strip)}.
    pic = the opening view (guide-top), dat = guide-draw.webp (coast distance, height, spread). p = 0..1; at 1 it is exactly the picture. Runs on the page or in a worker. */
 (g => {
   "use strict";
   const PATH = %s, ROUTE = %.4f, FAR = %.4f;   /* the boat's route, its length, the last corner's arrival (tools/venue3d/guide/draw_data.py) */
   const FRAG = `%s`;
-  g.MapDraw = (canvas, { pic, dat, crop, look }) => {
+  g.MapDraw = (canvas, { pic, dat, lit, crop, look }) => {
     const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" }); if (!gl) return null;
     const mk = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(x)); return x; };
     const vs = mk(gl.VERTEX_SHADER, "#version 300 es\\nvoid main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., 0., 1.); }"), LOOKS = ["", "gouache", "paperCut", "windPaint", "lap", "dawn"], made = {};
     let u = null;
     const use = n => { if (!made[n]) {   /* one program per look: together they would all be worked out for every pixel */
       const pg = gl.createProgram(); gl.attachShader(pg, vs); gl.attachShader(pg, mk(gl.FRAGMENT_SHADER, FRAG.replace("precision highp float;", "precision highp float;\\n#define LOOK " + LOOKS[n] + "\\n"))); gl.linkProgram(pg); gl.useProgram(pg);
-      const q = made[n] = Object.fromEntries(["pic", "dat", "noi", "av", "fr", "res", "pr", "P", "T", "px", "boat"].map(k => [k, gl.getUniformLocation(pg, k)])); q.pg = pg;
-      gl.uniform1i(q.pic, 0); gl.uniform1i(q.dat, 1); gl.uniform1i(q.noi, 2); gl.uniform2f(q.pr, crop ? 600 / 2200 : 0, crop ? 1000 / 2200 : 1); } u = made[n]; gl.useProgram(u.pg); };
+      const q = made[n] = Object.fromEntries(["pic", "dat", "noi", "lit", "av", "fr", "res", "pr", "P", "T", "px", "boat"].map(k => [k, gl.getUniformLocation(pg, k)])); q.pg = pg;
+      gl.uniform1i(q.pic, 0); gl.uniform1i(q.dat, 1); gl.uniform1i(q.noi, 2); gl.uniform1i(q.lit, 3); gl.uniform2f(q.pr, crop ? 600 / 2200 : 0, crop ? 1000 / 2200 : 1); } u = made[n]; gl.useProgram(u.pg); };
     if (look) use(look);   /* have it ready before the pictures arrive */
-    const load = (pic, dat) => [pic, dat].forEach((im, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+    const load = (pic, dat, lit) => [pic, dat, null, lit].forEach((im, i) => { if (!im) return; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); });
-    if (pic) load(pic, dat);
+    if (pic) load(pic, dat, lit);
     const N = new Uint8Array(65536); let r = 7; for (let i = 0; i < 65536; i++) { r = (r * 16807) %% 2147483647; N[i] = r >> 8; }   /* smooth noise, looked up instead of worked out: several times faster */
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 256, 0, gl.RED, gl.UNSIGNED_BYTE, N); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     const arc = PATH.map((q, i) => i / (PATH.length - 1) * ROUTE);
@@ -173,9 +172,13 @@ JS='''/* Weymouth guide: the loading picture draws itself (22 Dec 2026). Five lo
       if (p >= 1) { postMessage("done"); return; } requestAnimationFrame(tick);
     };
     onmessage = async e => { const m = e.data;
-      if (m.w) S = m; if (m.p) goal = m.p; if (m.end) end = Math.max(.45, (1 - p) * 1.5);
-      if (m.canvas) { look = m.look; try { const got = Promise.all([bmp(m.pic), bmp(m.dat)]); D = g.MapDraw(m.canvas, { crop: m.crop, look }); if (!D) throw 0; D.load(...await got); requestAnimationFrame(tick); } catch (x) { postMessage("fail"); } } };
+      if (m.w) S = m; if (m.p) goal = m.p; if (m.end) end = Math.max(.45, (1 - p) * 1.8);
+      if (m.canvas) { look = m.look; try { const got = Promise.all([bmp(m.pic), bmp(m.dat), m.lit ? bmp(m.lit) : null]); D = g.MapDraw(m.canvas, { crop: m.crop, look }); if (!D) throw 0; D.load(...await got); requestAnimationFrame(tick); } catch (x) { postMessage("fail"); } } };
   }
 })(self);
 '''
-for f in ('D:/bts-venue3d-sculta/autumn-training-series/venues/guide-draw.js',): open(f,'w',encoding='utf-8',newline='\n').write(JS%(json.dumps(path,separators=(',',':')),J['len'],J['max'],FRAG.replace('\\','\\\\').replace('`','')))
+import os, re, sys
+def out(f, frag, about): open(f, 'w', encoding='utf-8', newline='\n').write(JS.replace('ABOUT', about) % (json.dumps(path, separators=(',', ':')), J['len'], J['max'], frag.replace('\\', '\\\\').replace('`', '')))
+only5 = re.sub(r'/\* 1\. Gouache.*?(?=/\* 5\. First light)', '', FRAG, flags=re.S)                 # the site ships First light only
+out(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../autumn-training-series/venues/guide-draw.js'), only5, 'First light')
+if len(sys.argv) > 1: out(sys.argv[1], FRAG, 'Five looks')                                            # all five, for the lab page

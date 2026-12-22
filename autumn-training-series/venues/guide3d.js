@@ -378,7 +378,7 @@
   let ended = false;
   const waiting = () => {
     if (noMap || !pic) return () => {};
-    if (window.mapDraw) return drawn(window.mapDraw);   /* trial, 22 Dec: ?load=1..5 = the map draws itself. Started in the page's head, so it is under way before the page is */
+    if (window.mapDraw) return drawn(window.mapDraw);   /* First light (22 Dec): night, then sunrise over the bay. Started in the page's head, so it is under way before the page is */
     const L = document.createElement("div"); L.className = "vm-load"; L.innerHTML = `<canvas aria-hidden="true"></canvas><p role="status"><span>Loading the 3D map</span><i aria-hidden="true"></i></p>`; box.append(L);
     const cv = L.firstChild, c = cv.getContext("2d"), bar = $("i", L), dx = -.485, dy = .874;   /* a west-south-westerly, seen from that height */
     let W = 0, H = 0, P = [], pt = performance.now(), p = 0, got = 0, stop = false, vis = true;

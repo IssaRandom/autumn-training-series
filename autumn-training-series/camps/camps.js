@@ -21,12 +21,34 @@
   const dl = document.querySelector("[data-late]");
   if (dl && today > dl.dataset.late) dl.textContent = dl.dataset.lateText;
 
+  /* A finished camp's own page (is-done is set at the top of <body>): Completed, no booking, and the next camp that hasn't started. */
+  const over = document.body.classList.contains("is-done");
+  if (over) {
+    const data = document.querySelector("[data-later-camps]");
+    const nx = data && JSON.parse(data.textContent).find(c => c.start > today);
+    document.querySelectorAll("[data-next-btn]").forEach(a => {
+      a.href = nx ? nx.href : "../";
+      a.querySelector("[data-next-text]").textContent = nx ? `Next camp: ${nx.dd} ${nx.mon}` : "See all camps";
+    });
+    const card = document.querySelector(".cx-next");
+    if (card && !nx) card.closest(".cx-nextwrap").hidden = true;
+    else if (card) {
+      card.href = nx.href;
+      const im = card.querySelector("img"), cr = card.querySelector(".cx-next-credit"), dt = card.querySelector(".cx-next-date");
+      if (im && nx.img) { im.src = nx.img; cr.textContent = nx.credit; }
+      dt.querySelector("b").textContent = nx.dd; dt.lastChild.textContent = " " + nx.mon;
+      card.querySelector(".cx-next-name").textContent = nx.name;
+      card.querySelector(".cx-next-meta").firstChild.textContent = nx.meta + " ";
+    }
+  }
+
   /* "Starts in 7 days" pills: camp page hero + hub feature. */
   document.querySelectorAll("[data-countdown]").forEach(el => {
     const host = el.closest("[data-start]") || document.body;
     const s = host.dataset.start;
     const tx = el.querySelector("[data-countdown-text]");
-    if (s && tx) tx.textContent = (el.closest(".cx-feature") ? "Next up · " : "Booking open · ") + away(daysTo(s));
+    if (over && tx) tx.textContent = "Completed";
+    else if (s && tx) tx.textContent = (el.closest(".cx-feature") ? "Next up · " : "Booking open · ") + away(daysTo(s));
   });
 
   /* Finished camps: ticked off in the timelines, "Next up" moves on, the feature hides once its camp has run. */
