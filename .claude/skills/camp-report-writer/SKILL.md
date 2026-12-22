@@ -72,7 +72,7 @@ Then cards (`## Title`, `> subtitle`). **6–12 cards.** One topic per card. Ord
 | A comparison (angle A vs B, light vs strong wind, option 1 vs 2) | table: `\| Head \| Head \|`, `\|---\|---\|`, rows. Put the card on `## Title {wide}` if the table has 3+ columns. |
 | A sequence (what to do when you capsize, how to free a stuck mast) | numbered steps `1. ` |
 | Right vs wrong habits | `+ do this` / `x don't do this` |
-| Several cards that belong together (e.g. capsize, righting, stuck in the mud) | group band: `== Survival \| When it goes wrong` before the first card, `==` alone after the last (James, 21 Dec). A wide card inside a group leaves the next card alone in its row, so keep group cards half-width where you can. |
+| Several cards that belong together (e.g. capsize, righting, stuck in the mud) | group band: `== Survival \| When it goes wrong` before the first card, `==` alone after the last (James, 21 Dec). See Layout rules. |
 | The one tip that matters most in a card | `::: tip` box |
 | The reason behind it (physics, forces, apparent wind) | `::: why` box |
 | The common mistake / danger | `::: watch` box |
@@ -86,11 +86,21 @@ Every box closes with a line of `:::`. Use **at most two boxes per card**, and n
 
 **Pictures: almost never.** Only add a figure (`[split]`, `[steps]`, `[tiles]`, `[img]`) when the transcript makes it obvious what it would show (James drew it on the board, or the coaches described a clear diagram), and say what you added. Otherwise write it as a table or list. If a picture would really help but you'd be guessing, put a line in **Check with James** describing it, so he can draw it (his sketches get cropped into `[img]`, never redrawn).
 
+## Layout rules (James, 22 Dec: spacing must be uniform on every report)
+The script does the spacing. You choose the grouping and keep neighbouring cards close in length.
+- **One gap everywhere.** Rows, columns, stacks and group frames all use `--gap` in `recap.css` (18px, 14px on phones). Never add a margin to a card, and never fix a gap for one report by hand: fix `recap.py` or `recap.css` so every report gets it.
+- **No holes.** `rows()` in `recap.py` puts cards in two columns in reading order (1 | 2, or 1 | 2 over 3) with the closest heights, and lines up their bottoms. Don't go back to CSS `columns`: that caused the big gap under card 1 and the missing gap between 2 and 3.
+- **Related cards share a frame** (proximity). If a card only makes sense after the one before it ("When to use it" after "Windward heel"), put them in a group: `== Title | subtitle` … `==`. Groups of 2 to 4 cards, at most two groups per report, or nothing stands out.
+- **Wide cards need a partner above.** `{wide}` is only for tables with 3+ columns. Put an even number of similar-length cards before it, in the same group if related.
+- **Balance side-by-side cards by editing, not padding.** If one is much longer, move a box to the card it fits best, turn a box into a bullet or split the card. Never add filler words.
+- **Reading order is the number order**, left then right, and the same order on a phone.
+- **Check it by measuring:** `python tools/recap/check_layout.py recaps/<slug>/YYYY-MM-DD.md` after `camp_notes.py` (it measures the share page and the camp page, desktop and phone; `--shots` saves pictures). It must say OK: one gap size, nothing off the side, no card with more than 120px empty at the bottom. Then look at the picture once.
+
 ## Checks before showing James
 - Every sailing term spelled right (glossary), "gybe", "by the lee", "mainsheet", "daggerboard", "layline" as one word.
 - No sailor names, no named coach attributions unless confirmed.
 - Nothing in the report that wasn't said. Every flagged item is listed for James.
 - Blocks vary; no card is a wall of boxes; tables have short cells.
-- Run `python tools/recap/recap.py recaps/<slug>/YYYY-MM-DD.md --nopng` and look at the `.html` once (desktop and 375px) before publishing.
+- Run `python tools/recap/recap.py recaps/<slug>/YYYY-MM-DD.md --nopng` and then `check_layout.py` (Layout rules above), and look at the `.html` once (desktop and 375px) before publishing.
 
 Worked example: `recaps/christmas-camp-2026/2026-12-21.summary.md` → `2026-12-21.md` (windy day: by the lee, capsize recovery, stuck mast, kit check).
