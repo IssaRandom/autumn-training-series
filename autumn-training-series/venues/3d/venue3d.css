@@ -86,6 +86,12 @@
 .v3d-link:focus-visible { outline: 2px solid #ffca3a; outline-offset: 3px; border-radius: 4px; }
 .v3d-labels a.v3d-link::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 1px; height: 10px; background: currentColor; opacity: .7; }
 .v3d-labels a.v3d-link::before { content: ''; position: absolute; left: calc(50% - 3px); bottom: -3px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 1.5px rgba(3, 19, 46, .7); }
+/* 22 Dec: out of the picture, the link is a glass button at the side of the map, its arrow pointing at the place */
+.v3d-link i { display: none; }
+.v3d-labels a.v3d-link.is-off { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 14px; border-radius: 999px; color: #fff; text-shadow: 0 1px 2px rgba(3, 19, 46, .7); }
+.v3d-link.is-off i { order: -1; display: block; line-height: 0; color: #ffca3a; }
+.v3d-link.is-off b { font-size: 12.5px; letter-spacing: 0; text-transform: none; }
+.v3d-link.is-off small { display: none; }
 /* 21 Dec: live forecast readout next to the Now button */
 .v3d-fc { margin-left: 4px; font: 600 10.5px/1 Montserrat, system-ui, sans-serif; color: rgba(238, 243, 251, .9); text-shadow: 0 1px 3px rgba(3, 19, 46, .9); white-space: nowrap; }
 .v3d-fc:empty { display: none; }

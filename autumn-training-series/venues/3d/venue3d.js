@@ -381,6 +381,9 @@ const SKY_FRAG = /* glsl */`
 async function build(el) {
   const THREE = await (threeP ||= import(THREE_URL));
   const base = el.dataset.venue3d, night = el.dataset.mode === 'night';
+  // data-ui="guide" (21 Dec, Weymouth guide): the page drives the map. It starts on the guide's own wind (not the forecast), the
+  // wheel scrolls the page and touch leaves the page scrolling until the map is opened full screen (el.v3d.active(true)).
+  const GUIDE = el.dataset.ui === 'guide';
   const [meta, H, wallBin] = await Promise.all([fetch(base + 'meta.json').then(r => r.json()), heights(base + 'height.png'),
     fetch(base + 'walls.bin').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)]);   // Sculta walls (optional)
   const tex = await new THREE.TextureLoader().loadAsync(base + (night ? (PHONE ? 'night-1024.jpg' : 'night-2048.jpg') : (PHONE ? 'day-2048.webp' : 'day-4096.webp')));
@@ -563,7 +566,7 @@ async function build(el) {
     const links = document.createElement('div'); links.className = 'v3d-labels v3d-links';
     for (const k of meta.links) {
       const a = document.createElement('a'); a.href = k.href; a.className = 'v3d-link';
-      a.innerHTML = '<b></b><small></small>'; a.firstChild.textContent = k.t; a.lastChild.textContent = k.sub || '';
+      a.innerHTML = '<b></b><i aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 14V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i><small></small>'; a.firstChild.textContent = k.t; a.lastChild.textContent = k.sub || '';
       a.setAttribute('aria-label', k.t + (k.sub ? ': ' + k.sub : '')); links.appendChild(a);
       labels.push({ s: a, link: true, p: toW(k.xy[0], k.xy[1], lift(Math.max(k.h || 0, 0)) + 60) });
     }
@@ -709,6 +712,7 @@ async function build(el) {
   const compass = deg => Object.keys(CP)[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
   // which guide slice (and so which of Kai's speed zones) a bearing belongs to: inside the slice's label range (SW–W = 225..270)
   const guideKey = b => { for (const s of (meta.wind && meta.wind.slices) || []) { const [a, z] = s.label.split(/[^A-Z]+/).map(n => CP[n]); if (a == null || z == null) continue; if ((((b - a) % 360) + 360) % 360 <= (((z - a) % 360) + 360) % 360 + 1e-6) return s.id; } return null; };
+  let calm = false;
   const chop = { tex: null, k: [] };
   const loadChop = async id => {
     try {
@@ -735,7 +739,7 @@ async function build(el) {
         return [-Math.sin(r) * kw, Math.cos(r) * kw, Math.PI * 2 / (0.18 * Math.sqrt(lam)), a];   // k.x, k.z (y south = +z), omega, slope
       });
       uni.cIk.value.set(...chop.k.map(([kx, kz]) => 1 / Math.hypot(kx, kz)));
-      uni.chopOn.value = 1; chop.id = id;
+      uni.chopOn.value = calm ? 0 : 1; chop.id = id;
     } catch (e) { console.warn('venue3d chop', e); uni.chopOn.value = 0; }
   };
   const chopStep = t => {   // per frame: band phases wrapped on the CPU (keeps the shader's phase small and precise)
@@ -746,6 +750,12 @@ async function build(el) {
   // swell (day only): the guide's wave model, exaggerated, drawn by the terrain shader from a small phase texture.
   // Loaded after the first frame so it never delays the map.
   const swell = { id: null, tex: null, want: null, job: null };
+  // 22 Dec (James: the parents' guide gets the same map without the wind and waves): still sea, no wind lines, and no
+  // redrawing while nothing moves. Whatever wind and sea was set before comes straight back.
+  const setCalm = on => {
+    calm = on; wind.on = !!WN && !on; wind.meshes.forEach(m => { m.visible = wind.on; });
+    uni.swellOn.value = !on && swell.id ? 1 : 0; uni.chopOn.value = !on && chop.id ? 1 : 0; moving = true;
+  };
   // 21 Dec: o.wind = wind preset for the chop + streaks (else the same id), o.amp = crest height x. One at a time, and the
   // newest request always wins (dragging the wind dial asks for many in a row).
   const loadSwell = (id, o = {}) => {
@@ -779,7 +789,7 @@ async function build(el) {
      }
       const wid = o.wind || id;
       if (CHOP && meta.chop && chop.id !== wid) await loadChop(wid);
-      uni.swellOn.value = 1; uni.shimmer.value = 0;   // the swell replaces the old shimmer
+      uni.swellOn.value = calm ? 0 : 1; uni.shimmer.value = 0;   // the swell replaces the old shimmer
       swell.id = id; swell.amp = o.amp ?? 1; moving = true; if (wind.id !== wid) setWind(wid);
       el.querySelectorAll('[data-swell]').forEach(b => b.setAttribute('aria-pressed', String(o.fc ? b.dataset.swell === 'fc' : b.dataset.swell === id)));
     } catch (e) { console.warn('venue3d swell', e); }
@@ -1203,13 +1213,21 @@ async function build(el) {
   const cam = new THREE.PerspectiveCamera(30, 1, .01, EG ? 60 : 90);
   const HOME = { t: toW(-250, 1300, 0), az: Math.PI + .2, el: .68, d: 0 };
   const view = { t: HOME.t.clone(), az: HOME.az, el: HOME.el, d: 0 }, VIEW = view;   // d = 0: fit to the frame
+  const mo = { on: false, hold: false };   // guide page <-> full screen, see morph()
   let wid = 0, hei = 0, scrollP = .5, moving = true, onScreen = true, touched = false, fly = null;
   const fitDist = () => 12.5 / Math.min(1, Math.pow(cam.aspect / 1.55, cam.aspect < 1 ? .5 : .7));
+  const upNow = () => GUIDE && el.v3d && el.v3d.cover && el.classList.contains('v3d-active') ? el.v3d.cover() / 2 : 0;   // px of the bottom covered by the forecast sheet: the middle of the map sits in the space above it
+  // 22 Dec: px of the block's bottom that carry on UNDER the page's buttons (phones: glass over the map). The picture above
+  // that line is exactly what it would be without them; the extra strip only shows more of the same view.
+  const underNow = () => GUIDE && el.v3d && el.v3d.under && !el.classList.contains('v3d-active') ? el.v3d.under() : 0;
+  const offs = () => { const un = underNow(); if (un) cam.setViewOffset(wid, hei - un, 0, 0, wid, hei); else if (upNow()) cam.setViewOffset(wid, hei, 0, upNow(), wid, hei); else cam.clearViewOffset(); };
   const fit = () => {
-    wid = el.clientWidth; hei = el.clientHeight; ren.setSize(wid, hei, false);
-    cam.aspect = wid / hei;
+    const h0 = hei; const w0 = wid; wid = el.clientWidth; hei = el.clientHeight; if (wid !== w0 || hei !== h0) ren.setSize(wid, hei, false); else if (mo.on) return;
+    if (GUIDE && h0 && h0 !== hei && !mo.hold && el.classList.contains('v3d-active')) {   // full screen changed shape (phone turned): widen or narrow the lens, so the map keeps its place and size
+      if (mo.on) { mo.f0 *= hei / h0; mo.f1 *= hei / h0; } else cam.fov = Math.atan(Math.tan(cam.fov * Math.PI / 360) * hei / h0) * 360 / Math.PI; }
+    cam.aspect = wid / (hei - underNow());
     // tall frames (phones): copy sits on top, so drop the model into the lower part of the frame (until explored)
-    if (cam.aspect < 1 && !el.classList.contains('v3d-active')) cam.setViewOffset(wid, hei, 0, -hei * .13, wid, hei); else cam.clearViewOffset();
+    if (cam.aspect < 1 && !GUIDE && !el.classList.contains('v3d-active')) cam.setViewOffset(wid, hei, 0, -hei * .13, wid, hei); else offs();
     cam.updateProjectionMatrix();
     if (wind.res) { const pr = ren.getPixelRatio(); wind.res.value.set(wid * pr, hei * pr); }
     labels.forEach(l => { l.s.style.fontSize = (wid < 500 ? 10 : 11.5) + 'px'; l.w = 0; });
@@ -1257,7 +1275,7 @@ async function build(el) {
   let lastT = 0; const LINK_UP = 30;
   const springBack = t => {   // edge round: after a drag past the box edge, ease back to it (reduced motion: jump)
     const dt = Math.min(Math.max(t - lastT, 0), .1); lastT = t;
-    if (!EG || ptrs.size || fly) return;
+    if (!EG || ptrs.size || fly || mo.on) return;
     const x = Math.min(Math.max(view.t.x, -W / 2), W / 2), z = Math.min(Math.max(view.t.z, -D / 2), D / 2);
     if (x === view.t.x && z === view.t.z) return;
     const k = REDUCE ? 1 : 1 - Math.exp(-dt * 9);
@@ -1271,10 +1289,11 @@ async function build(el) {
       const k = Math.min(1, (t - fly.t0) / fly.dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
       const arc = Math.sin(Math.PI * (k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2));   // 0 -> 1 -> 0, smooth at both ends
       view.t.lerpVectors(fly.a.t, fly.b.t, e); view.d = (fly.a.d + (fly.b.d - fly.a.d) * e) * (1 + fly.hop * arc);   // lift and swoop
+      if (fly.log) view.d = fly.a.d * Math.pow(fly.b.d / fly.a.d, e);   // the opening drop: the same share of the height each moment, so it never rushes the ground
       view.az = fly.a.az + (fly.b.az - fly.a.az) * e; view.el = fly.a.el + (fly.b.el - fly.a.el) * e + fly.hop * .12 * arc;
       if (k >= 1) fly = null;
     }
-    springBack(t); place(); uni.time.value = t; windStep(t); chopStep(t);
+    if (mo.on) morphStep(t); springBack(t); place(); uni.time.value = t; windStep(t); chopStep(t);
     { const r = t * uni.speed.value / uni.lambda.value * Math.PI * 2; uni.rotCS.value.set(Math.cos(r), Math.sin(r)); }
     if (beams) { const r = t * Math.PI * 2 / 20; beams.rotation.y = -r; uni.rot.value = r; }
     ren.render(scene, cam);
@@ -1289,17 +1308,35 @@ async function build(el) {
     for (const l of labels) {
       v.copy(l.p).project(cam);
       // 21 Dec (James): a far-off link label sat on the horizon line at low tilts; lift it on a longer stalk as the view gets lower
-      const up = l.link ? Math.round(LINK_UP * (1 - Math.min(Math.max((view.el - .2) / .45, 0), 1))) : 0;
+      const y0 = (-v.y * .5 + .5) * hei;
+      const up = l.link ? Math.round(Math.min(Math.max(y0 - 38, 0), LINK_UP * (1 - Math.min(Math.max((view.el - .2) / .45, 0), 1)))) : 0;   // 22 Dec: a shorter stalk near the top edge, so the label stays
       if (l.link && l.up !== up) { l.up = up; l.s.style.setProperty('--up', up + 'px'); }
       const x = (v.x * .5 + .5) * wid, y = (-v.y * .5 + .5) * hei, hw = (l.w ||= l.s.offsetWidth) / 2 + 6;
+      l.sx = x; l.sy = y;
       const on = v.z < 1 && x > hw && x < wid - hw && y > 30 + up && y < hei - 12;
       l.s.style.opacity = on ? 1 : 0;   // whole label on screen or none
+      // 22 Dec (James: "we have lost the Poole Harbour pointer"): out of the picture, the link waits at the side of the map
+      // it lies towards, as a small button with an arrow that keeps pointing at the place. Only where the page asks (data-far).
+      const off = l.link && !on && el.dataset.far === '1';
+      if (l.link && l.off !== off) { l.off = off; l.w = 0; l.s.classList.toggle('is-off', off); if (!off) l.s.firstChild.nextSibling.style.transform = ''; }
+      if (off) {
+        const dx = l.p.x - cam.position.x, dz = l.p.z - cam.position.z, sa = Math.sin(view.az), ca = Math.cos(view.az), r = dx * ca - dz * sa, f = -dx * sa - dz * ca;
+        const H1 = hei - underNow() - upNow() * 2, wd = (l.w ||= l.s.offsetWidth), px = r >= 0 ? wid - 14 - wd / 2 : 14 + wd / 2, py = Math.max(H1 * (.5 - .1 * f / Math.hypot(r, f)) + 22, el.classList.contains('v3d-active') ? 174 : 0);   // clear of the close button and compass
+        l.s.firstChild.nextSibling.style.transform = `rotate(${Math.round(Math.atan2(r, f) * 180 / Math.PI)}deg)`;
+        l.s.style.opacity = 1; l.s.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-100%)`;
+        for (const o of labels) if (!o.link && Math.abs(o.sx - px) < wd / 2 + o.w / 2 && Math.abs(o.sy + 14 - py) < 34) o.s.style.opacity = 0;   // no place name half under it
+        if (l.on !== 'off') { l.on = 'off'; l.s.tabIndex = 0; l.s.style.pointerEvents = 'auto'; }
+        continue;
+      }
       if (l.link && l.on !== on) { l.on = on; l.s.tabIndex = on ? 0 : -1; l.s.style.pointerEvents = on ? 'auto' : 'none'; }
       l.s.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
     }
+    if (el.v3d && el.v3d.after) el.v3d.after();
   };
+  const pv = new THREE.Vector3();
+  const project = (x, y) => { pv.copy(toW(x, y, lift(Math.max(hAt(x, y), 0)))).project(cam); return [(pv.x * .5 + .5) * wid, (-pv.y * .5 + .5) * hei, pv.z < 1]; };   // local metres -> px in the block
   el.append(ren.domElement, lay); if (linkLay) el.append(linkLay); fit();
-  new ResizeObserver(fit).observe(el);
+  new ResizeObserver(() => { fit(); if (GUIDE && el.v3d) draw(performance.now() / 1000); }).observe(el);   // redraw at once: a resized canvas is blank
 
   // ---- explore: drag to move, right-drag / two fingers to turn and tilt, wheel / pinch to zoom ----
   const flyTo = (b, dur = 1.3) => {
@@ -1311,6 +1348,29 @@ async function build(el) {
     // long hops between places rise first, so the ground slides by underneath instead of the camera skimming through hills
     const hop = dur > .8 ? Math.min(.7, a.t.distanceTo(bb.t) / Math.max(a.d, bb.d) * .45) : 0;
     fly = { a, b: bb, hop, t0: performance.now() / 1000, dur: dur * (1 + hop * .35) }; moving = true;
+  };
+  // 21 Dec: the guide's opening: start far up, looking almost straight down, and drop onto the first view
+  const HIGH = 44;
+  const high = b => { touched = true; fly = null; view.t.copy(b.t); view.d = HIGH; view.az = b.az + .5; view.el = 1.35; moving = true; };
+  const drop = (b, dur = 3.6) => { flyTo(b, dur); fly.hop = 0; fly.dur = dur; fly.log = true; };
+  // 21 Dec (James: the place must not move when the full-screen map opens or closes): `change` resizes the block; the first
+  // frame afterwards is the same picture in the same spot, only with more (or less) map round it. Then it glides to the new middle.
+  const TAN = Math.tan(15 * Math.PI / 180);
+  // The camera never moves: a bigger block gets a wider lens, so what was there stays pixel for pixel. Closing goes back to 30 deg.
+  const morph = (change, dur = .8) => {
+    touched = true; fly = null; view.d ||= fitDist();
+    const r0 = ren.domElement.getBoundingClientRect(), u0 = upNow(), h0 = hei - underNow(), f = Math.tan(cam.fov * Math.PI / 360);
+    mo.hold = true; change(); fit(); mo.hold = false;
+    const r1 = ren.domElement.getBoundingClientRect(), h1 = hei - underNow(), f0 = f * h1 / h0;
+    Object.assign(mo, { on: true, t0: performance.now() / 1000, dur: REDUCE ? .01 : dur, f0, f1: el.classList.contains('v3d-active') ? f0 : TAN,
+      ox: r0.x + r0.width / 2 - r1.x - r1.width / 2, oy: r0.y + h0 / 2 - u0 - r1.y - h1 / 2 });
+    draw(performance.now() / 1000);   // now, not next frame: no flash of the wrong size
+  };
+  const morphStep = t => {
+    const k = Math.min(1, Math.max(0, (t - mo.t0) / mo.dur)), e = k * k * (3 - 2 * k);
+    cam.fov = Math.atan(mo.f0 + (mo.f1 - mo.f0) * e) * 360 / Math.PI;
+    if (k < 1) cam.setViewOffset(wid, hei - underNow(), -mo.ox * (1 - e), -mo.oy * (1 - e) + upNow() * e, wid, hei); else { mo.on = false; offs(); }
+    cam.updateProjectionMatrix(); moving = true;
   };
   const spot = (x, y, d, az = Math.PI, e2 = .6) => ({ t: toW(x, y, lift(Math.max(hAt(x, y), 0))), d, az, el: e2 });   // aim at the ground, not sea level
   const SPOTS = (meta.spots || [
@@ -1333,7 +1393,7 @@ async function build(el) {
     '<button type="button" data-home aria-label="Reset view">&#8962;</button><button type="button" class="v3d-done">Done</button></div>' +
     '<p class="v3d-hint">' + (matchMedia('(pointer: coarse)').matches ? 'One finger to move, two to turn, tilt and zoom' : 'Drag to move \u00b7 right-drag to turn and tilt \u00b7 scroll to zoom') + '</p></div>';
   el.append(ui);
-  const panel = SW.length && DIRS && (meta.forecast || SWQ.has('wdir')) ? conditionsPanel() : null;
+  const panel = !GUIDE && SW.length && DIRS && (meta.forecast || SWQ.has('wdir')) ? conditionsPanel() : null;
   if (panel && el.dataset.panel === 'open') panel.open(true);
   arrow = ui.querySelector('.v3d-arrow');
   // 21 Dec round 4 (James: "rotate the wind around myself ... click through the forecast times"): a compass that turns with the
@@ -1389,7 +1449,7 @@ async function build(el) {
       const s = { ArrowRight: 15, ArrowUp: 15, ArrowLeft: -15, ArrowDown: -15 }[e.key]; if (!s || !fc.st) return; e.preventDefault(); own({ [k]: (+presetOf(fc.st[k]).slice(1) + s + 360) % 360 }); }));
     const fb = ui.querySelector('[data-swell="fc"]');
     return { isOpen: () => !p.hidden, open: on => { p.hidden = !on; el.classList.toggle('v3d-condon', on); fb.setAttribute('aria-expanded', String(on)); az = null; moving = true; },
-      guide: label => { when.textContent = 'Guide wind: ' + label; fc.i = -1; nowB.setAttribute('aria-pressed', 'false'); },
+      guide: label => { fc.i = -1; when.textContent = 'Guide wind: ' + label; nowB.setAttribute('aria-pressed', 'false'); },
       turn: a => { if (p.hidden || a === az) return; az = a; const d = a * 180 / Math.PI; ring.setAttribute('transform', `rotate(${d.toFixed(1)})`);
         ring.querySelectorAll('text').forEach(t => t.setAttribute('transform', `rotate(${t.dataset.b}) translate(0,-66) rotate(${(-t.dataset.b - d).toFixed(1)})`)); } };
   }
@@ -1399,7 +1459,16 @@ async function build(el) {
   ui.querySelector('.v3d-go').onclick = () => { setActive(true); if (!touched) flyTo(HOME); };
   ui.querySelector('.v3d-done').onclick = () => setActive(false);
   ui.querySelector('[data-home]').onclick = () => flyTo({ ...HOME, d: 0 });
-  ui.querySelectorAll('[data-swell]').forEach(b => b.onclick = () => { if (b.dataset.swell === 'fc') { const on = b.getAttribute('aria-pressed') !== 'true'; if (on) applyForecast().catch(e => console.warn('venue3d forecast', e)); panel.open(on || !panel.isOpen()); return; } clearTimeout(stT); setStrength(null); if (panel) panel.guide(b.textContent); setWind(b.dataset.swell); loadSwell(b.dataset.swell); });
+  const slice = id => {   // one of the guide's own winds (N, SE, WSW), at the strength James signed off
+    const w = SW.find(s => s.id === id); if (!w) return;
+    clearTimeout(stT); setStrength(null); if (panel) panel.guide(w.label); setWind(id); return loadSwell(id);
+  };
+  const groundAt = (px, py) => {   // screen point -> local metres on the sea level plane (null above the horizon)
+    const r = ren.domElement.getBoundingClientRect(), q = new THREE.Vector3((px - r.left) / r.width * 2 - 1, 1 - (py - r.top) / r.height * 2, .5).unproject(cam).sub(cam.position);
+    if (q.y > -1e-4) return null; const k = -cam.position.y / q.y;
+    return [(cam.position.x + q.x * k) * KM + cx, (cam.position.z + q.z * k) * KM + cy];
+  };
+  ui.querySelectorAll('[data-swell]').forEach(b => b.onclick = () => { if (b.dataset.swell === 'fc') { const on = b.getAttribute('aria-pressed') !== 'true'; if (on) applyForecast().catch(e => console.warn('venue3d forecast', e)); panel.open(on || !panel.isOpen()); return; } slice(b.dataset.swell); });
   const wt = ui.querySelector('.v3d-windt');
   // 17 Dec pm: test sliders for James (only with ?tune in the address): zoom dependence of the tracer count, speed exaggeration;
   // 17 Dec late: + gust patches, direction change, land conformity
@@ -1468,7 +1537,7 @@ async function build(el) {
   const up = e => { ptrs.delete(e.pointerId); last2 = ptrs.size === 2 ? two() : null; if (!ptrs.size) { el.classList.remove('v3d-dragging'); view.raw = null; moving = true; } };
   ren.domElement.addEventListener('pointerup', up); ren.domElement.addEventListener('pointercancel', up);
   ren.domElement.addEventListener('wheel', e => {
-    if (!live()) return;
+    if (!live() || (GUIDE && !e.ctrlKey && !el.classList.contains('v3d-active'))) return;
     e.preventDefault(); touched = true; fly = null;
     view.d = (view.d || fitDist()) * Math.exp(e.deltaY * (e.deltaMode ? .05 : .0015)); clampView(); moving = true;
   }, { passive: false });
@@ -1482,17 +1551,18 @@ async function build(el) {
   let lastDraw = 0;
   function loop(now) {
     if (!onScreen) return;
-    if (night || moving || fly || ((swell.id || (wind.on && wind.id)) && now - lastDraw > 32)) { draw(now / 1000); moving = false; lastDraw = now; }
+    if (night || moving || fly || mo.on || (!calm && (swell.id || (wind.on && wind.id)) && now - lastDraw > 32)) { draw(now / 1000); moving = false; lastDraw = now; }
     requestAnimationFrame(loop);
   }
   clampView(); view.d = 0;
   if (WN) setWind(meta.waves ? meta.waves.start : WN.slices[0].id);
   draw(0);
   el.classList.add('v3d-live');
-  el.v3d = { swLevels: SW_LEVELS, windStep: t => windStep(t), flyTo, spots: SPOTS, view, ren, draw, moveOn: () => { moving = true; }, ring, edgeReady: null, swell: loadSwell, swellLayer: swell, forecast: fc, applyForecast, applyState, tracers: TRACERS, setTracer: n => { if (wind.setTracer) wind.setTracer(n); moving = true; }, panel, presetOf, chop, wind, setWind, scene, uni };   // handy for previews, tests, bench.html
+  el.v3d = { swLevels: SW_LEVELS, windStep: t => windStep(t), flyTo, spots: SPOTS, view, ren, draw, spot, slice, groundAt, high, drop, morph, fit, project, calm: setCalm, active: setActive, moveOn: () => { moving = true; }, ring, edgeReady: null, swell: loadSwell, swellLayer: swell, forecast: fc, applyForecast, applyState, tracers: TRACERS, setTracer: n => { if (wind.setTracer) wind.setTracer(n); moving = true; }, panel, presetOf, chop, wind, setWind, scene, uni };   // handy for previews, tests, bench.html
   requestAnimationFrame(loop);
+  el.dispatchEvent(new CustomEvent('v3d:live'));
   // after the first frame: upload the decal (else it uploads mid-drag when the horse first comes into view = a hitch), then the swell
-  setTimeout(() => { if (EG) el.v3d.edgeReady = loadRing(); if (dtex) ren.initTexture(dtex); if (meta.waves && !night) { if (DIRS && (meta.forecast || SWQ.has('wdir'))) applyForecast().catch(e => { console.warn('venue3d forecast', e); loadSwell(meta.waves.start); }); else loadSwell(meta.waves.start); } wind.live = true; if (wind.fetch && wind.id) wind.fetch(wind.id); }, 50);
+  setTimeout(() => { if (EG) el.v3d.edgeReady = loadRing(); if (dtex) ren.initTexture(dtex); if (meta.waves && !night) { if (!GUIDE && DIRS && (meta.forecast || SWQ.has('wdir'))) applyForecast().catch(e => { console.warn('venue3d forecast', e); loadSwell(meta.waves.start); }); else if (!GUIDE) loadSwell(meta.waves.start); } wind.live = true; if (wind.fetch && wind.id) wind.fetch(wind.id); }, 50);
 }
 
 function init() {

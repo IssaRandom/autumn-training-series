@@ -261,6 +261,8 @@
       if (w / h > r) h = w / r; else w = h * r;
       return [cx - w / 2, cy - h / 2, w, h];
     };
+    /* the 3D map (guide3d.js) can stand in for this drawing: it listens for what is being read and sends pin taps back */
+    const tell = () => recs.dispatchEvent(new CustomEvent("recs:change"));
     let group = "", cur = -1;
     const setGroup = g => {
       if (g === group) return; group = g;
@@ -268,14 +270,14 @@
       const on = chips.find(ch => ch.dataset.cat === g), row = on && on.parentElement;
       if (on && row.scrollWidth > row.clientWidth) row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: still.matches ? "auto" : "smooth" });
       cards.forEach((c, i) => { if (pins[i]) pins[i].classList.toggle("is-off", !inGroup(c, g)); });
-      fly(frameFor(g));
+      fly(frameFor(g)); recs.dataset.group = g; tell();
     };
     const pick = i => {
       if (i === cur) return; cur = i;
       cards.forEach((c, j) => c.classList.toggle("is-on", j === i));
       pins.forEach((p, j) => p && p.classList.toggle("is-on", j === i));
       if (pins[i]) pinsG.append(pins[i]);                     /* active pin on top */
-      sizePins();
+      sizePins(); tell();
     };
     const items = [...rail.children];
     const line = () => {
@@ -297,7 +299,15 @@
     const onScroll = () => { if (q) return; q = true; requestAnimationFrame(() => { q = false; update(); }); };
     addEventListener("scroll", onScroll, { passive: true });
     addEventListener("resize", onScroll);
-    const goTo = el => scrollTo({ top: scrollY + el.getBoundingClientRect().top - line() + 6, behavior: still.matches ? "auto" : "smooth" });
+    /* the header can slide away on the way and move the reading line: once settled, check the card is still the one being read */
+    let goT = 0;
+    const goTo = (el, again) => {
+      clearTimeout(goT);
+      scrollTo({ top: scrollY + el.getBoundingClientRect().top - line() + 6, behavior: still.matches ? "auto" : "smooth" });
+      if (!again) goT = setTimeout(() => { const off = line() - el.getBoundingClientRect().top; if (off < 0 || off > 40) goTo(el, true); }, 900);
+    };
+    ["wheel", "touchmove", "keydown"].forEach(k => addEventListener(k, () => clearTimeout(goT), { passive: true }));
+    recs.addEventListener("recs:go", e => goTo(cards[e.detail]));   /* from the 3D map's pins */
     chips.forEach(ch => ch.addEventListener("click", () => { const h = heads.find(x => x.dataset.group === ch.dataset.cat); if (h) goTo(h); }));
     pins.forEach((p, i) => { if (!p) return;
       p.addEventListener("click", () => goTo(cards[i]));

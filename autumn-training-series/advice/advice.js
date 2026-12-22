@@ -38,10 +38,12 @@
   /* Scroll-spy + progress, one rAF-throttled scroll handler */
   const bar = document.querySelector("[data-progress]");
   const body = document.querySelector("[data-guide]");
+  const under = document.querySelector("[data-spy-under]");
   let active = -1;
   const update = () => {
 
-    const line = window.innerHeight * 0.3;
+    /* venue guides with a pinned map (data-spy-under): on phones the text starts under it, so the line sits there too */
+    const line = Math.max(window.innerHeight * 0.3, under && under.getBoundingClientRect().height < window.innerHeight * .8 ? under.getBoundingClientRect().bottom + 70 : 0);
     let idx = 0;
     secs.forEach((s, i) => { if (s.getBoundingClientRect().top <= line) idx = i; });
     if (idx !== active) {
