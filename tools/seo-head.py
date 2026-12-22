@@ -23,7 +23,10 @@ TODAY = datetime.date.today().isoformat()
 # Guides that are still placeholders: keep them out of Google until written. Remove a slug when its guide is published.
 DRAFT_GUIDES = {"calendar-suggestions", "campaign-management", "fitness", "ilca-4-to-6", "international",
                 "nutrition", "pathway", "rigging", "sports-psychology", "technique"}
-NOINDEX_EXTRA = {"account/"}
+NOINDEX_EXTRA = {"account/", "book/"}
+# noindex but keep the link preview: /book/?camp=… links are shared on WhatsApp.
+# /book/ is a form that fills in by script, so Google read it as a soft 404 (GSC, 12 Dec 2026).
+KEEP_PREVIEW = {"book/"}
 SKIP = {"loader-test/", "navigator/", "coaching/"}  # coaching/ = forwarding stub to /#dates, never the old site; others noindex for now
 EVENT_PAGES = {""}
 ARTICLES = {"advice/new-to-ilca/": "kai", "advice/commonwealth-youth-games/": "james", "advice/road-to-volos/": "james", "advice/volos-guide/": "kai", "venues/weymouth/": "james"}      # finished guides -> author key
@@ -143,7 +146,7 @@ def block_for(rel, h, camps):
         out.append(f'<link rel="canonical" href="{url}">')
     if 'property="og:site_name"' not in h:
         out.append('<meta property="og:site_name" content="Beyond the Shift">')
-    if 'property="og:title"' not in h and not noindex:
+    if 'property="og:title"' not in h and (not noindex or rel in KEEP_PREVIEW):
         e = lambda s: html.escape(s, quote=True)
         img, alt = og_image(rel)
         # previews never show a price (James, 20 Nov: don't highlight costs); the page itself still does

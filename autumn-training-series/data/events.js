@@ -13,10 +13,10 @@ window.BTS_EVENTS = [
   { id: "race1", name: "October Race Camp", short: "Race camp", start: "2026-10-19", end: "2026-10-22", venue: "WPNSA", rigs: [4, 6], type: "bts-camp", note: "Strategy and tactics" },
   { id: "race2", name: "October Race Camp", short: "Race camp", start: "2026-10-26", end: "2026-10-30", venue: "Poole Yacht Club", rigs: [4, 6], type: "bts-camp", note: "Review and development" },
   { id: "ats5", name: "Autumn Series #5", short: "ATS 5", start: "2026-11-07", end: "2026-11-08", venue: "Poole Yacht Club", rigs: [4, 6], type: "bts-camp", note: "Winter foundations" },
-  { id: "winterChristmas", name: "Christmas Camp", short: "Xmas camp", start: "2026-12-19", end: "2026-12-23", venue: "Poole Yacht Club", rigs: [4, 6], type: "bts-camp", note: "Winter Training Series · £450 · book by 28 Nov" },
-  { id: "winterNY1", name: "New Year’s Camp #1", short: "NY camp 1", start: "2026-12-27", end: "2026-12-30", venue: "Poole Yacht Club", rigs: [4, 6], type: "bts-camp", note: "Winter Training Series · £360 · book by 6 Dec" },
+  { id: "winterChristmas", name: "Christmas Camp", short: "Xmas camp", start: "2026-12-19", end: "2026-12-23", venue: "Poole Yacht Club", rigs: [4, 6], type: "bts-camp", note: "Winter Training Series · £450" },
+  { id: "winterNY1", name: "New Year’s Camp #1", short: "NY camp 1", start: "2026-12-27", end: "2026-12-30", venue: "Poole Yacht Club", rigs: [4, 6], type: "bts-camp", note: "Winter Training Series · £360" },
   { id: "winter9", name: "Winter Series #9", short: "WTS 9", start: "2027-02-13", end: "2027-02-14", venue: "Poole Yacht Club", rigs: [4, 6], type: "bts-camp", note: "Weekend block · £180" },
-  { id: "winterFebruary", name: "February Training Camp", short: "Feb camp", start: "2027-02-15", end: "2027-02-19", venue: "Poole Yacht Club", rigs: [4, 6], type: "bts-camp", note: "Five-day block · £450" },
+  { id: "winterFebruary", name: "February Half-Term Camp", short: "Feb camp", start: "2027-02-15", end: "2027-02-19", venue: "Poole Yacht Club", rigs: [4, 6], type: "bts-camp", note: "Five-day block · £450" },
   { id: "winter10", name: "Winter Series #10", short: "WTS 10", start: "2027-02-20", end: "2027-02-21", venue: "Poole Yacht Club", rigs: [4, 6], type: "bts-camp", note: "Weekend block · £180" },
   /* ---- Summer 2027: the road to Volos (James, 19 Nov 2026). £90 per sailor per day. isNew = date added: the bar glows with a
      NEW tag for 45 days after it (cal-core FRESH_DAYS). interest = dates set but the booking sheet has no row yet

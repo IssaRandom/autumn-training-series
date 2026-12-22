@@ -66,6 +66,13 @@
     if (!camp) {
       if (ev) campHeader({ title: ev.name, start: ev.start, end: ev.end, venue: ev.venue, places_left: null }, true);
       else campHost.innerHTML = `<h1 class="bk-title">Book a training camp</h1>`;
+      const t = new Date(), today = [t.getFullYear(), t.getMonth() + 1, t.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+      if (ev && ev.end < today) {
+        step.innerHTML = `<div class="bk-card"><h2 class="bk-h">This camp has finished</h2>
+          <p>Booking is closed. See which camps are coming up next.</p>
+          <div class="bk-actions"><a class="btn btn-accent" href="../camps/">See all camps</a></div></div>`;
+        return;
+      }
       step.innerHTML = `<div class="bk-card"><h2 class="bk-h">Not open for online booking</h2>
         <p>${ev ? "This camp isn't taking online bookings yet." : "We couldn't find that camp."} You can still book with our booking form, or pick another camp.</p>
         <div class="bk-actions"><a class="btn btn-accent" href="${esc(CFG.fallbackForm)}" target="_blank" rel="noopener">Booking form</a>
