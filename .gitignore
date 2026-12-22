@@ -12,3 +12,6 @@ MARKETING-*.md
 tools/rankings/site/
 # Large video renders and frame stills (kept locally)
 social/*/video/
+
+# Coaching recap sources: private notes, photos and passwords (Daily Report data is published encrypted)
+recaps/
