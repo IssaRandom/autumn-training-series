@@ -70,3 +70,42 @@
     else { img.addEventListener("load", done, { once: true }); img.addEventListener("error", done, { once: true }); }
   });
 })();
+
+/* ---- Get the Weymouth guide ready before it is opened (22 Dec 2026). Its 3D map is about 2 MB (1 MB on a phone), so any page that
+   links to it fetches it quietly: the page, code and loading picture once this page has settled; the big map files only when a link
+   has been on screen for a moment, or is pointed at, touched or tabbed to. The list comes from the guide's own <link rel=preload>
+   tags, so it never goes out of step. Nothing on Data Saver or a slow connection; on mobile data the big files wait for a touch. ---- */
+(() => {
+  "use strict";
+  const SEL = 'a[href*="venues/weymouth/"], a[href^="weymouth/"]', net = navigator.connection || {};
+  if (/\/venues\/weymouth\//.test(location.pathname) || net.saveData || /2g|3g/.test(net.effectiveType || "")) return;
+  const isIt = a => a && /\/venues\/weymouth\/$/.test(new URL(a.href, location.href).pathname);
+  let small = null, big = null;
+  const get = u => fetch(u, { priority: "low" }).then(r => r.blob()).catch(() => {});
+  const list = url => small ||= fetch(url, { priority: "low" }).then(r => r.ok ? r.text() : "").then(async html => {
+    const d = new DOMParser().parseFromString(html, "text/html"), full = u => new URL(u, url).href;
+    const all = [...d.querySelectorAll('link[rel="preload"], link[rel="modulepreload"], link[rel="stylesheet"], script[type="module"][src], script[src*="guide3d"]')]
+      .filter(e => !e.media || matchMedia(e.media).matches).map(e => full(e.getAttribute("href") || e.getAttribute("src"))).filter(u => u.startsWith(location.origin));
+    const w = /\.\.\/guide-draw\.js\?v=\w+/.exec(html); if (w) all.push(full(w[0]), full("3d/guide-draw.webp"), full("3d/guide-lights.webp"));   /* the loading picture: its worker and what it draws from */
+    const heavy = u => /\/3d\/(?!guide-)[^/]+\.(webp|png|bin)$/.test(u);
+    await Promise.all(all.filter(u => !heavy(u)).map(get));
+    return all.filter(heavy);
+  }).catch(() => []);
+  const page = a => { const u = new URL(a.href, location.href); u.hash = u.search = ""; return u.href; };
+  const everything = a => big ||= list(page(a)).then(async l => { for (const u of l) await get(u); });   /* one at a time: never in the way of this page */
+  const start = () => {
+    const links = [...document.querySelectorAll(SEL)].filter(isIt);
+    if (links.length) {
+      list(page(links[0]));
+      if (net.type !== "cellular") {
+        const t = new Map(), io = new IntersectionObserver(es => es.forEach(e => {
+          clearTimeout(t.get(e.target)); if (e.isIntersecting) t.set(e.target, setTimeout(() => { io.disconnect(); everything(e.target); }, 700));
+        }));
+        links.forEach(a => io.observe(a));
+      }
+    }
+  };
+  ["pointerover", "touchstart", "focusin"].forEach(k => addEventListener(k, e => { const a = e.target.closest && e.target.closest(SEL); if (isIt(a)) everything(a); }, { passive: true }));   /* also links added later, as in the calendar */
+  const idle = () => (window.requestIdleCallback || (f => setTimeout(f, 600)))(start, { timeout: 4000 });
+  if (document.readyState === "complete") idle(); else addEventListener("load", idle, { once: true });
+})();

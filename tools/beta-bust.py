@@ -9,7 +9,7 @@ import datetime, pathlib, re, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent / "autumn-training-series"
 ver = sys.argv[1] if len(sys.argv) > 1 else datetime.date.today().strftime("%Y%m%d")
-pat = re.compile(r'((?:src|href)=")(?!https?:|//)([^"?#]+\.(?:js|css))(?:\?v=[^"]*)?(")')
+pat = re.compile(r'((?:(?:src|href)=|new Worker\()")(?!https?:|//|[^"]*vendor/three-)([^"?#]+\.(?:js|css))(?:\?v=[^"]*)?(")')
 
 changed = 0
 for page in sorted(root.rglob("*.html")):

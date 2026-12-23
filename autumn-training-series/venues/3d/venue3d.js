@@ -72,8 +72,26 @@ function hasGL() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; }
 }
 
+// 22 Dec: every map file gets three goes. A dropped phone signal used to leave the still picture for good, and in Chrome a read
+// that joins a preload still on its way can fail right at the end (the second go then comes straight from the browser's store).
+async function grab(url, as = 'blob') {
+  for (let k = 0; ; k++) {
+    try { const r = await fetch(url); if (!r.ok) throw Object.assign(new Error(url + ' ' + r.status), { gone: r.status < 500 }); return await r[as](); }
+    catch (e) { if (k === 2 || e.gone) throw e; await new Promise(f => setTimeout(f, k * 900)); }
+  }
+}
+
+// 22 Dec: pictures are unpacked off the main thread (createImageBitmap). As an <img> the browser unpacked them while handing
+// them to the graphics card, which froze the page for a second or more. Same pixels: no colour conversion, flipped here.
+async function picture(THREE, url) {
+  try {
+    const bmp = await createImageBitmap(await grab(url), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    const t = new THREE.Texture(bmp); t.flipY = false; t.needsUpdate = true; return t;
+  } catch (e) { return new THREE.TextureLoader().loadAsync(url); }   // browsers without those options
+}
+
 async function heights(url, wave) {
-  const blob = await (await fetch(url)).blob();
+  const blob = await grab(url);
   const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0);
@@ -379,14 +397,16 @@ const SKY_FRAG = /* glsl */`
   }`;
 
 async function build(el) {
-  const THREE = await (threeP ||= import(THREE_URL));
+  threeP ||= import(THREE_URL);
   const base = el.dataset.venue3d, night = el.dataset.mode === 'night';
   // data-ui="guide" (21 Dec, Weymouth guide): the page drives the map. It starts on the guide's own wind (not the forecast), the
   // wheel scrolls the page and touch leaves the page scrolling until the map is opened full screen (el.v3d.active(true)).
   const GUIDE = el.dataset.ui === 'guide';
-  const [meta, H, wallBin] = await Promise.all([fetch(base + 'meta.json').then(r => r.json()), heights(base + 'height.png'),
-    fetch(base + 'walls.bin').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)]);   // Sculta walls (optional)
-  const tex = await new THREE.TextureLoader().loadAsync(base + (night ? (PHONE ? 'night-1024.jpg' : 'night-2048.jpg') : (PHONE ? 'day-2048.webp' : 'day-4096.webp')));
+  const dayTex = threeP.then(T => picture(T, base + (night ? (PHONE ? 'night-1024.jpg' : 'night-2048.jpg') : (PHONE ? 'day-2048.webp' : 'day-4096.webp'))));
+  dayTex.catch(() => {});   // reported where it is awaited
+  const [THREE, meta, H, wallBin] = await Promise.all([threeP, grab(base + 'meta.json', 'json'), heights(base + 'height.png'),
+    grab(base + 'walls.bin', 'arrayBuffer').catch(() => null)]);   // Sculta walls (optional)
+  const tex = await dayTex;
   tex.colorSpace = THREE.SRGBColorSpace;
 
   const [X0, Y0, X1, Y1] = meta.box, W = (X1 - X0) / 1000, D = (Y1 - Y0) / 1000;
@@ -624,7 +644,7 @@ async function build(el) {
     if (!EG || !EG.wbox || ring.mesh) return;
     try {
       const [RH, rtex] = await Promise.all([heights(base + 'ring-height.png'),
-        new THREE.TextureLoader().loadAsync(base + 'ring-day-' + (PHONE ? EG.tex[1] : EG.tex[0]) + '.webp')]);
+        picture(THREE, base + 'ring-day-' + (PHONE ? EG.tex[1] : EG.tex[0]) + '.webp')]);
       rtex.colorSpace = THREE.SRGBColorSpace; rtex.anisotropy = Math.min(4, ren.capabilities.getMaxAnisotropy());
       const [wx0, wy0, wx1, wy1] = EG.wbox, EA = EG.A;
       const unw = (w, a0, a1) => w < a0 ? a0 - EA * Math.expm1((a0 - w) / EA) : w > a1 ? a1 + EA * Math.expm1((w - a1) / EA) : w;
@@ -696,7 +716,8 @@ async function build(el) {
       uni.rUv.value.set((X0 - wx0) / WX, 1 - (Y1 - wy0) / WY, (X1 - X0) / WX, (Y1 - Y0) / WY); uni.rMap.value = rtex; uni.rOn.value = 1;
       ring.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: ru, vertexShader: RING_VERT, fragmentShader: RING_FRAG, side: THREE.DoubleSide }));
       ring.mesh.frustumCulled = false; ring.verts = P.length / 3; ring.tris = RI.length / 3;
-      scene.add(ring.mesh); ren.initTexture(rtex); moving = true;
+      ren.initTexture(rtex); await ren.compileAsync(ring.mesh, cam, scene).catch(() => {});
+      scene.add(ring.mesh); moving = true;
     } catch (e) { console.warn('venue3d edge ring', e); }
   };
 
@@ -982,7 +1003,7 @@ async function build(el) {
       return [bl(f.u), bl(f.v)];
     };
     wind.flowAt = flowAt;
-    wind.fetch = id => loadFlow(id).then(f => { flows[id].done = f; if (wind.id === id) { flow = f; moving = true; } }).catch(e => console.warn('venue3d wind', e));   // after the first frame (wind.live), like the swell
+    wind.fetch = id => loadFlow(id).then(f => { flows[id].done = f; if (wind.id === id) { flow = f; moving = true; } }).catch(e => { wind.noFlow = true; console.warn('venue3d wind', e); });   // after the first frame (wind.live), like the swell
     // 17 Dec: more tracers where the wind is stronger. A fast tracer also leaves sooner, so uniform spawning makes fast
     // water look EMPTIER; spawn with odds ~ exp(6(k-1)) (up to 6 tries): the CFD's 10-20% squeeze becomes ~2x the tracers.
     // 17 Dec pm: only on the model (zoomed out, most of the spawn circle was off the box = invisible tracers), and the
@@ -1126,13 +1147,21 @@ async function build(el) {
       wind.relee = () => { if (!wind.id) return; const t0 = performance.now(); ({ o: obs, f: shade } = buildObs(wind.id)); env = buildEnv(wind.id); wind.leeMs = Math.round(performance.now() - t0); };
       wind.kAt = (x, y) => { const f = flowAt(x, y); return (f ? Math.hypot(f[0], f[1]) * shadeAt(x, y) : mulAt(gk, x, y) / WN.base) * zk(x, y); };
       if (CF) { flow = flows[id] && flows[id].done ? flows[id].done : null; if (wind.live) wind.fetch(id); }
-      P.forEach(p => { p.age = 9; p.max = 0; p.first = true; }); wind.t0 = wind.t;   // t0: the new lines fade in together
+      P.forEach(p => { p.age = 9; p.max = 0; p.first = true; }); wind.t0 = wind.t; wind.fade = .5;   // t0: the new lines fade in together
       moving = true;
     };
     const [BX0, BY0, BX1, BY1] = meta.box;
     windStep = (t) => {
       const dt = Math.min(Math.max(t - wind.t, 0), .1); wind.t = t;
       if (!wind.on) return;
+      // 23 Dec (James: "i don't want a flicker of tracers as we are zooming in, i only want the real tracers"): none while the
+      // opening waits up high and drops (they were drawn for the wrong height, blinked out, came back and re-formed). Once the
+      // camera has all but landed and the wind grid is here, one fresh set fades in and stays.
+      if (wind.hold) {
+        const wait = wind.hold === 1 || (fly && fly.log && t - fly.t0 < fly.dur * .8) || (CF && !flow && !wind.noFlow);
+        if (wait) { wind.meshes.forEach(m => { m.visible = false; }); return; }
+        wind.hold = 0; wind.t0 = t; wind.fade = .9; P.forEach(p => { p.age = 9; p.max = 0; p.first = true; }); wind.meshes.forEach(m => { m.visible = true; });
+      }
       const d = view.d || fitDist(), tx = view.t.x * KM + cx, ty = view.t.z * KM + cy;
       const T = wind.T, R = d * KM * .6, V = d * KM * .11 * wind.str, V0 = d * KM * .11, hov = d * .016, w = d * .0017 * T.w, [dx, dy] = wind.dir;
       const ek = 1 - Math.exp(-dt * 7.5);
@@ -1150,7 +1179,7 @@ async function build(el) {
       // + the ones upwind of the map that are not drawn (LA / A of them), so the map itself is as full as before
       const ox = tx - dx * live.sh, oy = ty - dy * live.sh, LA = side(ox, live.x0, live.x1) * side(oy, live.y0, live.y1) * .785;
       const nAct = Math.min(N, Math.round(T.den * N0 * Math.pow(Math.max(A / A0, 1), 1 - wind.zd) * Math.min(Math.max(A > 0 ? LA / A : 1, 1), 1.5)));
-      const fadeIn = Math.min(1, Math.max(0, (t - (wind.t0 || 0)) / .5));
+      const fadeIn = Math.min(1, Math.max(0, (t - (wind.t0 || 0)) / (wind.fade || .5)));
       if (nAct !== wind.nAct) { for (let n = nAct; n < (wind.nAct || N); n++) { P[n].age = 9; P[n].max = 0; P[n].first = true; } wind.nAct = nAct; g.setDrawRange(0, nAct * M * 6); }
       occ.c = R * 2.4 / OCN; occ.x = ox - R * 1.2; occ.y = oy - R * 1.2; occ.mean = Math.max(1, nAct * occ.c * occ.c / Math.max(LA, occ.c * occ.c)); OCC.fill(0);
       for (let n = 0; n < nAct; n++) { const p = P[n]; if (p.age > p.max) continue; const q = occAt(p.x, p.y); if (q >= 0) OCC[q]++; }
@@ -1342,7 +1371,7 @@ async function build(el) {
 
   // ---- explore: drag to move, right-drag / two fingers to turn and tilt, wheel / pinch to zoom ----
   const flyTo = (b, dur = 1.3) => {
-    touched = true;
+    touched = true; if (wind.hold) wind.hold = 2;
     const a = { t: view.t.clone(), d: view.d || fitDist(), az: view.az, el: view.el };
     const bb = { t: b.t.clone(), d: b.d || fitDist(), az: b.az, el: b.el };
     clampView(bb);   // 21 Dec: a zoom-out flight can't end past the limits either
@@ -1353,14 +1382,14 @@ async function build(el) {
   };
   // 21 Dec: the guide's opening: start far up, looking almost straight down, and drop onto the first view
   const HIGH = 44;
-  const high = b => { touched = true; fly = null; view.t.copy(b.t); view.d = HIGH; view.az = b.az + .5; view.el = 1.35; moving = true; };
+  const high = b => { touched = true; fly = null; view.t.copy(b.t); view.d = HIGH; view.az = b.az + .5; view.el = 1.35; wind.hold = 1; moving = true; };   // hold: 1 = no tracers up here, 2 = on the way down, 0 = as normal
   const drop = (b, dur = 3.6) => { flyTo(b, dur); fly.hop = 0; fly.dur = dur; fly.log = true; };
   // 21 Dec (James: the place must not move when the full-screen map opens or closes): `change` resizes the block; the first
   // frame afterwards is the same picture in the same spot, only with more (or less) map round it. Then it glides to the new middle.
   const TAN = Math.tan(15 * Math.PI / 180);
   // The camera never moves: a bigger block gets a wider lens, so what was there stays pixel for pixel. Closing goes back to 30 deg.
   const morph = (change, dur = .8) => {
-    touched = true; fly = null; view.d ||= fitDist();
+    touched = true; fly = null; view.d ||= fitDist(); if (wind.hold) wind.hold = 2;
     const r0 = ren.domElement.getBoundingClientRect(), u0 = upNow(), s0 = sideNow(), h0 = hei - underNow(), f = Math.tan(cam.fov * Math.PI / 360);
     mo.hold = true; change(); fit(); mo.hold = false;
     const r1 = ren.domElement.getBoundingClientRect(), h1 = hei - underNow(), f0 = f * h1 / h0;
@@ -1515,7 +1544,7 @@ async function build(el) {
     ren.domElement.setPointerCapture(e.pointerId);
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, turn: e.button === 2 || e.shiftKey || e.ctrlKey });
     if (!touched) { touched = true; view.d = view.d || fitDist(); }
-    fly = null; last2 = ptrs.size === 2 ? two() : null; el.classList.add('v3d-dragging'); view.raw = null;
+    fly = null; if (wind.hold) wind.hold = 2; last2 = ptrs.size === 2 ? two() : null; el.classList.add('v3d-dragging'); view.raw = null;
   });
   ren.domElement.addEventListener('pointermove', e => {
     const p = ptrs.get(e.pointerId); if (!p) return;
@@ -1540,10 +1569,16 @@ async function build(el) {
   ren.domElement.addEventListener('pointerup', up); ren.domElement.addEventListener('pointercancel', up);
   ren.domElement.addEventListener('wheel', e => {
     if (!live() || (GUIDE && !e.ctrlKey && !el.classList.contains('v3d-active'))) return;
-    e.preventDefault(); touched = true; fly = null;
+    e.preventDefault(); touched = true; fly = null; if (wind.hold) wind.hold = 2;
     view.d = (view.d || fitDist()) * Math.exp(e.deltaY * (e.deltaMode ? .05 : .0015)); clampView(); moving = true;
   }, { passive: false });
 
+  // 22 Dec: hand the big picture and the shaders to the graphics card in separate steps and wait for them without blocking,
+  // so the loading picture keeps moving (this was one freeze of 1-4 s)
+  if (WN) setWind(meta.waves ? meta.waves.start : WN.slices[0].id);
+  const breathe = () => new Promise(r => setTimeout(r, 0));
+  await breathe(); ren.initTexture(tex); await breathe();
+  await ren.compileAsync(scene, cam).catch(() => {}); await breathe();
   const onScroll = () => {
     const r = el.getBoundingClientRect();
     scrollP = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight + r.height))); if (!touched) moving = true;
@@ -1557,7 +1592,6 @@ async function build(el) {
     requestAnimationFrame(loop);
   }
   clampView(); view.d = 0;
-  if (WN) setWind(meta.waves ? meta.waves.start : WN.slices[0].id);
   draw(0);
   el.classList.add('v3d-live');
   el.v3d = { swLevels: SW_LEVELS, windStep: t => windStep(t), flyTo, spots: SPOTS, view, ren, draw, spot, slice, groundAt, high, drop, morph, fit, project, calm: setCalm, active: setActive, moveOn: () => { moving = true; }, ring, edgeReady: null, swell: loadSwell, swellLayer: swell, forecast: fc, applyForecast, applyState, tracers: TRACERS, setTracer: n => { if (wind.setTracer) wind.setTracer(n); moving = true; }, panel, presetOf, chop, wind, setWind, scene, uni };   // handy for previews, tests, bench.html
