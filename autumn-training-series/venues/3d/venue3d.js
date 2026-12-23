@@ -1003,7 +1003,7 @@ async function build(el) {
       return [bl(f.u), bl(f.v)];
     };
     wind.flowAt = flowAt;
-    wind.fetch = id => loadFlow(id).then(f => { flows[id].done = f; if (wind.id === id) { flow = f; moving = true; } }).catch(e => console.warn('venue3d wind', e));   // after the first frame (wind.live), like the swell
+    wind.fetch = id => loadFlow(id).then(f => { flows[id].done = f; if (wind.id === id) { flow = f; moving = true; } }).catch(e => { wind.noFlow = true; console.warn('venue3d wind', e); });   // after the first frame (wind.live), like the swell
     // 17 Dec: more tracers where the wind is stronger. A fast tracer also leaves sooner, so uniform spawning makes fast
     // water look EMPTIER; spawn with odds ~ exp(6(k-1)) (up to 6 tries): the CFD's 10-20% squeeze becomes ~2x the tracers.
     // 17 Dec pm: only on the model (zoomed out, most of the spawn circle was off the box = invisible tracers), and the
@@ -1147,13 +1147,21 @@ async function build(el) {
       wind.relee = () => { if (!wind.id) return; const t0 = performance.now(); ({ o: obs, f: shade } = buildObs(wind.id)); env = buildEnv(wind.id); wind.leeMs = Math.round(performance.now() - t0); };
       wind.kAt = (x, y) => { const f = flowAt(x, y); return (f ? Math.hypot(f[0], f[1]) * shadeAt(x, y) : mulAt(gk, x, y) / WN.base) * zk(x, y); };
       if (CF) { flow = flows[id] && flows[id].done ? flows[id].done : null; if (wind.live) wind.fetch(id); }
-      P.forEach(p => { p.age = 9; p.max = 0; p.first = true; }); wind.t0 = wind.t;   // t0: the new lines fade in together
+      P.forEach(p => { p.age = 9; p.max = 0; p.first = true; }); wind.t0 = wind.t; wind.fade = .5;   // t0: the new lines fade in together
       moving = true;
     };
     const [BX0, BY0, BX1, BY1] = meta.box;
     windStep = (t) => {
       const dt = Math.min(Math.max(t - wind.t, 0), .1); wind.t = t;
       if (!wind.on) return;
+      // 23 Dec (James: "i don't want a flicker of tracers as we are zooming in, i only want the real tracers"): none while the
+      // opening waits up high and drops (they were drawn for the wrong height, blinked out, came back and re-formed). Once the
+      // camera has all but landed and the wind grid is here, one fresh set fades in and stays.
+      if (wind.hold) {
+        const wait = wind.hold === 1 || (fly && fly.log && t - fly.t0 < fly.dur * .8) || (CF && !flow && !wind.noFlow);
+        if (wait) { wind.meshes.forEach(m => { m.visible = false; }); return; }
+        wind.hold = 0; wind.t0 = t; wind.fade = .9; P.forEach(p => { p.age = 9; p.max = 0; p.first = true; }); wind.meshes.forEach(m => { m.visible = true; });
+      }
       const d = view.d || fitDist(), tx = view.t.x * KM + cx, ty = view.t.z * KM + cy;
       const T = wind.T, R = d * KM * .6, V = d * KM * .11 * wind.str, V0 = d * KM * .11, hov = d * .016, w = d * .0017 * T.w, [dx, dy] = wind.dir;
       const ek = 1 - Math.exp(-dt * 7.5);
@@ -1171,7 +1179,7 @@ async function build(el) {
       // + the ones upwind of the map that are not drawn (LA / A of them), so the map itself is as full as before
       const ox = tx - dx * live.sh, oy = ty - dy * live.sh, LA = side(ox, live.x0, live.x1) * side(oy, live.y0, live.y1) * .785;
       const nAct = Math.min(N, Math.round(T.den * N0 * Math.pow(Math.max(A / A0, 1), 1 - wind.zd) * Math.min(Math.max(A > 0 ? LA / A : 1, 1), 1.5)));
-      const fadeIn = Math.min(1, Math.max(0, (t - (wind.t0 || 0)) / .5));
+      const fadeIn = Math.min(1, Math.max(0, (t - (wind.t0 || 0)) / (wind.fade || .5)));
       if (nAct !== wind.nAct) { for (let n = nAct; n < (wind.nAct || N); n++) { P[n].age = 9; P[n].max = 0; P[n].first = true; } wind.nAct = nAct; g.setDrawRange(0, nAct * M * 6); }
       occ.c = R * 2.4 / OCN; occ.x = ox - R * 1.2; occ.y = oy - R * 1.2; occ.mean = Math.max(1, nAct * occ.c * occ.c / Math.max(LA, occ.c * occ.c)); OCC.fill(0);
       for (let n = 0; n < nAct; n++) { const p = P[n]; if (p.age > p.max) continue; const q = occAt(p.x, p.y); if (q >= 0) OCC[q]++; }
@@ -1363,7 +1371,7 @@ async function build(el) {
 
   // ---- explore: drag to move, right-drag / two fingers to turn and tilt, wheel / pinch to zoom ----
   const flyTo = (b, dur = 1.3) => {
-    touched = true;
+    touched = true; if (wind.hold) wind.hold = 2;
     const a = { t: view.t.clone(), d: view.d || fitDist(), az: view.az, el: view.el };
     const bb = { t: b.t.clone(), d: b.d || fitDist(), az: b.az, el: b.el };
     clampView(bb);   // 21 Dec: a zoom-out flight can't end past the limits either
@@ -1374,14 +1382,14 @@ async function build(el) {
   };
   // 21 Dec: the guide's opening: start far up, looking almost straight down, and drop onto the first view
   const HIGH = 44;
-  const high = b => { touched = true; fly = null; view.t.copy(b.t); view.d = HIGH; view.az = b.az + .5; view.el = 1.35; moving = true; };
+  const high = b => { touched = true; fly = null; view.t.copy(b.t); view.d = HIGH; view.az = b.az + .5; view.el = 1.35; wind.hold = 1; moving = true; };   // hold: 1 = no tracers up here, 2 = on the way down, 0 = as normal
   const drop = (b, dur = 3.6) => { flyTo(b, dur); fly.hop = 0; fly.dur = dur; fly.log = true; };
   // 21 Dec (James: the place must not move when the full-screen map opens or closes): `change` resizes the block; the first
   // frame afterwards is the same picture in the same spot, only with more (or less) map round it. Then it glides to the new middle.
   const TAN = Math.tan(15 * Math.PI / 180);
   // The camera never moves: a bigger block gets a wider lens, so what was there stays pixel for pixel. Closing goes back to 30 deg.
   const morph = (change, dur = .8) => {
-    touched = true; fly = null; view.d ||= fitDist();
+    touched = true; fly = null; view.d ||= fitDist(); if (wind.hold) wind.hold = 2;
     const r0 = ren.domElement.getBoundingClientRect(), u0 = upNow(), s0 = sideNow(), h0 = hei - underNow(), f = Math.tan(cam.fov * Math.PI / 360);
     mo.hold = true; change(); fit(); mo.hold = false;
     const r1 = ren.domElement.getBoundingClientRect(), h1 = hei - underNow(), f0 = f * h1 / h0;
@@ -1536,7 +1544,7 @@ async function build(el) {
     ren.domElement.setPointerCapture(e.pointerId);
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, turn: e.button === 2 || e.shiftKey || e.ctrlKey });
     if (!touched) { touched = true; view.d = view.d || fitDist(); }
-    fly = null; last2 = ptrs.size === 2 ? two() : null; el.classList.add('v3d-dragging'); view.raw = null;
+    fly = null; if (wind.hold) wind.hold = 2; last2 = ptrs.size === 2 ? two() : null; el.classList.add('v3d-dragging'); view.raw = null;
   });
   ren.domElement.addEventListener('pointermove', e => {
     const p = ptrs.get(e.pointerId); if (!p) return;
@@ -1561,7 +1569,7 @@ async function build(el) {
   ren.domElement.addEventListener('pointerup', up); ren.domElement.addEventListener('pointercancel', up);
   ren.domElement.addEventListener('wheel', e => {
     if (!live() || (GUIDE && !e.ctrlKey && !el.classList.contains('v3d-active'))) return;
-    e.preventDefault(); touched = true; fly = null;
+    e.preventDefault(); touched = true; fly = null; if (wind.hold) wind.hold = 2;
     view.d = (view.d || fitDist()) * Math.exp(e.deltaY * (e.deltaMode ? .05 : .0015)); clampView(); moving = true;
   }, { passive: false });
 
