@@ -390,7 +390,11 @@
 .vm:not(.is-live) .v3d-canvas, .vm:not(.is-live) .v3d-labels { opacity: 0; }
 .vm-load { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; transition: opacity .9s; }
 .vm-load.is-out { opacity: 0; }
-.vm-load.is-drawn { background: #03132e; }
+.vm-load.is-drawn { background: #03132e; transition: opacity .6s cubic-bezier(.45, 0, .55, 1); }
+.vm-load.is-drawn p { transition: opacity .35s; }
+.vm-load.is-ending p { opacity: 0; }
+.vm .vm-tools { transition: opacity .6s; }
+.vm.is-drawing .vm-up, .vm.is-drawing .vm-tools { opacity: 0; pointer-events: none; transition: none; }
 .will-draw .v3d-still.is-top { visibility: hidden; }
 .vm-load canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .vm-load p { position: absolute; left: calc(50% + var(--side, 0px) / 2); bottom: 36px; transform: translateX(-50%); display: grid; gap: 9px; width: min(300px, 70%); margin: 0; color: #fff; font: 700 .95rem/1.2 var(--font); text-align: center; text-shadow: 0 1px 4px #03132e; }

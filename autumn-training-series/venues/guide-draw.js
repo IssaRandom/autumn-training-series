@@ -77,16 +77,20 @@ void main(){ vec2 f = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y), u = vec2((f.
   };
   /* In a worker the drawing keeps moving while the page is busy building the map. In: {canvas, pic, dat, crop, look}, then {w, h, at}, {p}, {end} */
   if (typeof WorkerGlobalScope !== "undefined") {
-    let D = null, look = 1, S = null, p = 0, goal = .06, end = 0, pt = 0, t0 = 0, told = false;
+    let D = null, look = 1, S = null, p = 0, goal = .06, end = 0, v = 0, p0 = 0, v0 = 0, pt = 0, t0 = 0, told = false;
     const bmp = async u => createImageBitmap(await (await fetch(u)).blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
     const tick = t => {
-      const dt = Math.min(.06, (t - pt) / 1000 || 0); pt = t; if (!t0) t0 = t;
-      p = end ? Math.min(1, p + dt / end) : Math.max(p, Math.min(.9, p + Math.min(dt * .34, Math.max(0, goal - p) * dt * 1.5 + dt * .012)));
+      const dt = Math.min(.06, (t - pt) / 1000 || 0), was = p; pt = t; if (!t0) t0 = t;
+      if (end < 0) { end = t; p0 = p; v0 = Math.min(v, .5); }
+      /* the finish: about a second whatever is left, one curve that leaves at the speed it was going and settles gently on the map */
+      const s = end ? Math.min(1, (t - end) / 1000) : 0, s2 = s * s, s3 = s2 * s;
+      p = end ? (s < 1 ? Math.max(p, Math.min(1, p0 * (2 * s3 - 3 * s2 + 1) + v0 * (s3 - 2 * s2 + s) + 3 * s2 - 2 * s3)) : 1) : Math.max(p, Math.min(.9, p + Math.min(dt * .34, Math.max(0, goal - p) * dt * 1.5 + dt * .012)));
+      if (dt && !end) v += ((p - was) / dt - v) * Math.min(1, dt * 8);
       if (S) { D.draw(p, (t - t0) / 1000, look, S.w, S.h, 0, 0, S.at); if (!told) { told = true; postMessage("on"); } }
       if (p >= 1) { postMessage("done"); return; } requestAnimationFrame(tick);
     };
     onmessage = async e => { const m = e.data;
-      if (m.w) S = m; if (m.p) goal = m.p; if (m.end) end = Math.max(.45, (1 - p) * 1.8);
+      if (m.w) S = m; if (m.p) goal = m.p; if (m.end && !end) end = -1;
       if (m.canvas) { look = m.look; try { const got = Promise.all([bmp(m.pic), bmp(m.dat), m.lit ? bmp(m.lit) : null]); D = g.MapDraw(m.canvas, { crop: m.crop, look }); if (!D) throw 0; D.load(...await got); requestAnimationFrame(tick); } catch (x) { postMessage("fail"); } } };
   }
 })(self);
