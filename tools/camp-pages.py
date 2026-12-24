@@ -7,7 +7,7 @@ Finished camps keep their page (Camp Reports live there) but it says Completed, 
 next camp: camps.js does it on the day, and a re-run writes it into the page. They leave the hub and sitemap.
 Also rewrites the camp lines in sitemap.xml.
 """
-import datetime, html, json, os, re, urllib.parse
+import datetime, html, json, os, re, sys, urllib.parse
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "autumn-training-series")
 SITE = "https://beyondtheshift.co.uk"
@@ -103,6 +103,7 @@ def all_events(include_past=False):
 
 # ---------- Design (12 Dec 2026): camps as adverts. Photo heroes, reel-style road to Volos, coach faces, clear CTAs ----------
 PHOTO_CREDIT_JF = "Photo: James Foster"
+PHOTO_FOCUS = {"santa": "32% 50%"}  # where to hold a camp photo when a narrow card crops it
 VENUE_PHOTOS = {  # venue photo for the road and the venue block: (path from site root, credit HTML)
     "Poole Yacht Club": ("venues/photos/poole-800.webp", 'Photo: <a href="https://www.directferries.co.uk/england/things-to-do/poole" target="_blank" rel="noopener">Direct Ferries</a>'),
     "WPNSA": ("venues/photos/portland-1024.webp", 'Photo: <a href="https://www.portland-port.co.uk/marine-information/port-capabilities/" target="_blank" rel="noopener">Portland Port</a>'),
@@ -258,9 +259,11 @@ def meta_desc(name, f, d, rigs):
     raise SystemExit(f"meta description too long for {d['slug']}")
 
 
-def next_info(ev, href, name):
+def next_info(ev, href, name, d=None):
     dd, mon = when(ev)
     img, cred = VENUE_PHOTOS.get(ev["venue"], ("", ""))
+    if d and ev["venue"] == "Poole Yacht Club" and d.get("photo"):  # our own camp photo, not the same harbour shot every time
+        img, cred = f"img/camps/{d['photo']}-1200.webp", d.get("credit") or PHOTO_CREDIT_JF
     return {"start": ev["start"], "href": href, "dd": dd, "mon": mon, "name": name, "img": img and "../../" + img,
             "credit": re.sub(r"<[^>]+>", "", cred), "meta": f"{TOWNS.get(ev['venue'], ev['venue'])} · {days_n(ev)} days"}
 
@@ -292,6 +295,7 @@ def page(f, d, later=()):
     tiles = "".join(f'<li><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{EXPECT_ICONS[i % 4]}</svg><span>{e(x)}</span></li>' for i, x in enumerate(d["expect"]))
     provisional = f.get("status") == "provisional"
     ask_q = urllib.parse.quote(f"Hi James, I have a question about the {name} ({d['date']}): ")
+    big = f", ../../img/camps/{ph}-2000.webp 2000w" if os.path.exists(os.path.join(ROOT, "img", "camps", ph + "-2000.webp")) else ""
     vimg, vcredit = VENUE_PHOTOS.get(f["venue"], (None, ""))
     venue_guide = f'<a class="cx-textlink" href="../../{guide}">{e(town)} venue guide <span aria-hidden="true">→</span></a>' if guide else ""
     venue_block = f"""
@@ -328,8 +332,8 @@ def page(f, d, later=()):
 {DONE_JS}
 {nav_html("../../")}
   <main id="main">
-    <section class="cx-hero" aria-labelledby="cx-title">
-      <img class="cx-hero-img" src="../../img/camps/{ph}-1200.webp" srcset="../../img/camps/{ph}-700.webp 700w, ../../img/camps/{ph}-1200.webp 1200w" sizes="100vw" width="1200" height="672" alt="ILCA sailors training with Beyond the Shift" fetchpriority="high" decoding="async">
+    <section class="cx-hero is-{ph}" aria-labelledby="cx-title">
+      <img class="cx-hero-img" src="../../img/camps/{ph}-1200.webp" srcset="../../img/camps/{ph}-700.webp 700w, ../../img/camps/{ph}-1200.webp 1200w{big}" sizes="100vw" width="1200" height="672" alt="ILCA sailors training with Beyond the Shift" fetchpriority="high" decoding="async">
       <div class="wrap cx-hero-in">
         <a class="cx-back" href="../#{d['slug']}"><span aria-hidden="true">←</span> Back to all camps</a>
         <p class="cx-eyebrow">{e(series)}</p>
@@ -342,7 +346,7 @@ def page(f, d, later=()):
           <a class="btn cx-btn-wa cx-live" href="{WHATSAPP}?text={ask_q}" target="_blank" rel="noopener">Ask James a question</a>
         </div>
       </div>
-      <p class="cx-credit cx-hero-credit">{PHOTO_CREDIT_JF}</p>
+      <p class="cx-credit cx-hero-credit">{e(d.get("credit") or PHOTO_CREDIT_JF)}</p>
     </section>
 
     <div class="wrap">
@@ -401,11 +405,25 @@ def page(f, d, later=()):
 """ + foot_html("../../"))
 
 
+def photo_wall(html_, before, up, title=None, lede=None):
+    """The best photos of the last public camp (tools/gallery.py), with its styles and viewer (James, 24 Dec 2026)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from gallery import wall
+    w = wall(title, lede)
+    if not w:
+        return html_
+    html_ = html_.replace(before, w.strip("\n") + "\n\n" + before, 1)
+    html_ = html_.replace(f'  <script src="{up}vt.js', f'  <link rel="stylesheet" href="{up}gallery/photos.css?v={STAMP}">\n  <script src="{up}vt.js', 1)
+    return html_.replace(f'<script src="{up}camps/camps.js', f'<script src="{up}gallery/photos.js?v={STAMP}" defer></script>\n  <script src="{up}camps/camps.js', 1)
+
+
 def report(on, f, d, html_):
     """Who's on the camp under What to expect and the scripts on EVERY camp page (James, 21 Dec 2026: families liked
     seeing who's booked); the Camp Reports section under the at-a-glance strip only once the camp has reports."""
     if on:
         html_ = html_.replace('    <section class="cx-body">', REPORT_SEC.format(camp=e(f["id"]), slug=e(d["slug"])) + '    <section class="cx-body">', 1)
+    elif f["end"] >= TODAY:
+        html_ = photo_wall(html_, '    <section class="cx-coaches"', "../../", "What a camp looks like")
     html_ = re.sub(r'(<p class="cx-suit">.*?</p>)', lambda m: m.group(1) + REPORT_WHO.format(camp=e(f["id"])), html_, count=1)
     return html_.replace('<script src="../../camps/camps.js', REPORT_JS.format(stamp=STAMP) + '<script src="../../camps/camps.js', 1)
 
@@ -480,10 +498,10 @@ def hub(camps):
             tag = '<span class="cx-pill is-next">Next up</span>' if nxt and f["id"] == nxt["id"] else ""
             wi = len(cards) + 1
             cards.append(f"""
-          <li class="cx-stop" id="{d['slug']}" data-stop data-start="{f['start']}" data-end="{f['end']}" data-when="{e(dd)} {e(mon)}">
+          <li class="cx-stop" id="{d['slug']}" data-stop data-start="{f['start']}" data-end="{f['end']}" data-when="{e(dd)} {e(mon)}"{f' data-keep="{d["keep"]}"' if d.get("keep") else ""}>
             <span class="cx-stop-pin" aria-hidden="true">{wi}</span>
             <a class="cx-stop-card" href="{d['slug']}/">
-              <span class="cx-stop-img"><img src="../img/camps/{ph}-700.webp" alt="" loading="lazy" decoding="async"><span class="cx-credit">{PHOTO_CREDIT_JF}</span></span>
+              <span class="cx-stop-img"><img src="../img/camps/{ph}-700.webp" alt="" loading="lazy" decoding="async"{f' style="object-position:{PHOTO_FOCUS[ph]}"' if ph in PHOTO_FOCUS else ""}><span class="cx-credit">{e(d.get("credit") or PHOTO_CREDIT_JF)}</span></span>
               <span class="cx-stop-body">
                 <span class="cx-stop-k">{e(dd)} {e(mon)}{tag}</span>
                 <strong class="cx-stop-town">{e(name)}</strong>
@@ -670,7 +688,7 @@ def hub(camps):
 
 def main():
     camps = load()
-    open(os.path.join(ROOT, "camps", "index.html"), "w", encoding="utf-8", newline="\n").write(hub(camps))
+    open(os.path.join(ROOT, "camps", "index.html"), "w", encoding="utf-8", newline="\n").write(photo_wall(hub(camps), '    <section class="cx-road" id="summer"', "../"))
     print("wrote camps/ (hub)")
     urls = [f"{SITE}/camps/"]
     # the next camp after each one: any later camp with its own page (or the Volos package)
@@ -678,7 +696,7 @@ def main():
     order = []
     for ev in all_events():
         if ev["id"] in det:
-            order.append((ev, "../" + det[ev["id"]]["slug"] + "/", det[ev["id"]]["title"].replace("Winter Training Series - ", "")))
+            order.append((ev, "../" + det[ev["id"]]["slug"] + "/", det[ev["id"]]["title"].replace("Winter Training Series - ", ""), det[ev["id"]]))
         elif ev["id"] == "volos-support":
             order.append((ev, "../volos-worlds-2027/", "ILCA 6 Youth Worlds coaching package"))
     later = [next_info(*o) for o in order]
@@ -697,6 +715,8 @@ def main():
     sm = open(sm_path, encoding="utf-8").read()
     sm = re.sub(r"\n  <url><loc>[^<]*/camps/[^<]*</loc>.*?</url>", "", sm)
     lines = "".join(f"\n  <url><loc>{u}</loc><lastmod>{TODAY}</lastmod><priority>0.8</priority></url>" for u in urls)
+    if os.path.exists(os.path.join(ROOT, "gallery", "index.html")) and "/gallery/</loc>" not in sm:
+        lines = f"\n  <url><loc>{SITE}/gallery/</loc><lastmod>{TODAY}</lastmod><priority>0.7</priority></url>" + lines
     sm = sm.replace("\n</urlset>", lines + "\n</urlset>")
     open(sm_path, "w", encoding="utf-8", newline="\n").write(sm)
     print(len(urls), "camp pages; sitemap updated")

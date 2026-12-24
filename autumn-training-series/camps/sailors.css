@@ -1,0 +1,83 @@
+/* Private sailor reports, Christmas look (James, 24 Dec 2026): dark night page, a real tree on the right behind the report,
+   fairy lights that pulse, light snow, one main photo. The cards themselves are the Camp Report ones (report.css, .rc). */
+.sr { background: #020d20; color: #fff; min-height: 100vh; overflow-x: hidden; }
+.sr [hidden] { display: none !important; }
+.sr-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: radial-gradient(90% 80% at 85% 60%, #0d2a4e, #03132e 60%, #020d20); }
+.sr-tree { position: absolute; top: 0; right: 0; width: max(46vw, 56.25vh); height: 100%;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 48%); mask-image: linear-gradient(to right, transparent, #000 48%); }
+.sr-tree video, .sr-tree img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; }
+/* the lights breathing on the tree: warm light laid over the film in three places, out of step */
+.sr-tree i { position: absolute; border-radius: 50%; mix-blend-mode: screen; animation: sr-breathe 4.6s ease-in-out infinite; }
+.sr-tree i:nth-of-type(1) { left: 8%; bottom: -8%; width: 70%; aspect-ratio: 1; background: radial-gradient(circle, rgba(255, 176, 72, .62), rgba(255, 140, 40, .2) 40%, transparent 68%); }
+.sr-tree i:nth-of-type(2) { right: -14%; top: 34%; width: 62%; aspect-ratio: 1; background: radial-gradient(circle, rgba(255, 196, 110, .46), transparent 66%); animation-delay: -1.7s; animation-duration: 5.8s; }
+.sr-tree i:nth-of-type(3) { left: 22%; top: -6%; width: 52%; aspect-ratio: 1; background: radial-gradient(circle, rgba(255, 186, 96, .4), transparent 66%); animation-delay: -3.1s; animation-duration: 6.6s; }
+@keyframes sr-breathe { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.sr-snow { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sr main { position: relative; z-index: 1; width: min(100% - 2 * var(--gutter), var(--max)); overflow-x: clip; overflow-clip-margin: 24px; margin-inline: auto; padding: 104px 0 72px; }
+.sr .footer { position: relative; z-index: 1; }
+.sr-col { width: min(100%, 720px); }
+
+/* ---------- locked ---------- */
+.sr-lock { min-height: calc(100vh - 260px); display: grid; align-content: center; justify-items: start; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.sr h1, .sr-end h2 { margin: 0; font: 800 clamp(52px, 9vw, 104px)/.88 "Barlow Condensed", "Arial Narrow", Impact, sans-serif; text-transform: uppercase; color: #fff; text-wrap: balance; }
+.sr-lock > p { margin: 0; max-width: 40ch; font-size: 17px; line-height: 1.55; color: #dbe6f7; }
+.sr-form { width: min(100%, 440px); display: flex; gap: 10px; }
+.sr-form input { flex: 1; min-width: 0; height: 56px; padding: 0 18px; border: 2px solid rgba(255, 255, 255, .5); border-radius: 12px; background: rgba(2, 13, 32, .82); color: #fff; font: 600 17px/1 Montserrat, system-ui, sans-serif; }
+.sr-form input::placeholder { color: #a9bcd8; }
+.sr-form input:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; border-color: #ffd27a; }
+.sr-form .btn { flex: none; min-height: 56px; border-radius: 12px; background: #c4202f; border-color: #c4202f; color: #fff; }
+.sr-form .btn:hover { background: #a81a27; } .sr-form .btn[disabled] { opacity: .6; }
+.sr-msg { min-height: 1.5em; font-weight: 600; color: #ffc9ce !important; font-size: 15px !important; }
+
+/* ---------- the report ---------- */
+.sr-hero { position: relative; margin: 26px 0 0; }
+.sr-hero figure { position: relative; margin: 0; overflow: hidden; border-radius: 14px; aspect-ratio: 4 / 3; background: #0b2a59; box-shadow: 0 24px 60px rgba(0, 0, 0, .5); }
+.sr-hero figure img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sr-pause { position: absolute; z-index: 2; right: 14px; bottom: 14px; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(255, 255, 255, .5); border-radius: 50%; background: rgba(2, 13, 32, .6); color: #fff; cursor: pointer; }
+.sr-pause:hover { background: rgba(2, 13, 32, .85); } .sr-pause:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
+.sr-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 0; }
+.sr-hero figure::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(2, 13, 32, .92), rgba(2, 13, 32, .3) 38%, transparent 62%); }
+.sr-hero figcaption { position: absolute; z-index: 1; left: 24px; right: 72px; bottom: 22px; }
+.sr-hero h1 { overflow-wrap: anywhere; } .sr-hero h1:focus { outline: none; }
+.sr-hero figcaption p { margin: 10px 0 0; font-weight: 600; font-size: 15px; color: #dbe6f7; }
+.sr-lights { position: absolute; z-index: 2; left: -2.5%; top: -20px; width: 105%; height: auto; overflow: visible; }
+.sr-lights .wire { fill: none; stroke: #0d2f22; stroke-width: 3; }
+.sr-lights .cap { fill: #123d2d; }
+.sr-lights g { --on: 0; } .sr-lights.is-on g { --on: 1; transition: --on .5s; }
+.sr-lights .halo { opacity: 0; } .sr-lights .bulb { opacity: .35; }
+.sr-lights.is-on .bulb { animation: sr-bulb 3.6s ease-in-out infinite both; animation-delay: calc(var(--i) * 90ms); }
+.sr-lights.is-on .halo { animation: sr-halo 3.6s ease-in-out infinite both; animation-delay: calc(var(--i) * 90ms); }
+@keyframes sr-bulb { 0% { opacity: .35; } 14%, 100% { opacity: 1; } 60% { opacity: .62; } }
+@keyframes sr-halo { 0% { opacity: 0; } 14%, 100% { opacity: .95; } 60% { opacity: .35; } }
+
+.sr .rc { margin-top: 18px; color: #26374f; }
+.sr .rc .row { grid-template-columns: minmax(0, 1fr); }          /* one column: a short report, read top to bottom */
+.sr .rc .card { box-shadow: 0 14px 34px rgba(0, 0, 0, .34); border-color: transparent; }
+.sr .rc .card > header { gap: 16px; }
+/* the card numbers hang as baubles, coloured in turn */
+.sr .rc .n { position: relative; color: #fff; background: radial-gradient(circle at 32% 26%, #ff9c9c 0, #d3283a 26%, #a3182a 62%, #6d0d1b); box-shadow: 0 5px 12px rgba(90, 10, 24, .35); }
+.sr .rc .n::before { content: ""; position: absolute; top: -6px; left: 50%; width: 12px; height: 8px; margin-left: -6px; border-radius: 3px 3px 1px 1px; background: linear-gradient(90deg, #a87b22, #f3d98d 45%, #9a6c16); }
+.sr .rc .n::after { content: ""; position: absolute; top: -13px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border: 2px solid #b98a2d; border-radius: 50%; }
+.sr .rc .n.b1 { background: radial-gradient(circle at 32% 26%, #a9c6ff 0, #2f69e8 28%, #1a47b0 62%, #0c2563); box-shadow: 0 5px 12px rgba(12, 37, 99, .35); }
+.sr .rc .n.b2 { background: radial-gradient(circle at 32% 26%, #9fe0bd 0, #1f8a58 28%, #136440 62%, #083523); box-shadow: 0 5px 12px rgba(8, 53, 35, .35); }
+/* the last card is the present: ribbon across the top and down the side */
+.sr .rc .card.is-gift { position: relative; padding-top: 38px; background: #fff; overflow: hidden; }
+.sr .rc .card.is-gift::before { content: ""; position: absolute; inset: 0 0 auto; height: 16px; background: linear-gradient(#e0394a, #b51b2c); }
+.sr .rc .card.is-gift .bx { background: #fdf1e3; border-left-color: #c4202f; } .sr .rc .card.is-gift .bx-t { color: #a81a27; }
+.sr .rc .card.is-gift .bx p { font-size: 17px; font-weight: 600; color: #0a1830; }
+
+.sr-end { margin-top: 56px; } .sr-end h2 { font-size: clamp(44px, 7vw, 76px); text-shadow: 0 2px 24px rgba(2, 13, 32, .8); }
+.sr-end p { margin: 14px 0 22px; font-size: 17px; line-height: 1.55; color: #e6eefb; max-width: 44ch; text-shadow: 0 1px 12px rgba(2, 13, 32, .9); }
+.sr-end p b { display: block; margin-top: 10px; font-weight: 700; color: #fff; }
+.sr-end div { display: flex; flex-wrap: wrap; gap: 12px; }
+.sr .btn-line { background: rgba(2, 13, 32, .72); border-color: rgba(255, 255, 255, .55); color: #fff; }
+
+@media (max-width: 760px) {
+  .sr-tree { width: 100%; -webkit-mask-image: none; mask-image: none; }
+  .sr-tree::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(2, 13, 32, .62), rgba(2, 13, 32, .3) 55%, rgba(2, 13, 32, .55)); }
+  .sr main { padding: 92px 0 48px; }
+  .sr-lock { min-height: calc(100svh - 150px); align-content: end; padding-bottom: 6vh; }
+  .sr-lock > p { text-shadow: 0 1px 10px rgba(2, 13, 32, .95); }
+    .sr-hero figcaption { left: 18px; right: 66px; bottom: 16px; } .sr-lights { top: -13px; }
+}
+@media (prefers-reduced-motion: reduce) { .sr-tree i, .sr-lights .bulb, .sr-lights .halo { animation: none !important; opacity: .8 !important; } .sr-snow { display: none; } }

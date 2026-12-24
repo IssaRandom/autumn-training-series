@@ -36,6 +36,14 @@ Never hand-write HTML. The job is: **notes → `recaps/<camp-slug>/YYYY-MM-DD.md
 
 `recaps/` is gitignored (notes, photos, password stay on this PC). Only `camps/<slug>/report/` is committed, and it is AES-GCM encrypted: the repo is public, so never put notes, photos or the password anywhere else. Pushing a branch deploys it (Cloudflare), so ask before pushing.
 
+## Public photos and the gallery (James, 24 Dec 2026)
+- `recaps/<slug>/public.txt` present = that camp's PHOTOS are public: plain `p/<id>.jpg` files listed in data.json, on /gallery/, the homepage and camp-page photo wall, and the camp page without a password. Written reports stay sealed. No file = photos sealed as before.
+- Before creating public.txt for a camp, ask James whether every family on it gave image consent on the medical form (the site promises it; the sheet's image_consent column is mostly blank).
+- `recaps/<slug>/picks.txt`: about 20 best photos for the wall (`YYYY-MM-DD/<file>`; blank line = second row). They are also the double-size tiles in the gallery.
+- camp_notes.py runs `tools/gallery.py` itself. Then the full set: camp-pages, seo-head, nav, beta-bust.
+- Take a photo down: delete it from recaps/<slug>/<date>/ (and picks.txt), run the same set. It stays in the public repo's git history, so say so.
+- Drive folders shared by link: embeddedfolderview?id=<folder> lists the files, drive.usercontent.google.com/download?id=<file> fetches originals.
+
 ## Standalone share image
 `python tools/recap/recap.py recaps/<slug>/YYYY-MM-DD.md` → `.html` + `.png` (1080 wide, for WhatsApp). `--nopng` skips the image.
 

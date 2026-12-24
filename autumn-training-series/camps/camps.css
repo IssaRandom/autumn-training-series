@@ -438,3 +438,25 @@
 .cx-bookcard-over { margin: 0 0 8px; color: var(--ink-2); }
 .cx-title .cx-nb { all: unset; white-space: nowrap; }
 .cx-bookcard-price.cx-done { text-transform: uppercase; }
+
+/* ---------- Christmas Camp, kept as a full card for a few weeks after it finished (James, 24 Dec) ---------- */
+.cx-stop.is-kept .cx-stop-go { position: relative; align-self: flex-start; margin: 20px 0 12px 10px; padding: 14px 22px; border-radius: 12px; background: #b01c2c; color: #fff !important; font-size: .9rem; letter-spacing: 0; text-transform: none; }
+.cx-stop.is-kept .cx-stop-card:hover .cx-stop-go { background: #951523; }
+.xl { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.xl-wire { fill: none; stroke: #17573d; stroke-width: 1.8; stroke-linejoin: round; }
+.xl-bulb { animation: xl-bulb 2.8s ease-in-out infinite; animation-delay: calc(var(--i) * -.7s); }
+.xl-halo { animation: xl-halo 2.8s ease-in-out infinite; animation-delay: calc(var(--i) * -.7s); }
+@keyframes xl-bulb { 50% { opacity: .5; } }
+@keyframes xl-halo { 50% { opacity: .12; } }
+@media (prefers-reduced-motion: reduce) { .xl-bulb, .xl-halo { animation: none; } }
+/* the Santa hat photo: on wide screens it sits to the right of the words, so nobody ends up under the title */
+@media (min-width: 900px) {
+  .cx-hero.is-santa .cx-hero-img { left: auto; right: 0; width: 66%; animation: none; -webkit-mask-image: linear-gradient(to right, transparent, #000 34%); mask-image: linear-gradient(to right, transparent, #000 34%); }
+  .cx-hero.is-santa::after { background: linear-gradient(to top, rgba(3, 19, 46, .9) 0%, rgba(3, 19, 46, .2) 34%, transparent 70%, rgba(3, 19, 46, .45) 100%); }
+}
+/* phones: the photo on top, the words under it */
+@media (max-width: 899px) {
+  .cx-hero.is-santa { padding-top: min(78vw, 460px); }
+  .cx-hero.is-santa .cx-hero-img { bottom: auto; height: min(104vw, 600px); object-position: 34% 50%; animation: none; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
+  .cx-hero.is-santa::after { background: linear-gradient(rgba(3, 19, 46, .5), transparent 90px); }
+}

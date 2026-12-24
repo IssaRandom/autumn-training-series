@@ -17,6 +17,11 @@
 /script.js
   Cache-Control: public, max-age=0, must-revalidate
 
+# public camp photos: named by their content, so they can be kept a week; pages about them are listed in search, the photos themselves are not (young sailors)
+/camps/:camp/report/p/*
+  Cache-Control: public, max-age=604800
+  X-Robots-Tag: noindex
+
 # the 3D map files: kept for an hour, so a page that links to the guide can fetch them ahead (forecast.json is always re-checked by the page itself)
 /venues/weymouth/3d/*
   Cache-Control: public, max-age=3600

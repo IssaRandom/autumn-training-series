@@ -23,10 +23,10 @@ TODAY = datetime.date.today().isoformat()
 # Guides that are still placeholders: keep them out of Google until written. Remove a slug when its guide is published.
 DRAFT_GUIDES = {"calendar-suggestions", "campaign-management", "fitness", "ilca-4-to-6", "international",
                 "nutrition", "pathway", "rigging", "sports-psychology", "technique"}
-NOINDEX_EXTRA = {"account/", "book/"}
+NOINDEX_EXTRA = {"account/", "book/", "camps/christmas-camp-2026/sailors/"}
 # noindex but keep the link preview: /book/?camp=… links are shared on WhatsApp.
 # /book/ is a form that fills in by script, so Google read it as a soft 404 (GSC, 12 Dec 2026).
-KEEP_PREVIEW = {"book/"}
+KEEP_PREVIEW = {"book/", "camps/christmas-camp-2026/sailors/"}
 SKIP = {"loader-test/", "navigator/", "coaching/"}  # coaching/ = forwarding stub to /#dates, never the old site; others noindex for now
 EVENT_PAGES = {""}
 ARTICLES = {"advice/new-to-ilca/": "kai", "advice/commonwealth-youth-games/": "james", "advice/road-to-volos/": "james", "advice/volos-guide/": "kai", "venues/weymouth/": "james"}      # finished guides -> author key

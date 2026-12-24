@@ -2,8 +2,8 @@
 "different on some of the pages"). Rewrites the <ul class="nav-links"> and the bar's main button on every page
 that has the site nav, so the menu is identical everywhere and only the highlighted (current) item changes.
 
-Phones (the menu sheet), top to bottom: Home, Camps & booking, Calendar, Venues, Advice, About, My bookings.
-Desktop bar: Calendar, Venues, Advice, About, My bookings + the "Book a camp" button
+Phones (the menu sheet), top to bottom: Home, Camps & booking, Calendar, Venues, Gallery, Advice, About, My bookings.
+Desktop bar: Calendar, Venues, Gallery, Advice, About, My bookings + the "Book a camp" button
 (Home and Camps & booking are phone-only rows: on desktop the logo is Home and the button is booking).
 
 Never link to /coaching/: that was the old KW | JF site (see _redirects). Safe to run again.
@@ -19,6 +19,7 @@ ITEMS = [
     ("Camps &amp; booking", "/camps/", True, "camps/"),  # /camps/ hub since 11 Dec 2026 (was /#dates)
     ("Calendar", "/calendar/", False, "calendar/"),
     ("Venues", "/venues/", False, "venues/"),
+    ("Gallery", "/gallery/", False, "gallery/"),
     ("Advice", "/advice/", False, "advice/"),
     ("About", "/#about", False, None),
     ("My bookings", "/account/", False, "account/"),
