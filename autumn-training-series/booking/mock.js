@@ -4,7 +4,7 @@
    Mirrors apps-script/Code.gs, including the payment rule (terms). */
 (function () {
   "use strict";
-  const KEY = "bts-mock-db-v2"; // v2 (15 Nov): no test camp, live places rule, offline sign-ups
+  const KEY = "bts-mock-db-v3"; // v3 (24 Dec): Winter Series #9 capped at 8
   const DAY = 864e5;
   const t0 = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -18,7 +18,7 @@
       camps: [
         { camp_id: "winterChristmas", title: "Christmas Camp", start: "2026-12-19", end: "2026-12-23", venue: "Poole Yacht Club", price: 450, ref_code: "XMAS26", late_fee: 20, signups_offline: 5, open: "Y" },
         { camp_id: "winterNY1", title: "New Year’s Camp #1", start: "2026-12-27", end: "2026-12-30", venue: "Poole Yacht Club", price: 360, ref_code: "NY1-26", late_fee: 20, signups_offline: 1, open: "Y" },
-        { camp_id: "winter9", title: "Winter Series #9", start: "2027-02-13", end: "2027-02-14", venue: "Poole Yacht Club", price: 180, ref_code: "WTS9-27", late_fee: 20, signups_offline: 3, open: "N" },
+        { camp_id: "winter9", title: "Winter Series #9", start: "2027-02-13", end: "2027-02-14", venue: "Poole Yacht Club", price: 180, ref_code: "WTS9-27", late_fee: 20, signups_offline: 7, capacity: 8, open: "Y" },
       ],
       parents: {},
       sailors: [
@@ -49,19 +49,20 @@
     const due = late ? today : inAWeek < weekBefore ? inAWeek : weekBefore;
     return { late, fee: late ? Number(c.late_fee || 0) : 0, due: iso(due) };
   }
-  /* Same rule as Code.gs placesLeft_ (live site): 6 down to 4 sailors, then hold at 2. waitlist = full. */
+  /* Same rule as Code.gs placesLeft_ (live site): 6 down to 4 sailors, then hold at 2. waitlist = full. capacity = real count down to 0. */
   function placesLeft(db, c) {
     if (c.waitlist === "Y") return 0;
     const n = (c.signups_offline || 0) + db.bookings.filter(b => b.camp_id === c.camp_id && active(b.status) && b.status !== "Waitlist").length;
+    if (c.capacity) return Math.max(0, c.capacity - n);
     return n < 4 ? 6 - n : 2;
   }
   function placesLabel(c, left) {
-    return c.waitlist === "Y" ? "Waiting list only" : c.second_group === "Y" ? "Second group forming" : `${left} ${left === 1 ? "place" : "places"} left`;
+    return c.waitlist === "Y" || !left ? "Waiting list only" : c.second_group === "Y" ? "Second group forming" : `${left} ${left === 1 ? "place" : "places"} left`;
   }
   function campOut(db, c) {
     const left = placesLeft(db, c), t = terms(c, new Date());
     return { camp_id: c.camp_id, title: c.title, start: c.start, end: c.end, venue: c.venue, price: c.price, late_fee: c.late_fee,
-      late_now: t.late, price_now: c.price + t.fee, payment_due_now: t.due, places_left: left, places_label: placesLabel(c, left), full: left === 0 };
+      late_now: t.late, price_now: c.price + t.fee, payment_due_now: t.due, places_left: left, places_label: placesLabel(c, left), full: left === 0, capped: !!c.capacity };
   }
   const BANK = { account_name: "Beyond the Shift (TEST)", sort_code: "00-00-00", account_number: "00000000" };
   const MED = "https://docs.google.com/forms/d/e/1FAIpQLScmOkxPW_HbmuHhicCGmGYDoMkjkoaw5JGdzGMCqr2qwxXnjg/viewform";

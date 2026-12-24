@@ -80,7 +80,7 @@ Use the **Share** button on the sheet and give Kai **Editor** access. Don't shar
 
 ## Day to day
 - **Payment due dates are automatic:** 7 days after booking, or 7 days before the camp if sooner. Booking in the last 7 days adds the camp's `late_fee` (£20). If your Camps tab still has a `payment_due` column from an earlier version, delete it.
-- **Camps tab:** set `open` to **Y** to take online bookings. Leave `capacity` blank for unlimited places. You can change any date or price per camp.
+- **Camps tab:** set `open` to **Y** to take online bookings. Put a number in `capacity` to cap the camp: once that many sailors are in (`signups_offline` + online bookings), new bookings join the waiting list. Leave it blank for no cap. Count each sailor once: `signups_offline` is only for sailors who are not in **Online bookings**. You can change any date or price per camp.
 - **Bookings tab:** when money arrives, set `status` to **Paid**. After you've been in touch personally, set it to **Confirmed**. You can edit `amount` by hand, for example to add a late fee.
 - If a camp is full, new bookings go in as **Waitlist** and those parents are told not to pay yet.
 - Sending limit: a free Gmail account can send 100 emails a day. Each booking uses 2 (the parent's email and your copy), and each sign-in code uses 1.
