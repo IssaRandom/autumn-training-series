@@ -21,6 +21,7 @@
   const LOCK_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
   const X_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
   const DL_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="dr-dl-arrow"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/></g><path class="dr-dl-tray" d="M5 19.5h14"/><path class="dr-dl-ok" pathLength="1" d="M6 12.5l4.2 4.2L18.5 8"/></svg>`;
+  const AA = () => `<button class="dr-x dr-aa" type="button" aria-pressed="${document.documentElement.classList.contains("easy")}" aria-label="Easy reading" title="Easy reading" data-easy>Aa</button>`;  // easy.js
   const dlBtn = label => `<button class="dr-x dr-dl" type="button" aria-label="${label}" title="Download">${DL_SVG}</button>`;
   let blobs = {};
   let data, key, notes, pics = {}, lockMsg = null, storyClose = null, popClose = null, galClose = null;
@@ -350,12 +351,13 @@
     const k = picks.length, mid = (k - 1) / 2;
     const tilt1 = Math.min(.2, .5 / (mid || 1)).toFixed(3);  // nearly in line: the end photos lean about 5 degrees (James, 22 Dec)
     panel.innerHTML = `<header class="dr-oh"><div class="dr-oh-in"><div><span>${d.html ? "Camp Report" : "Photos"}</span><h3>${esc(pub.long)}</h3></div>
-        <button class="dr-x" type="button" aria-label="Close">${X_SVG}</button></div></header>
+        <div class="dr-oh-b">${d.html ? AA() : ""}<button class="dr-x" type="button" aria-label="Close" data-close>${X_SVG}</button></div></div></header>
       ${k || d.hero ? `<div class="dr-fanwrap">${d.hero ? `<i class="dr-herobg" data-ph="${d.hero}"></i>${dlBtn("Download the main photo")}` : ""}<div class="dr-fan" style="--k:${k};--t:${tilt1}">${picks.map((n, i) => { const p = d.photos[n]; return `<button class="dr-fc" type="button" data-i="${i}" style="--o:${(i - mid).toFixed(2)};--z:${k - Math.round(Math.abs(i - mid) * 2)};aspect-ratio:${p.w}/${p.h}" aria-label="${big ? `See all ${all} photos` : `Photo ${i + 1} of ${k}`}"><i data-ph="${p.id}"></i></button>`; }).join("")}</div></div>
         ${big ? `<p class="dr-hint"><button type="button" class="dr-all">See all ${all} photos</button></p>` : k ? `<p class="dr-hint"><span data-at></span>${k > 1 ? ` · ${fine ? "Hover to spread" : "Swipe for more"}` : ""} · ${fine ? "click" : "tap"} to open</p>` : ""}` : ""}
       <div class="dr-sheet">${d.html ? `<div class="rc">${d.html}</div>` : d.locked ? `<div class="dr-none dr-ask"><p>The written report for this day is for the camp's sailors and parents.</p><button type="button" class="btn btn-accent" data-ask>Enter the camp password</button></div>`
         : `<p class="dr-none">No written report for this day, just photos.</p>`}</div>`;
     panel.querySelector("[data-ask]")?.addEventListener("click", e => { reopen = iso; askPassword(e.currentTarget); });
+    window.BTSTables?.(panel);   // easy.js
     document.body.appendChild(panel);
     document.documentElement.classList.add("dr-lockscroll");
     const bg = panel.querySelector(".dr-herobg"); if (bg) paint(bg, bg.dataset.ph);
@@ -365,8 +367,8 @@
     panel.querySelector(".dr-all")?.addEventListener("click", e => gallery(iso, e.currentTarget));
     if (big) panel.querySelector(".dr-fanwrap").classList.add("is-spread");
     else if (k > 1) slideFan(panel.querySelector(".dr-fanwrap"), panel.querySelector(".dr-fan"), k, at);
-    panel.querySelector(".dr-x").addEventListener("click", closeDay);
-    panel.querySelector(".dr-x").focus({ preventScroll: true });
+    panel.querySelector("[data-close]").addEventListener("click", closeDay);
+    panel.querySelector("[data-close]").focus({ preventScroll: true });
     panel.querySelector(".dr-dl")?.addEventListener("click", e => save(e.currentTarget, d.hero, iso, "main"));
     if (calm) return;
     const r = card.getBoundingClientRect(), W = innerWidth, H = innerHeight;

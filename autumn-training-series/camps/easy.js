@@ -1,12 +1,27 @@
-/* Easy reading switch on the private sailor reports (James, 24 Dec 2026), for dyslexic sailors.
-   - html.easy is set in <head> before the first paint, from localStorage "bts-easy"; the choice is remembered on this device.
-   - The new look soaks out from the switch like ink, the same as the light / dark button (theme.js). The blot is a copy:
+/* Easy reading (James, 24 Dec 2026), for dyslexic sailors: the small Aa button on the private sailor reports and the Camp Reports.
+   - Any [data-easy] button works, also one drawn later (report.js puts one in each opened day).
+   - html.easy comes from localStorage "bts-easy" (sailor reports set it in <head>, before the first paint), so the choice is
+     remembered on this device and is the same in both places.
+   - The new look soaks out from the button like ink, the same as the light / dark button (theme.js). The blot is a copy:
      once theme.js is on master the two can share one.
-   - "bts-easy" tells sailors.js to hold the film, the snow and the slideshow. The look itself is in sailors.css. */
+   - "bts-easy" tells sailors.js to hold the film, the snow and the slideshow. The look itself is in tools/recap/report.css. */
 (() => {
-  const root = document.documentElement, KEY = "bts-easy", btn = document.querySelector("[data-easy]"); if (!btn) return;
-  const isOn = () => root.classList.contains("easy"), label = () => btn.setAttribute("aria-checked", isOn());
-  const apply = on => { root.classList.toggle("easy", on); label(); dispatchEvent(new CustomEvent("bts-easy", { detail: on })); };
+  const root = document.documentElement, KEY = "bts-easy";
+  try { root.classList.toggle("easy", localStorage.getItem(KEY) === "1"); } catch (e) {}
+  const isOn = () => root.classList.contains("easy"), label = () => document.querySelectorAll("[data-easy]").forEach(b => b.setAttribute("aria-pressed", isOn()));
+  // the line being read stays where it is while the text round it grows or shrinks
+  const place = () => {
+    const box = document.querySelector(".dr-open"), rc = (box || document).querySelector(".rc"); if (!rc || rc.getBoundingClientRect().top > 90) return () => {};
+    const el = [...rc.querySelectorAll("h2, h3, li, p, tr")].find(x => x.getBoundingClientRect().top >= 90); if (!el) return () => {};
+    const was = el.getBoundingClientRect().top;
+    return () => (box || window).scrollBy({ top: el.getBoundingClientRect().top - was, behavior: "instant" });
+  };
+  const apply = on => { const keep = place(); root.classList.toggle("easy", on); label(); keep(); dispatchEvent(new CustomEvent("bts-easy", { detail: on })); };
+  // on a phone easy reading stacks the tables (report.css), so each cell carries its column's name
+  window.BTSTables = box => box.querySelectorAll(".rc .tb table").forEach(t => {
+    const h = [...t.querySelectorAll("th")].map(x => x.textContent.trim());
+    t.querySelectorAll("tbody tr").forEach(r => [...r.children].forEach((c, i) => { if (i && h[i]) c.dataset.l = h[i]; }));
+  });
   // the letters are fetched before the ink starts, so it never spreads over the wrong font; a slow line stops waiting
   const letters = () => Promise.race([Promise.all([400, 700].map(w => document.fonts.load(w + " 1em OpenDyslexic"))), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
 
@@ -44,14 +59,15 @@
   };
 
   let running = null, want = isOn();
-  btn.addEventListener("click", async () => {
+  document.addEventListener("click", async ev => {
+    const btn = ev.target.closest?.("[data-easy]"); if (!btn) return;
     const on = want = !want;
     try { on ? localStorage.setItem(KEY, "1") : localStorage.removeItem(KEY); } catch (e) {}
     if (on) await letters();
     if (want !== on || isOn() === on) return;   // pressed again while the letters loaded
     if (running) running.skipTransition();
     if (!document.startViewTransition) { apply(on); return; }
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, box = btn.querySelector("span").getBoundingClientRect();
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, box = btn.getBoundingClientRect();
     root.classList.add("easy-flip"); if (!calm) root.classList.add("easy-ink");
     const vt = running = document.startViewTransition(() => apply(on));
     if (!calm) vt.ready.then(() => {
