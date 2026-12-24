@@ -1074,7 +1074,7 @@
         <button class="btn btn-accent" type="submit">Remind me</button>
       </form>
       <p class="rm-msg" data-rm-msg role="status"></p>
-      <p class="rm-small">Just these reminders, nothing else. Unsubscribe from any of the emails.</p>`;
+      <p class="rm-small">We only email before a deadline. Emails may also show our upcoming camps and guides. Unsubscribe from any of them.</p>`;
   }
   /* Signed up: what you'll get, and the chooser. note = the line at the top ("Done! …").
      No Save button (James, 14 Dec rev 2): a tick says "Saved ✓" at once and goes to the sheet after 10 s of quiet,
