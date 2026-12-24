@@ -131,6 +131,7 @@ html.cal-lock.cal-intro-seen .cal-intro { animation: cal-intro-out .3s var(--eas
 .mlist .n { font-size: 14px; font-weight: 700; line-height: 1.3; color: #fff; }
 .mlist .v { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
 /* Past events: dim with colour, not opacity, so text stays AA (min 4.8:1 on --surface-2 hover) */
+.mlist .t-bts-camp .d { color: var(--blue-300); }
 .mlist .is-past .n, .mlist .is-past .d { color: var(--muted); font-weight: 600; }
 .mlist .is-past .v { color: #8293b0; }
 .mlist .is-past .sw { opacity: .45; box-shadow: none; }

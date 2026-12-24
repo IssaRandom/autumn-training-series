@@ -625,8 +625,8 @@
 /* ---------- Endings: part 2 + image cards ---------- */
 .vg-pair { position: relative; display: block; margin: 0 0 18px; border-radius: 18px; overflow: hidden; min-height: 340px; color: #fff; text-decoration: none; box-shadow: 0 24px 50px rgba(0, 0, 0, .4); }
 .vg-pair img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease); }
-.vg-pair::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(3, 19, 46, .95) 10%, rgba(3, 19, 46, .66) 62%, rgba(3, 19, 46, .36)); }
-.vg-pair__body { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: grid; gap: 8px; padding: 26px; }
+.vg-pair::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(3, 19, 46, .95) 10%, rgba(3, 19, 46, .84) 58%, rgba(3, 19, 46, .36)); }
+.vg-pair__body { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: grid; gap: 8px; padding: 44px 26px 26px; background: linear-gradient(0deg, rgba(3, 19, 46, .6) 60%, rgba(3, 19, 46, .5) 84%, rgba(3, 19, 46, 0)); }
 .vg-pair__body em { font-style: normal; font-size: .72rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--sun-word, var(--sun)); }
 .vg-pair__body b { font-family: var(--font-display); font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1; text-transform: uppercase; max-width: 20ch; }
 .vg-pair__body > span:not(.vg-pair__go) { max-width: 46ch; font-size: .92rem; color: color-mix(in srgb, #fff 85%, transparent); }

@@ -39,7 +39,7 @@
     const notes = JSON.parse(new TextDecoder().decode(await unseal(raw, b64(d.blob))));
     store(localStorage, "bts-notes:" + SLUG, rep.camp);   // the Camp Reports and the gallery open without the camp password too
     let ids = [...new Set(notes.days.flatMap(x => [x.hero, ...x.photos.map(p => p.id)]).filter(Boolean))];
-    view.querySelectorAll("[data-count]").forEach(el => { el.textContent = `See all ${ids.length} photos`; });
+    view.querySelectorAll("[data-count]").forEach(el => { el.textContent = `${el.closest(".sr-links") ? "All" : "See all"} ${ids.length} photos`; });
     for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
     if (notes.lead) ids = [notes.lead, ...ids.filter(x => x !== notes.lead)];
     const small = navigator.connection?.saveData ? "s" : "", btn = fig.querySelector(".sr-pause");
@@ -80,10 +80,12 @@
     lock.hidden = true; view.hidden = false;
     view.innerHTML = `<div class="sr-col"><section class="sr-hero">${lights()}<figure><button class="sr-pause" type="button" hidden></button>
         <figcaption><h1 tabindex="-1"></h1><p></p></figcaption></figure></section>
-      <p class="sr-links"><a class="btn btn-line" href="${PHOTOS}" data-count>See all the photos</a><a class="btn btn-line" href="${BACK}">Back to the Christmas Camp</a></p><div class="rc">${rep.html}</div>
+      <div class="sr-links"><a href="${BACK}" aria-label="Back to the Christmas Camp">← Camp page</a><a href="${PHOTOS}" data-count>All photos</a></div><div class="rc">${rep.html}</div>
       <section class="sr-end"><h2>Merry Christmas</h2><p>Thanks for a brilliant week on the water. Have a great break, and we'll see you out there next year.<b>James and Kai</b></p>
         <div><a class="btn btn-accent" href="${BACK}">Back to the Christmas Camp</a><a class="btn btn-line" href="${PHOTOS}" data-count>See all the photos</a><a class="btn btn-line" href="/camps/">See the next camps</a></div></section></div>`;
     view.querySelector("h1").textContent = rep.name; view.querySelector("figcaption p").textContent = rep.sub;
+    window.BTSTables?.(view);   // easy.js
+    const aa = $("[data-easy]"); if (aa) view.querySelector(".sr-links").append(aa);   // from the corner of the locked screen
     const cards = [...view.querySelectorAll(".rc .card")];
     cards.forEach((c, i) => c.querySelector(".n")?.classList.add("b" + i % 3)); cards[cards.length - 1]?.classList.add("is-gift");
     scrollTo(0, 0); view.querySelector("h1").focus({ preventScroll: true });

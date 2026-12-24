@@ -80,9 +80,9 @@ main:has(> .dr:not([hidden])) > .wrap:has(> .cx-hud) { background: #03132e; box-
 .dr-num { position: relative; display: grid; font: 800 72px/.8 var(--font-display); text-transform: uppercase; transform: translateZ(50px); text-shadow: 0 1px 3px rgba(3, 19, 46, .7), 0 4px 18px rgba(3, 19, 46, .7); }
 .dr-num small { justify-self: start; margin-bottom: 8px; padding: 4px 8px; border-radius: 6px; font: 800 12px/1 var(--font); letter-spacing: 2px; color: #fff; background: rgba(3, 19, 46, .7); text-shadow: none; }
 .dr-num em { font-style: normal; font-size: 34px; line-height: .9; color: #fff; }
-.dr-txt { position: relative; display: grid; gap: 4px; margin-top: 6px; transform: translateZ(26px); }
+.dr-txt { position: relative; display: grid; gap: 4px; margin-top: 6px; transform: translateZ(26px); text-shadow: 0 1px 3px rgba(3, 19, 46, .85), 0 0 12px rgba(3, 19, 46, .7); }
 .dr-txt b { font-size: 16px; color: #fff; }
-.dr-txt small { font-size: 12.5px; color: #c9d8f5; font-weight: 600; }
+.dr-txt small { font-size: 12.5px; color: #fff; font-weight: 600; }
 .dr-go { position: absolute; top: 14px; right: 14px; padding: 6px 10px; border-radius: 8px; background: rgba(3, 19, 46, .6); font-size: 12px; font-weight: 700; transform: translateZ(30px); }
 @keyframes dr-sway { 0% { --ix: 4.5deg; --iy: -7deg; --hx: 15%; --hy: 20%; } 50% { --ix: -2.5deg; --iy: 2.5deg; --hx: 55%; --hy: 60%; } 100% { --ix: 3deg; --iy: 7.5deg; --hx: 90%; --hy: 85%; } }
 .dr-day.is-flash .dr-glare { animation: dr-flash 1.1s .5s both; }
@@ -149,6 +149,10 @@ main:has(> .dr:not([hidden])) > .wrap:has(> .cx-hud) { background: #03132e; box-
 .dr-x:active { transform: scale(1.1, .88); transition-duration: 110ms; }
 .dr-x:focus-visible { outline: 3px solid #8fb5ff; outline-offset: 2px; }
 @media (prefers-reduced-transparency: reduce) { .dr-x { background: #12284d; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+.dr-oh-b { display: flex; flex: none; gap: 10px; }
+/* easy reading (James, 24 Dec): one small Aa button, the same glass circle as close; yellow while it is on */
+.dr-aa { font: 700 17px/1 Montserrat, system-ui, sans-serif; letter-spacing: -.02em; }
+.easy .dr-aa, .easy .dr-aa:hover { background: #ffe27a; color: #0a1830; }
 .dr-sheet { max-width: 1080px; margin: 0 auto; padding: 0 18px 60px; }
 
 /* photo card fan / spread: its own layer under the sticky day header, clipped at the screen edge */
@@ -344,3 +348,47 @@ main:has(> .dr:not([hidden])) > .wrap:has(> .cx-hud) { background: #03132e; box-
 .dr-day.dr-mine { animation: none; text-decoration: none; }
 .dr-mine .dr-num { font-size: 46px; line-height: .88; }
 @media (max-width: 760px) { .dr-mine .dr-num { font-size: clamp(27px, 8.4vw, 40px); } }
+
+/* ---------- easy reading (James, 24 Dec 2026), for dyslexic sailors: camps/easy.js puts .easy on <html> ----------
+   Shared by the Camp Reports and the private sailor reports: OpenDyslexic letters, a bit bigger, more space between lines and
+   words, no capitals-only headings, pale yellow cards. Only the written report changes on a camp page. Font: SIL Open Font License. */
+@font-face { font-family: OpenDyslexic; font-weight: 400; font-display: swap; src: url("../assets/fonts/opendyslexic-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: OpenDyslexic; font-weight: 700 800; font-display: swap; src: url("../assets/fonts/opendyslexic-latin-700-normal.woff2") format("woff2"); }
+.easy .rc { color: #1d2b40; --blue: #1c4fc0; }
+.easy .rc :is(h2, h3, .n, .sub, .bx-t, .cond, .key, .axis, .focus span, li, p, b, th, td) { font-family: OpenDyslexic, Verdana, sans-serif; letter-spacing: 0; word-spacing: -.12em; text-transform: none; font-style: normal; }
+.easy .rc .card { background: #fdf6d3; padding: 26px 26px 28px; }
+.easy .rc .n { font-size: 20px; }
+.easy .rc h2 { font-size: 23px; line-height: 1.35; }
+.easy .rc .grp-h h2 { font-size: 26px; }
+.easy .rc .card h3 { font-size: 18px; line-height: 1.4; }
+.easy .rc .sub { font-size: 15px; line-height: 1.5; font-weight: 400; }
+.easy .rc .card :is(li, p) { font-size: 17.5px; line-height: 1.8; font-weight: 400; color: #1d2b40; }
+.easy .rc .card li { margin: 12px 0; } .easy .rc .card p + p { margin-top: 14px; }
+.easy .rc .card .bx { background: #f9eaa6; padding: 16px 18px; }
+.easy .rc .card .bx .bx-t { font-size: 18px; line-height: 1.4; font-weight: 700; }
+.easy .rc .card .bx-quote::before { display: none; }
+.easy .rc .card .bx-quote :is(b, .bx-t, .by) { color: #1d2b40; } .easy .rc .card .bx-quote .by { font-size: 15px; }
+.easy .rc .card .bx-kit li { padding-left: 30px; } .easy .rc .bx-kit li::before { top: 7px; }
+.easy .rc .card .bx-qa :is(.q, .a) { padding-left: 32px; } .easy .rc .card .bx-qa .q { font-weight: 700; }
+.easy .rc .card ul.dd li { padding-left: 34px; } .easy .rc ul.dd li::before { top: 6px; }
+.easy .rc ol.num li::before { top: 3px; }
+.easy .rc .tb table { font-size: 15.5px; line-height: 1.65; } .easy .rc .tb th { font-size: 15.5px; line-height: 1.4; }
+.easy .rc .tb td { background: #fffbe8; } .easy .rc .tb tbody tr:nth-child(even) td { background: #fbf1c4; }
+/* the little diagrams keep their size: only the letters change */
+.easy .rc .card .steps li { margin: 0 -6px 0 0; font-size: 14px; line-height: 1.2; font-weight: 700; } .easy .rc .card .steps li:last-child { margin-right: 0; }
+.easy .rc .card .steps li.on { color: #fff; }
+.easy .rc .card .tiles li { margin: 0; font-size: 15px; line-height: 1.3; font-weight: 700; }
+.easy .rc .split .bar > b { font-size: 14px; line-height: 1.3; }
+@media (max-width: 760px) {
+  .easy .rc .card { padding: 22px 18px 24px; } .easy .rc h2 { font-size: 20px; } .easy .rc .card :is(li, p) { font-size: 16.5px; line-height: 1.75; }
+  .easy .rc .tb :is(table, tbody, tr, td) { display: block; } .easy .rc .tb thead { display: none; }
+  .easy .rc .tb td { padding: 4px 14px 8px; border-top: 0; } .easy .rc .tb td:first-child { padding-top: 12px; font-size: 16.5px; } .easy .rc .tb td:last-child { padding-bottom: 14px; }
+  .easy .rc .tb td[data-l]::before { content: attr(data-l); display: block; font-size: 14px; color: #1c4fc0; } .easy .rc .tb tr + tr { border-top: 1px solid var(--line); }
+  .easy .rc .card .steps li { font-size: 11.5px; } .easy .rc .card .tiles li { font-size: 14px; }
+}
+/* the ink, as on the light / dark button */
+html.easy-flip *, html.easy-flip *::before, html.easy-flip *::after { transition: none !important; }
+html.easy-ink::view-transition-group(root) { animation: none; }
+html.easy-ink::view-transition-old(root), html.easy-ink::view-transition-new(root) { animation: none; mix-blend-mode: normal; -webkit-mask-image: none; mask-image: none; }
+html.easy-ink::view-transition-old(root) { z-index: 0; }
+html.easy-ink::view-transition-new(root) { z-index: 1; }

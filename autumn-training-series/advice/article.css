@@ -454,6 +454,7 @@
 .ph.polaroid.has-img { display: grid; background: #f4efe4; }
 .ph.polaroid.has-img::before { display: none; }
 .ph.polaroid.has-img > img { height: auto; border-radius: 1px; }
+.ph.polaroid figcaption.credit a:not(.btn) { color: inherit; }
 .polaroid .credit { position: static; max-width: none; margin: -6px 0 10px; padding: 0; background: none; color: #6b6252; text-align: center; }
 .season__text .polaroid:nth-of-type(even) { --tilt: -2.4deg; }
 @media (min-width: 1000px) {

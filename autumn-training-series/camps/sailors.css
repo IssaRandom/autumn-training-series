@@ -35,7 +35,11 @@
 .sr-hero figure img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .sr-pause { position: absolute; z-index: 2; right: 14px; bottom: 14px; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(255, 255, 255, .5); border-radius: 50%; background: rgba(2, 13, 32, .6); color: #fff; cursor: pointer; }
 .sr-pause:hover { background: rgba(2, 13, 32, .85); } .sr-pause:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
-.sr-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 0; }
+/* one quiet line under the photo: the way back, the photos, and the Aa button (James, 24 Dec: buttons must not crowd the top) */
+.sr-links { display: flex; align-items: center; gap: 4px 20px; margin: 8px 0 0; }
+.sr-links a { white-space: nowrap; display: inline-flex; align-items: center; min-height: 44px; color: #dbe6f7; font-size: 14px; font-weight: 600; text-decoration: none; text-shadow: 0 1px 10px rgba(2, 13, 32, .95); }
+.sr-links a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; } .sr-links a:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; border-radius: 4px; }
+.sr-links .dr-aa { margin-left: auto; }
 .sr-hero figure::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(2, 13, 32, .92), rgba(2, 13, 32, .3) 38%, transparent 62%); }
 .sr-hero figcaption { position: absolute; z-index: 1; left: 24px; right: 72px; bottom: 22px; }
 .sr-hero h1 { overflow-wrap: anywhere; } .sr-hero h1:focus { outline: none; }
@@ -83,17 +87,10 @@
 @media (prefers-reduced-motion: reduce) { .sr-tree i, .sr-lights .bulb, .sr-lights .halo { animation: none !important; opacity: .8 !important; } .sr-snow { display: none; } }
 
 /* ---------- easy reading (James, 24 Dec 2026) ----------
-   The switch sits above the report and on the locked screen. On: OpenDyslexic letters, a bit bigger, more space between lines
-   and words, no capitals-only headings, pale yellow cards, a blurred still background. Font: SIL Open Font License, assets/fonts. */
-@font-face { font-family: OpenDyslexic; font-weight: 400; font-display: swap; src: url("../assets/fonts/opendyslexic-latin-400-normal.woff2") format("woff2"); }
-@font-face { font-family: OpenDyslexic; font-weight: 700 800; font-display: swap; src: url("../assets/fonts/opendyslexic-latin-700-normal.woff2") format("woff2"); }
-.sr-easy { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 18px 0 12px; border: 1px solid rgba(255, 255, 255, .55); border-radius: 12px; background: rgba(2, 13, 32, .72); color: #fff; font: 600 16px/1 Montserrat, system-ui, sans-serif; cursor: pointer; }
-.sr-easy:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
-.sr-easy-t { flex: none; width: 46px; height: 26px; padding: 3px; border-radius: 13px; background: #55688a; transition: background .2s; }
-.sr-easy-t i { display: block; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
-.easy .sr-easy-t { background: #ffe27a; } .easy .sr-easy-t i { background: #0a1830; transform: translateX(20px); }
-html:not(.js) .sr-easy { display: none; }
-.sr-lock { min-height: calc(100vh - 308px); }
+   The small Aa button, the letters, the cards and the ink are in report.css (shared with the Camp Reports). Here: this page's own
+   parts. The button floats in the corner of the locked screen, and joins the line of links under the photo once a report is open. */
+.sr main > .dr-aa { position: absolute; z-index: 2; top: 92px; right: 0; }
+html:not(.js) .dr-aa { display: none; }
 
 .easy .sr-bg { filter: blur(22px) brightness(.72); inset: -50px; }      /* past the edges, so the blur has no pale rim */
 .easy .sr-snow { display: none; }
@@ -103,27 +100,14 @@ html:not(.js) .sr-easy { display: none; }
 .easy .sr main :is(h1, .sr-end h2) { font-size: clamp(34px, 6vw, 58px); line-height: 1.25; text-wrap: wrap; }
 .easy .sr .sr-end h2 { font-size: clamp(28px, 5vw, 42px); }
 .easy .sr main :is(.sr-lock > p, .sr-end p, .sr-hero figcaption p) { font-size: 17px; line-height: 1.75; }
-.easy .sr main :is(.btn, .sr-easy, input) { font-size: 15px; line-height: 1.4; }
-.easy .sr .rc { color: #1d2b40; --blue: #1c4fc0; }
-.easy .sr .rc .card, .easy .sr .rc .card.is-gift { background: #fdf6d3; padding: 26px 26px 28px; }
-.easy .sr .rc .card.is-gift { padding-top: 44px; }
-.easy .sr .rc .card h2 { font-size: 23px; line-height: 1.35; }
-.easy .sr .rc .card .sub { font-size: 15px; line-height: 1.5; font-weight: 400; color: #1c4fc0; }
-.easy .sr .rc .card :is(li, p), .easy .sr .rc .card.is-gift .bx p { font-size: 17.5px; line-height: 1.8; font-weight: 400; color: #1d2b40; }
-.easy .sr .rc .card li { margin: 12px 0; } .easy .sr .rc .card p + p { margin-top: 14px; }
-.easy .sr .rc .card .bx, .easy .sr .rc .card.is-gift .bx { background: #f9eaa6; padding: 16px 18px; }
-.easy .sr .rc .card .bx-t { font-size: 18px; line-height: 1.4; }
-.easy .sr .rc ul.dd li { padding-left: 34px; } .easy .sr .rc ul.dd li::before { top: 6px; }
-.easy .sr .rc .n { font-family: OpenDyslexic, Verdana, sans-serif; font-size: 20px; }
+.easy .sr main :is(.btn, input) { font-size: 15px; line-height: 1.4; }
+.easy .sr main .sr-links a { font-size: 13.5px; }
+.easy .sr .rc { color: #1d2b40; }
+.easy .sr .rc .card.is-gift { padding-top: 44px; background: #fdf6d3; }
+.easy .sr .rc .card.is-gift .bx { background: #f9eaa6; } .easy .sr .rc .card.is-gift .bx p { font-size: 17.5px; line-height: 1.8; font-weight: 400; color: #1d2b40; }
 @media (max-width: 760px) {
-  .sr-lock { min-height: calc(100svh - 198px); }
   .easy .sr main .sr-hero h1 { font-size: 30px; } .easy .sr main .sr-hero figcaption p { margin-top: 4px; font-size: 14px; line-height: 1.5; }
-  .easy .sr .rc .card { padding: 22px 18px 24px; } .easy .sr .rc .card h2 { font-size: 20px; } .easy .sr .rc .card :is(li, p) { font-size: 16.5px; line-height: 1.75; }
+  .easy .sr .rc .card.is-gift .bx p { font-size: 16.5px; line-height: 1.75; }
+  .easy .sr main .sr-links { gap: 12px; } .easy .sr main .sr-links a { font-size: 12px; }
 }
-
-/* the ink, as on the light / dark button */
-html.easy-flip *, html.easy-flip *::before, html.easy-flip *::after { transition: none !important; }
-html.easy-ink::view-transition-group(root) { animation: none; }
-html.easy-ink::view-transition-old(root), html.easy-ink::view-transition-new(root) { animation: none; mix-blend-mode: normal; -webkit-mask-image: none; mask-image: none; }
-html.easy-ink::view-transition-old(root) { z-index: 0; }
-html.easy-ink::view-transition-new(root) { z-index: 1; }
+@media (max-width: 359px) { .sr-links { gap: 10px; } .sr-links a { font-size: 12px; } .easy .sr main .sr-links a { white-space: normal; line-height: 1.3; } }
