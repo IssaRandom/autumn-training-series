@@ -21,7 +21,7 @@
   const LOCK_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
   const X_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
   const DL_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="dr-dl-arrow"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/></g><path class="dr-dl-tray" d="M5 19.5h14"/><path class="dr-dl-ok" pathLength="1" d="M6 12.5l4.2 4.2L18.5 8"/></svg>`;
-  const AA = () => `<button class="dr-x dr-aa" type="button" aria-pressed="${document.documentElement.classList.contains("easy")}" aria-label="Easy reading" title="Easy reading" data-easy><i>Aa</i><span>Easy reading</span></button>`;  // easy.js
+  const AA = () => `<button class="dr-x dr-aa" type="button" aria-pressed="${document.documentElement.classList.contains("easy")}" aria-label="Dyslexia mode" title="Dyslexia mode" data-easy><i>Aa</i><span>Dyslexia mode</span></button>`;  // easy.js
   const dlBtn = label => `<button class="dr-x dr-dl" type="button" aria-label="${label}" title="Download">${DL_SVG}</button>`;
   let blobs = {};
   let data, key, notes, pics = {}, lockMsg = null, storyClose = null, popClose = null, galClose = null;

@@ -4,7 +4,7 @@
      remembered on this device and is the same in both places.
    - The new look soaks out from the button like ink, the same as the light / dark button (theme.js). The blot is a copy:
      once theme.js is on master the two can share one.
-   - Until someone knows it is there, the button is a white pill that says "Easy reading" (html.easy-new). It shrinks to the
+   - Until someone knows it is there, the button is a white pill that says "Dyslexia mode" (html.easy-new). It shrinks to the
      small Aa once pressed, or after about 8 seconds in view in an open report; from the fourth visit it starts small.
    - "bts-easy" tells sailors.js to hold the film, the snow and the slideshow. The look itself is in tools/recap/report.css. */
 (() => {
