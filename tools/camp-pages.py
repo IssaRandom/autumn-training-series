@@ -422,6 +422,7 @@ def report(on, f, d, html_):
     seeing who's booked); the Camp Reports section under the at-a-glance strip only once the camp has reports."""
     if on:
         html_ = html_.replace('    <section class="cx-body">', REPORT_SEC.format(camp=e(f["id"]), slug=e(d["slug"])) + '    <section class="cx-body">', 1)
+        html_ = html_.replace('<script src="../../camps/camps.js', f'<script src="../../camps/easy.js?v={STAMP}" defer></script>\n  <script src="../../camps/camps.js', 1)  # Aa, easy reading
     elif f["end"] >= TODAY:
         html_ = photo_wall(html_, '    <section class="cx-coaches"', "../../", "What a camp looks like")
     html_ = re.sub(r'(<p class="cx-suit">.*?</p>)', lambda m: m.group(1) + REPORT_WHO.format(camp=e(f["id"])), html_, count=1)
