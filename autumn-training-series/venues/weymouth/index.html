@@ -155,26 +155,26 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Barlow+Condensed:wght@800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../beta.css?v=20261224y">
-  <link rel="stylesheet" href="../../fx.css?v=20261224y">
-  <link rel="stylesheet" href="../../theme.css?v=20261224y">
-  <script src="../../theme.js?v=20261224y"></script>
-  <script src="../../vt.js?v=20261224y"></script>
-  <link rel="stylesheet" href="../../advice/advice.css?v=20261224y">
-  <link rel="stylesheet" href="../../advice/article.css?v=20261224y">
-  <link rel="stylesheet" href="../venues.css?v=20261224y">
-  <link rel="stylesheet" href="../../camps/camps.css?v=20261224y">
-  <link rel="stylesheet" href="../3d/venue3d.css?v=20261224y">
+  <link rel="stylesheet" href="../../beta.css?v=20261224za">
+  <link rel="stylesheet" href="../../fx.css?v=20261224za">
+  <link rel="stylesheet" href="../../theme.css?v=20261224za">
+  <script src="../../theme.js?v=20261224za"></script>
+  <script src="../../vt.js?v=20261224za"></script>
+  <link rel="stylesheet" href="../../advice/advice.css?v=20261224za">
+  <link rel="stylesheet" href="../../advice/article.css?v=20261224za">
+  <link rel="stylesheet" href="../venues.css?v=20261224za">
+  <link rel="stylesheet" href="../../camps/camps.css?v=20261224za">
+  <link rel="stylesheet" href="../3d/venue3d.css?v=20261224za">
   <script>
     /* the loading picture draws itself in a worker, started here so it is moving before the page is ready */
     (() => { const canvas = document.createElement("canvas"), sm = matchMedia("(max-width: 640px)").matches;
       if (!window.WebGL2RenderingContext || !canvas.transferControlToOffscreen || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const at = f => new URL("3d/" + f, location.href).href, worker = new Worker("../guide-draw.js?v=20261224y"), off = canvas.transferControlToOffscreen(); canvas.setAttribute("aria-hidden", "true");
+      const at = f => new URL("3d/" + f, location.href).href, worker = new Worker("../guide-draw.js?v=20261224za"), off = canvas.transferControlToOffscreen(); canvas.setAttribute("aria-hidden", "true");
       worker.onmessage = e => { if (e.data === "fail") mapDraw.failed = true; };
       worker.postMessage({ canvas: off, look: 5, pic: at(sm ? "guide-top-750.webp" : "guide-top-2200.webp"), dat: at("guide-draw.webp"), lit: at("guide-lights.webp"), crop: sm }, [off]);
       window.mapDraw = { canvas, worker }; document.documentElement.classList.add("will-draw"); })();
   </script>
-  <link rel="stylesheet" href="../guide3d.css?v=20261224y">
+  <link rel="stylesheet" href="../guide3d.css?v=20261224za">
   <link rel="preload" as="image" href="3d/guide-top-2200.webp" media="(min-width: 641px)">
   <link rel="preload" as="image" href="3d/guide-top-750.webp" media="(max-width: 640px)">
   <!-- the 3D map: ask for all its files at once, not one after another -->
@@ -639,14 +639,14 @@
     </div>
   </footer>
 
-  <script src="../../data/events.js?v=20261224y"></script>
-  <script src="../../calendar/cal-core.js?v=20261224y"></script>
-  <script src="../../advice/advice.js?v=20261224y"></script>
-  <script src="../venues.js?v=20261224y"></script>
-  <script src="../../advice/minical.js?v=20261224y"></script>
-  <script src="geo.js?v=20261224y"></script>
-  <script type="module" src="../3d/venue3d.js?v=20261224y"></script>
-  <script src="../guide3d.js?v=20261224y"></script>
-  <script src="../../fx.js?v=20261224y" defer></script>
+  <script src="../../data/events.js?v=20261224za"></script>
+  <script src="../../calendar/cal-core.js?v=20261224za"></script>
+  <script src="../../advice/advice.js?v=20261224za"></script>
+  <script src="../venues.js?v=20261224za"></script>
+  <script src="../../advice/minical.js?v=20261224za"></script>
+  <script src="geo.js?v=20261224za"></script>
+  <script type="module" src="../3d/venue3d.js?v=20261224za"></script>
+  <script src="../guide3d.js?v=20261224za"></script>
+  <script src="../../fx.js?v=20261224za" defer></script>
 </body>
 </html>
