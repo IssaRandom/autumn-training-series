@@ -24,6 +24,8 @@ LINE = "Same two British Sailing Squad coaches, every camp."
 PAGES = {
     "": ("home", "assets/images/hero-sailing-2048.jpg", "ILCA 4 & 6 coaching · Poole & Weymouth",
          "Beyond the Shift", "Training camps, a season calendar and free guides from James Foster and Kai Wolgram.", ""),
+    "camps/christmas-camp-2026/sailors/": ("christmas-camp-sailors", "img/camps/christmas-tree.webp", "Christmas Camp 2026",
+         "Your camp report", "Open it with the password in your message.", ""),
     "advice/": ("advice", "img/camps/upwind-1200.webp", "Free guides",
                 "ILCA advice", "Starting out, moving up, selection and venues. Written by coaches who still race.", "Photo: James Foster"),
     "advice/new-to-ilca/": ("new-to-ilca", "advice/new-to-ilca/bts-training-1400.webp", "Free guide · Sailors & parents",
@@ -46,6 +48,8 @@ PAGES = {
                          "Weymouth & Portland", "Which side pays in each breeze, tide and swell, launching, and a guide for parents.", "Photo: Portland Port"),
     "camps/": ("camps", "img/camps/plane-1200.webp", "ILCA 4 & 6 · Poole, Weymouth, Volos",
                "Training camps", "Winter 2026/27 and the summer 2027 road to Volos, on one page.", "Photo: James Foster"),
+    "gallery/": ("gallery", "img/camps/fleet-dec-2000.webp", "ILCA 4 & 6 training camps",
+                 "Camp photos", "Our ILCA 4 and 6 sailors on the water at Poole.", "Photo: Beyond the Shift"),
     "calendar/": ("calendar", "img/camps/cliffs-1200.webp", "Season calendar 2026/27",
                   "The UK ILCA calendar", "National Opens, championships, internationals, selection deadlines and our camps. One page.", "Photo: James Foster"),
 }
@@ -136,7 +140,7 @@ def camp_pages():
         place = {"WPNSA": "WPNSA, Weymouth", "Hayling Island SC (TBC)": "Hayling Island", "Royal Lymington YC (TBC)": "Lymington"}.get(venues.get(cid, ""), "Poole Yacht Club")
         out[f"camps/{d['slug']}/"] = (d["slug"], f"img/camps/{d.get('photo') or 'fleet'}-1200.webp",
                                       f"Training camp · {place}", title, f"{d['date']} · ILCA 4 & 6 · coached by James Foster and Kai Wolgram.",
-                                      "Photo: James Foster")
+                                      d.get("credit") or "Photo: James Foster")
     return out
 
 

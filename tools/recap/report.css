@@ -170,6 +170,8 @@ main:has(> .dr:not([hidden])) > .wrap:has(> .cx-hud) { background: #03132e; box-
 .dr-none { margin: 10px 0 0; text-align: center; color: #52627a; font-weight: 600; }
 
 .dr-all { min-height: 48px; padding: 14px 26px; border: 0; border-radius: 12px; background: var(--blue-500); color: #fff; font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.dr-allp { margin: 22px 0 0; text-align: left; } .dr-allp .dr-all:hover { background: #174dc4; } .dr-allp .dr-all:focus-visible { outline-color: #fff; }
+.dr-ask { display: grid; justify-items: center; gap: 14px; padding: 18px 0 40px; } .dr-ask p { margin: 0; }
 .dr-all:hover { background: #0b2a59; }
 .dr-all:focus-visible { outline: 3px solid #0b2a59; outline-offset: 3px; }
 
@@ -293,7 +295,7 @@ main:has(> .dr:not([hidden])) > .wrap:has(> .cx-hud) { background: #03132e; box-
   .dr-hl { max-width: 100%; }
   .dr-txt b { font-size: 14px; }
   .dr-go { display: none; }
-  .dr-days:has(.dr-day:only-child) { grid-template-columns: 1fr; }
+  .dr-days:has(> .dr-day:only-child) { grid-template-columns: 1fr; }
   .dr-lock { margin-top: -150px; padding: 14px; }
   .dr-fc { --w: 46vw; }
   .dr-grid { grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 0 4px; }
@@ -336,3 +338,9 @@ main:has(> .dr:not([hidden])) > .wrap:has(> .cx-hud) { background: #03132e; box-
 .dr-crew .dr-si .dr-msg.is-bad { color: #b4232f; }
 .dr-crew .dr-si .dr-alt { margin: 8px 0 0; text-align: center; font-size: 13px; }
 .dr-who-note b { color: #0b2a59; }
+
+/* the way in to the private sailor reports: a card like the days, with the camp's main photo, wrapped in lights (James, 24 Dec) */
+.dr-lit { position: relative; display: grid; }
+.dr-day.dr-mine { animation: none; text-decoration: none; }
+.dr-mine .dr-num { font-size: 46px; line-height: .88; }
+@media (max-width: 760px) { .dr-mine .dr-num { font-size: clamp(27px, 8.4vw, 40px); } }
