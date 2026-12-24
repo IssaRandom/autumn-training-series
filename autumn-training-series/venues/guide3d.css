@@ -28,6 +28,7 @@
 .vm-door:focus-visible { outline: 3px solid #ffca3a; outline-offset: 3px; }
 .vm-door-t b { display: block; font: 800 1.75rem/1 var(--font-display); text-transform: uppercase; }
 .vm-door-t small { display: block; margin-top: 4px; font: 700 .84rem/1.25 var(--font); }
+.vm-door.is-sail .vm-door-t small { color: #fff; }
 .is-sail small { color: #e4edff; } .is-parent small { color: var(--blue-600); }
 .vm-door-go { font: 700 1.2rem/1 var(--font); transition: transform var(--dur) var(--ease); }
 .vm-door-art { position: relative; height: 46px; }
@@ -378,6 +379,7 @@
   .vm-text .vm-small, .vm-text .vm-credits, .vm-text .vm-note h3 span { color: #c6d3e8 !important; }
   .vm-text .table-wrap, .vm-text .callout { background: rgba(3, 19, 46, .45); }
   .vm-stage:not(.is-full) .vm-up { left: calc(50% + var(--side) / 2); }
+  @media (max-width: 1560px) { .vm-stage:not(.is-full) .vm-up { left: calc(var(--side) + 18px); transform: none; } }   /* 24 Dec: beside the words, or its long line runs under the compass */
   .vm-bar, .vm-pat-line { display: none; }                      /* the winds are picked on the cards; "pattern, not a forecast" sits with the wind */
   .vm:not(.is-fc) .vm-pat { display: inline; }
   .vm .v3d-still:not(.is-top) { left: var(--side); width: calc(100% - var(--side)); }

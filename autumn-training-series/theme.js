@@ -12,7 +12,7 @@
   const saved = read();
   if (saved) root.dataset.theme = saved;
 
-  const now = () => root.dataset.theme || (document.body && document.body.classList.contains("cx") ? "light" : "dark");
+  const now = () => root.dataset.theme || (document.body && document.body.matches(".cx:not(.cx-gallery)") ? "light" : "dark");
   const label = () => {
     const t = `Switch to ${now() === "light" ? "dark" : "light"} mode`;
     document.querySelectorAll("[data-theme-toggle]").forEach(b => { b.setAttribute("aria-label", t); b.title = t; });

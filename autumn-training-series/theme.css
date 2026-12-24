@@ -10,8 +10,8 @@
 @media (hover: hover) { .theme-toggle:hover { background: rgba(255, 255, 255, .1); } }
 .theme-toggle svg { grid-area: 1 / 1; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 /* shows what you get: a sun on a dark page, a moon on a light one */
-.theme-toggle .tt-moon, html[data-theme="light"] .theme-toggle .tt-sun, html:not([data-theme]) .cx .theme-toggle .tt-sun { display: none; }
-html[data-theme="light"] .theme-toggle .tt-moon, html:not([data-theme]) .cx .theme-toggle .tt-moon { display: block; }
+.theme-toggle .tt-moon, html[data-theme="light"] .theme-toggle .tt-sun, html:not([data-theme]) .cx:not(.cx-gallery) .theme-toggle .tt-sun { display: none; }
+html[data-theme="light"] .theme-toggle .tt-moon, html:not([data-theme]) .cx:not(.cx-gallery) .theme-toggle .tt-moon { display: block; }
 html:not(.theme-js) .theme-toggle { display: none; }
 
 /* ---------- The ink ---------- */
@@ -24,13 +24,13 @@ html.theme-ink::view-transition-new(root) { z-index: 1; }
 /* ---------- Light ---------- (the calendar page has the dark set on <body>, so it is named too) */
 html[data-theme="light"], html[data-theme="light"] :is(body.theme-dark, .nav, .hero, .g-hero, .cx-hero, .cx-hud, .vm-hero, .vm-text) {
   color-scheme: light;
-  --blue-300: #2463eb; --blue: #2463eb; --serif-accent: #2463eb;
+  --blue-300: #1d56d6; --blue: #1d56d6; --serif-accent: #2463eb;   /* a shade under the brand blue: small words on tinted panels stay readable */
   --bg: #fff; --bg-2: #f6f8fc; --surface: #fff; --surface-2: #eef4fb;
   --line: #d8e1ee; --line-strong: #bfd0ee;
   --ink: #0a1830; --ink-2: #26374f; --heading: #0a1830; --muted: #52627a;
   --overlay: rgba(255, 255, 255, .94);
   --shadow: 0 16px 44px rgba(5, 24, 55, .12); --shadow-sm: 0 4px 14px rgba(5, 24, 55, .05);
-  --ok-tx: #0b7a55; --ok-bg: #e3f7ef; --warn-tx: #8a5a00; --warn-bg: #fff3d6;
+  --ok-tx: #0b7a55; --ok-bg: #e3f7ef; --warn-tx: #7a4f00; --warn-bg: #fff3d6;
   --info-tx: #1f55c9; --info-bg: #e7efff; --violet-tx: #6b3fc4; --violet-bg: #f1eaff; --orange-tx: #a24a00;
   --t-dl: #e5364a; --t-dl-fill: #fff0f2; --t-dl-tx: #b4192e;
   --cell: #fff; --cell-we: #f2f5fa; --cell-num: #26374f; --cell-num-we: #52627a; --cell-num-past: #5f6f87;
@@ -51,7 +51,7 @@ html[data-theme="dark"] :is(.cx main, .dates, .cx-home-light, .vl) {
 /* ---------- Light: what stays navy ----------
    Panels with a photo, a map or a navy fill of their own keep the dark colours, so their text stays readable.
    (beta.css already does this for .footer, .coach, .takeaways ...) */
-html[data-theme="light"] :is(.band--photo, .final-cta, .ax-card, .hub-band, .feat-img, .vm-stage, .rw, .vg-map__canvas, .vg-board, .vg-cta, .vg-talk__wa, .vg-slot__b, .vg-ticket__route, .cx-road, .cx-askband, .cx-next, .cx-vlink) {
+html[data-theme="light"] :is(.band--photo, .final-cta, .ax-card, .hub-band, .feat-img, .vm-stage, .rw, .vg-map__canvas, .vg-board, .vg-cta, .vg-talk__wa, .vg-slot__b, .vg-ticket__route, .vp-coach, .vg-next__card, .vg-slot__f, .vg-pair, .cx-road, .cx-askband, .cx-next, .cx-vlink) {
   color-scheme: dark;
   --blue-300: #8fb5ff; --blue: #8fb5ff; --serif-accent: #7ea8ff;
   --bg: #050e22; --bg-2: #081631; --surface: #0c1d3d; --surface-2: #122650; --grey: #122650; --grey-2: #0c1d3d;
@@ -68,10 +68,12 @@ html[data-theme="light"] :is(.band--photo, .vm-stage, .rw) { color: var(--ink); 
 html[data-theme="light"] {
   --sun-word: #8f5200; --sea-word: #0b6a94; --hot-word: #c4281e; --hl-word: #b04a00; --gold-word: #7d5a00; --rig-7-word: #8a5a00; --ok-word: #0b7a55; --t-no-word: #0b7a55; --t-champ-word: #8a5a00;
 }
-html[data-theme="light"] :is(.on-dark, .bg-navy, .footer, .coach, .takeaways, .band--photo, .final-cta, .vm-stage, .rw, .vg-map__canvas, .vg-board, .vg-cta, .vg-talk__wa, .vg-slot__b) {
+html[data-theme="light"] :is(.on-dark, .bg-navy, .footer, .coach, .takeaways, .band--photo, .final-cta, .vm-stage, .rw, .vg-map__canvas, .vg-board, .vg-cta, .vg-talk__wa, .vg-slot__b, .vg-slot__f, .vg-pair, .vg-ticket__route, .vp-coach, .vg-next__card) {
   --sun-word: initial; --sea-word: initial; --hot-word: initial; --hl-word: initial; --gold-word: initial; --rig-7-word: initial; --ok-word: initial; --t-no-word: initial; --t-champ-word: initial;
 }
-html[data-theme="light"] .vg-road__stops .is-deadline .vg-road__date { color: #b4192e; }
+html[data-theme="light"] :is(.vg-road__stops .is-deadline .vg-road__date, .vg-road.is-pin .is-deadline.is-on .vg-road__date) { color: #b4192e; }
+html[data-theme="light"] .vg-road.is-pin .vg-road__stops li:not(.is-on) .vg-road__date { color: transparent; }
+html[data-theme="light"] .vg-road.is-pin .vg-road__rail { background: var(--glass-sheet); box-shadow: var(--glass-shadow); }
 html[data-theme="light"] .vg-dots .w b { color: #b52a68; }
 html[data-theme="light"] .vg-page .g-sec .vg-drive .vg-drive__ac { color: #0b6a94; }
 html[data-theme="light"] .vg-drive__ac svg { stroke: #0b6a94; }
@@ -82,8 +84,14 @@ html[data-theme="light"] :is(.credit, .band__credit) a { color: inherit !importa
 html[data-theme="light"] .card-img--none span { color: #4d6285; }
 html[data-theme="light"] .pairs a.dl { color: #1f55c9; }
 
-html[data-theme="light"] :is(.vp-coach b, .vp-coach__go, .vp-fee__body strong) { color: var(--heading) !important; }
+html[data-theme="light"] .vp-fee__body strong { color: var(--heading) !important; }
 html[data-theme="light"] .vp-why__who { color: #0b6a94; }
+/* the Volos programme: gold and green dates were made for navy */
+html[data-theme="light"] .vp-prog > li.is-now .vp-prog__big { color: color-mix(in srgb, var(--c, var(--q)) 50%, #0a1830); }
+html[data-theme="light"] .vp-prog__dot { color: color-mix(in srgb, var(--c, var(--q)) 50%, #0a1830); }
+html[data-theme="light"] .vp-prog > li.is-past .vp-prog__dot { color: #0a1830; }
+html[data-theme="light"] .vg-video .credit { color: #3d4b61; }
+html[data-theme="light"] .rw { box-shadow: 0 -24px 0 #fff, 0 14px 30px -18px rgba(5, 24, 55, .5); }   /* its cover strip matches the page, not the board */
 html[data-theme="light"] .vp-duty__bar i { color: #0a1830; }
 html[data-theme="light"] .vp-link { color: #174dc4 !important; }
 html[data-theme="light"] .vg-fails__stamp i:first-child { color: #c4281e; }
@@ -120,8 +128,7 @@ html[data-theme="light"] :is(.nav.is-solid, .nav.is-open.is-solid) { color: #0a1
 @media (hover: hover) { html[data-theme="light"] .theme-toggle:hover { background: rgba(36, 99, 235, .1); } }
 /* phones: the same liquid glass, white instead of navy (menu capsule + sheet, and the guides' contents bar) */
 html[data-theme="light"] :is(.nav, .toc) {
-  --lg-tint: rgba(255, 255, 255, .78); --lg-tint-open: rgba(238, 244, 251, .92); --lg-sheet: rgba(255, 255, 255, .92);
-  --lg-shadow: inset 0 1px .5px #fff, inset 0 0 0 1px rgba(10, 24, 48, .07), 0 8px 24px rgba(5, 24, 55, .16), 0 1px 3px rgba(5, 24, 55, .14);
+  --lg-tint: var(--glass); --lg-tint-open: var(--glass-pane); --lg-sheet: var(--glass-sheet); --lg-shadow: var(--glass-shadow);
 }
 @media (max-width: 820px) {
   html[data-theme="light"] .nav-links { color: #0a1830; }
@@ -129,7 +136,7 @@ html[data-theme="light"] :is(.nav, .toc) {
   html[data-theme="light"] .nav-toggle:hover { background: var(--lg-tint-open); }
 }
 @media (max-width: 900px) {
-  html[data-theme="light"] .toc-label { color: var(--muted); }
+  html[data-theme="light"] :is(.toc-label, .toc-count) { color: var(--glass-ink-2); }
   html[data-theme="light"] .toc-list a { color: var(--ink-2); border-top-color: rgba(10, 24, 48, .1); }
   html[data-theme="light"] .toc-toggle:hover { background: var(--lg-tint-open); }
 }
@@ -149,7 +156,8 @@ html[data-theme="light"] .vm-hero::after { background: linear-gradient(90deg, rg
 }
 html[data-theme="light"] :is(.hero h1 .hero-kicker, .hero-text, .g-lede, .cx-hero-lede, .cx-faces, .vm-lede, .vg-hero-credit) { color: #26374f; text-shadow: none; }
 html[data-theme="light"] :is(.crumbs, .crumbs a, .cx-crumbs, .cx-crumbs a, .cx-hero-lede b, .cx-faces b, .cx-hero .cx-title, .vm-title) { color: #0a1830; }
-html[data-theme="light"] :is(.cx-eyebrow, .cx-title span, .vm-title span) { color: #2463eb; }
+html[data-theme="light"] :is(.cx-title span, .vm-title span) { color: #2463eb; }
+html[data-theme="light"] .cx-eyebrow { color: #1d56d6; }
 html[data-theme="light"] .cx-hero { --heading: #0a1830; --ink: #0a1830; }
 html[data-theme="light"] :is(.g-meta:not(.vg-pass) li, .rv-goal) { background: rgba(255, 255, 255, .8); border-color: #bfd0ee; color: #0a1830; }
 html[data-theme="light"] .g-meta:not(.vg-pass) b { opacity: 1; color: var(--muted); }
@@ -176,9 +184,8 @@ html[data-theme="light"] :is(.cx-hud dt, .cx-hud-price dd b) { color: #2463eb; }
 html[data-theme="light"] .cx-hud dd { color: #52627a; }
 html[data-theme="light"] .cx-hud dd b { color: #0a1830; }
 html[data-theme="light"] .cx-hud-price dd b { color: #2463eb; }
-/* Weymouth: words on a light column, the 3D map keeps its own dark glass controls */
+/* Weymouth: words and controls on light glass over the 3D map (the glass itself is at the end of this file) */
 html[data-theme="light"] .vm { background: #f4f7fb; color: #0a1830; }
-html[data-theme="light"] .vm-box:not(:fullscreen)::before { background: linear-gradient(90deg, #f4f7fb, rgba(244, 247, 251, 0)); }
 
 html[data-theme="light"] .vm-text :is(p:not(.note *), li, .vf-now, .vf-notes) { color: #26374f; }
 html[data-theme="light"] .vm-text :is(.vm-small, .vm-credits, .vm-note h3 span, .bias span) { color: #52627a !important; }
@@ -191,16 +198,19 @@ html[data-theme="light"] .vm-go button:not(:first-child) small { color: #26374f;
 html[data-theme="light"] .vm-go button:not(:first-child) svg { stroke: #b07a00; }
 html[data-theme="light"] .vm-note .bias-bar { background: #b9cbe8; }
 html[data-theme="light"] .vm-text .cx-hud { box-shadow: none; }
-@media (min-width: 901px) {
-  html[data-theme="light"] .vm-text :is(.g-sec, .vm-credits) { background: rgba(255, 255, 255, .88) !important; --lg-shadow: 0 12px 34px rgba(5, 24, 55, .14), inset 0 0 0 1px rgba(10, 24, 48, .06); }
-  html[data-theme="light"] .vm-text :is(.table-wrap, .callout) { background: rgba(238, 244, 251, .8); }
-}
 html[data-theme="light"] .vp-hero-act .btn-ghost { color: #0a1830; }
 html[data-theme="light"] .vm-ask .btn.cx-btn-ghost { color: #fff; border-color: rgba(255, 255, 255, .55); }
 html[data-theme="light"] .rv-hero-credit { background: rgba(3, 19, 46, .74); }
 
 /* ---------- Light: calendar ---------- (its own whites, made for navy) */
-html[data-theme="light"] :is(.tb-btn, .tb-icon, .chip, .mlist .n, .frow-t b, .cal-hint, .doc-chip, .btn-line, .vg-head, .vg-tile, .seg-view button:not([aria-pressed="true"]), .yp-label) { color: #0a1830; }
+html[data-theme="light"] :is(.act-btn, .tb-btn, .tb-icon, .chip, .mlist .n, .frow-t b, .cal-hint, .doc-chip, .btn-line, .vg-head, .vg-tile, .seg-view button:not([aria-pressed="true"]), .yp-label) { color: #0a1830; }
+html[data-theme="light"] .cal-bar.t-bts-camp:not(.is-past) { background: linear-gradient(180deg, #3570ee, #2059dc); }
+html[data-theme="light"] .cal-bar.is-past:not(.t-deadline) { opacity: 1; filter: none; background: #e3eaf6; color: #44546d; box-shadow: inset 0 0 0 1px #c9d5e9; }
+html[data-theme="light"] .cal-bar.is-past.t-deadline { opacity: .7; }
+/* new camps: the halo was white, so it is blue on a white page */
+html[data-theme="light"] .cal-bar.is-fresh { animation-name: fresh-glow-light; }
+html[data-theme="light"] .animate .cal-bar.is-fresh { animation-name: bar-in, fresh-glow-light; }
+@keyframes fresh-glow-light { 0%, 100% { box-shadow: 0 0 0 1px rgba(36, 99, 235, .35), 0 0 6px 0 rgba(36, 99, 235, .3); } 50% { box-shadow: 0 0 0 1.5px rgba(36, 99, 235, .6), 0 0 16px 5px rgba(36, 130, 255, .55); } }
 html[data-theme="light"] .mlist .d { color: #26374f; }
 html[data-theme="light"] .mlist .t-deadline .d { color: #b4192e; }
 html[data-theme="light"] .mlist .is-past .v { color: #5c6b82; }
@@ -211,7 +221,8 @@ html[data-theme="light"] :is(.chip:hover, .tb-filter:hover, .tb-filter[aria-expa
 html[data-theme="light"] :is(.tip, .cal-delta) { background: #0a1830; color: #fff; }
 html[data-theme="light"] .cal-delta .plus { color: #6ee7b7; }
 html[data-theme="light"] .cal-delta .minus { color: #ff9aa5; }
-html[data-theme="light"] .vg-go { color: #1f55c9; background: rgba(36, 99, 235, .1); }
+html[data-theme="light"] .vg-go { color: #0a1830; background: rgba(255, 255, 255, .6); }
+html[data-theme="light"] .vg-head small { color: #26374f; }
 html[data-theme="light"] .cal-page .nav { background: transparent; }
 @media (min-width: 701px) { html[data-theme="light"] .cal-page .nav { background: #fff; box-shadow: 0 1px 0 #d8e1ee; } }
 
@@ -225,4 +236,95 @@ html[data-theme="light"] .cal-page .nav { background: transparent; }
   .cal-page .cal-toolbar { padding-right: 94px; }
 }
 @media (max-width: 420px) { .cal-page:has(.theme-toggle) .tb-count { display: none; } }   /* or "Filter" runs under the button */
-html[data-theme="light"] .vm-pick .vm-seg { background: #0b2a59; }
+
+/* ---------- Light liquid glass (24 Dec 2026) ----------
+   One recipe for every see-through surface in light mode. Navy glass with the colours swapped goes grey and flat, so
+   this is built the other way up: a bright frosted tint, the colour behind lifted (saturation + brightness) so it
+   glows through, a white rim that catches light top-left and bottom-right, a soft shadow to lift it off the page.
+   Words on it are navy; blue words use --glass-link (the brand blue is too pale over a blue map).
+   New glass: background var(--glass) for buttons, --glass-pane for text to read, --glass-sheet for menus;
+   backdrop-filter var(--glass-fx); box-shadow var(--glass-shadow); color var(--glass-ink). */
+html[data-theme="light"] {
+  --glass: rgba(255, 255, 255, .68); --glass-pane: rgba(255, 255, 255, .83); --glass-sheet: rgba(255, 255, 255, .84);
+  --glass-fx: blur(18px) saturate(200%) brightness(1.14); --glass-pane-fx: blur(28px) saturate(170%) brightness(1.12);   /* text to read: calmer */
+  --glass-rim: linear-gradient(var(--lg-a, 135deg), #fff, rgba(255, 255, 255, .5) 28%, rgba(255, 255, 255, .12) 52%, rgba(255, 255, 255, .5) 76%, #fff);
+  --glass-shadow: inset 0 1px 1px #fff, inset 0 -10px 18px -14px rgba(36, 99, 235, .3), 0 0 0 .5px rgba(10, 24, 48, .1), 0 10px 28px rgba(5, 24, 55, .2), 0 1px 3px rgba(5, 24, 55, .16);
+  --glass-ink: #0a1830; --glass-ink-2: #2b3c55; --glass-link: #174dc4;
+}
+/* phones: menu capsule + sheet, contents capsule + sheet, the small Menu button */
+@media (max-width: 900px) {
+  html[data-theme="light"]:not(.lg-refract) :is(.nav-toggle, .nav-links, .toc-toggle, .toc-panel, .toc-menu) { -webkit-backdrop-filter: var(--glass-fx); backdrop-filter: var(--glass-fx); }
+  html[data-theme="light"] .toc-panel a[aria-current], html[data-theme="light"] .toc-panel .toc-list a.is-on { color: var(--glass-link); }
+}
+@media (max-width: 820px) { html[data-theme="light"] .nav-links a[aria-current] { color: var(--glass-link); } }
+
+/* small glass that sits on a page or a photo */
+html[data-theme="light"] :is(.hz-hint, .hz-on .hz-cap) { background: var(--glass-sheet); border-color: transparent; box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--glass-fx); backdrop-filter: var(--glass-fx); }
+html[data-theme="light"] .hz-cap .n { color: #a03f00; }
+html[data-theme="light"] :is(.cx-hero .cx-back, .hero-badge) { background: var(--glass); border-color: transparent; box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--glass-fx); backdrop-filter: var(--glass-fx); }
+html[data-theme="light"] .cx-hud { background: var(--glass-pane); border-color: rgba(255, 255, 255, .9); box-shadow: var(--glass-shadow), 0 22px 50px rgba(5, 24, 55, .14); -webkit-backdrop-filter: var(--glass-fx); backdrop-filter: var(--glass-fx); }
+html[data-theme="light"] :is(.cx-hud dt, .cx-hud-price dd b, .cx-hud .cx-hud-price dd b) { color: var(--glass-link); }
+html[data-theme="light"] .cx-hud dd { color: var(--glass-ink-2); }
+html[data-theme="light"] .cx-bar b { color: var(--glass-ink); }
+html[data-theme="light"] .cx-bar { color: var(--glass-ink); background: var(--glass-sheet); border-color: transparent; box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--glass-fx); backdrop-filter: var(--glass-fx); }
+
+/* Weymouth: every control over the live map */
+html[data-theme="light"] :is(.vm-seg, .vm-tools button, .vm-up, .vm-ff-in, .vm-key, .vm-box.is-turn .vm-turn, .vp-pin b, .vm-stage.is-full .vm-x, .vm-page .toc-toggle, .vm-page.vm-glass .toc-toggle) {
+  --gt: var(--glass); background: var(--glass); color: var(--glass-ink); box-shadow: var(--glass-shadow); text-shadow: none; -webkit-backdrop-filter: var(--glass-fx); backdrop-filter: var(--glass-fx); }
+html[data-theme="light"] :is(.vm-seg, .vm-tools button, .vm-up, .vm-ff-in, .vm-key, .vm-turn, .vm-x)::before { background: var(--glass-rim); }
+html[data-theme="light"] :is(.vm-seg, .vm-tools button, .vm-up, .vm-ff-in, .vm-turn, .vm-x)::after { background: radial-gradient(120% 70% at 30% 0%, rgba(255, 255, 255, .75), rgba(255, 255, 255, 0) 62%); }
+html[data-theme="light"] :is(.vm-ff-in, .vm-page .toc-toggle) { --gt: var(--glass-pane); background: var(--glass-pane); }
+html[data-theme="light"] :is(.vm-tools button, .vm-stage.is-full .vm-x):hover { background: rgba(255, 255, 255, .88); }
+html[data-theme="light"] :is(.vm-up b, .vm-page .toc-current) { color: var(--glass-ink); }
+html[data-theme="light"] .vm-page .toc-chev { border-color: var(--glass-ink); }
+html[data-theme="light"] .vm-seg button { color: var(--glass-ink); text-shadow: none; }
+html[data-theme="light"] .vm-seg button:hover { background: rgba(36, 99, 235, .12); }
+html[data-theme="light"] .vm-seg button[aria-pressed="true"] { background: #2463eb; color: #fff; }
+html[data-theme="light"] .vm-pick .vm-seg { background: rgba(255, 255, 255, .6); -webkit-backdrop-filter: none; backdrop-filter: none; }   /* already on a pane */
+html[data-theme="light"] .vm-north i::before { border-bottom-color: #d9480f; }
+html[data-theme="light"] .vm-north[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #2463eb, var(--glass-shadow); }
+@media (min-width: 901px) {
+  html[data-theme="light"] .vm-page .toc-toggle { border-color: rgba(255, 255, 255, .9); }
+  html[data-theme="light"] .vm-page .toc-panel { background: rgba(255, 255, 255, .97); border-color: #d8e1ee; box-shadow: var(--shadow); }
+}
+/* the forecast table, in the page and in full screen */
+html[data-theme="light"] .vf-tab { background: rgba(255, 255, 255, .72); box-shadow: inset 0 0 0 1px rgba(10, 24, 48, .1); }
+html[data-theme="light"] :is(.vf-lb, .vf-c time) { color: var(--glass-ink-2); }
+html[data-theme="light"] :is(.vf-day > b, .vf-c) { color: var(--glass-ink); }
+html[data-theme="light"] .vf-day { border-left-color: rgba(10, 24, 48, .14); }
+html[data-theme="light"] .vf-sc { scrollbar-color: #8ea6cc transparent; }
+html[data-theme="light"] .vf-c:hover::before { background: rgba(36, 99, 235, .12); }
+html[data-theme="light"] .vf-c[aria-pressed="true"]::after { border-color: #0a1830; box-shadow: 0 0 0 2px #fff, inset 0 0 0 1px #fff; }
+html[data-theme="light"] .vm-ff :is(.vf-now, .vf-now b) { color: var(--glass-ink); }
+html[data-theme="light"] .vm-ff .vm-ff-src { color: var(--glass-ink-2); }
+/* computers: the map runs clean to the window's edge (no fog); the title and the words are floating panes */
+@media (min-width: 1001px) {
+  html[data-theme="light"] .vm-box:not(:fullscreen)::before { display: none; }
+  html[data-theme="light"] .vm-hero { background: none; padding: calc(var(--nav-h) + 46px) 30px 54px calc(var(--pad) + 30px); }
+  html[data-theme="light"] .vm-hero::after { display: block; inset: calc(var(--nav-h) + 16px) 0 24px var(--pad); border-radius: 26px; pointer-events: none; background: radial-gradient(120% 50% at 30% 0%, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 62%), var(--glass-pane); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--glass-pane-fx); backdrop-filter: var(--glass-pane-fx); }
+  html[data-theme="light"] .vm-lede { text-shadow: none; }
+  html[data-theme="light"] .vm-door { box-shadow: 0 6px 18px rgba(5, 24, 55, .16); }
+  html[data-theme="light"] .vm-text :is(.g-sec, .vm-credits) { background: var(--glass-pane); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--glass-pane-fx); backdrop-filter: var(--glass-pane-fx); }
+  html[data-theme="light"] .vm-text .g-sec::before { background: var(--glass-rim); }
+  html[data-theme="light"] .vm-text :is(.table-wrap, .callout, .cx-hud) { background: rgba(255, 255, 255, .55); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html[data-theme="light"] .vm-text .cx-hud { border-color: rgba(10, 24, 48, .1); box-shadow: none; }
+  html[data-theme="light"] .vm-text .cx-hud > div { border-color: rgba(10, 24, 48, .1) !important; }
+  html[data-theme="light"] .vm-text :is(p:not(.note *), li, .vf-now, .vf-notes) { color: #1c2b44; }
+  html[data-theme="light"] .vm-text :is(.vm-small, .vm-credits, .vm-note h3 span, .bias span) { color: var(--glass-ink-2) !important; }
+  html[data-theme="light"] .vm-text :is(p a:not(.btn), .vm-note h3 small, .vf-notes button) { color: var(--glass-link); }
+}
+/* no blur wanted (or not supported): solid white */
+@media (prefers-reduced-transparency: reduce) { html[data-theme="light"] { --glass: #fff; --glass-pane: #fff; --glass-sheet: #fff; --glass-fx: none; --glass-pane-fx: none; } html[data-theme="light"] .vm-text .g-sec { background: #fff !important; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { html[data-theme="light"] { --glass: rgba(255, 255, 255, .93); --glass-pane: rgba(255, 255, 255, .95); --glass-sheet: rgba(255, 255, 255, .97); } }
+
+/* ---------- Light: the photo gallery page ---------- (the photo wall on other pages stays navy, like the footer) */
+html[data-theme="light"] :is(.cx.cx-gallery, .cx.cx-gallery main) { background: #fff; color: #0a1830; }
+html[data-theme="light"] .cx-gallery .ph-jump { background: #fff; border-bottom-color: #d8e1ee; }
+html[data-theme="light"] .cx-gallery .ph-jump a { border-color: #bfd0ee; color: #26374f; }
+html[data-theme="light"] .cx-gallery .ph-jump a:hover { border-color: #2463eb; color: #0a1830; }
+html[data-theme="light"] .cx-gallery .ph-jump a[aria-current] { background: #0a1830; border-color: #0a1830; color: #fff; }
+html[data-theme="light"] .cx-gallery :is(.ph-camp .h2, .ph-end .h2, .ph-day h3) { color: #0a1830; }
+html[data-theme="light"] .cx-gallery :is(.ph-camphead p, .ph-end .lede) { color: #26374f; }
+html[data-theme="light"] .cx-gallery :is(.ph-day h3 small, .ph-small) { color: #52627a; }
+html[data-theme="light"] .cx-gallery :is(.ph-camphead a, .ph-small a) { color: #174dc4; }
+html[data-theme="light"] .cx-gallery .ph-t { background: #e6edf7; }

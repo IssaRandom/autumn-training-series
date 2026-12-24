@@ -35,6 +35,8 @@ THEME = ('<button class="theme-toggle" type="button" data-theme-toggle aria-labe
 
 def theme(t):
     """Add the theme button and files to one page. Leaves a page alone if it already has them."""
+    if "vt.js" not in t:   # pages with their own look (the private sailor reports): no theme files, so no button
+        return re.sub(r'\n *<button class="theme-toggle".*?</button>', "", t)
     if "data-theme-toggle" not in t:
         t = re.sub(r'\n( *)(<button class="nav-toggle")', lambda m: f"\n{m[1]}{THEME}\n{m[1]}{m[2]}", t, count=1)
     if "theme.js" not in t:

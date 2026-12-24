@@ -340,7 +340,7 @@ h3, h4 { font-family: var(--font); font-weight: 750; line-height: 1.2; letter-sp
 .coach-photo { isolation: isolate; clip-path: inset(0); }
 .coach-photo img { will-change: transform; backface-visibility: hidden; }
 .coach-photo::after { z-index: 0; }
-.coach-photo::after { position: absolute; inset: -2px; pointer-events: none; content: ""; background: linear-gradient(0deg, rgba(3, 19, 46, .92) 0%, rgba(3, 19, 46, .55) 26%, rgba(3, 19, 46, 0) 52%); }
+.coach-photo::after { position: absolute; inset: -2px; pointer-events: none; content: ""; background: linear-gradient(0deg, rgba(3, 19, 46, .94) 0%, rgba(3, 19, 46, .74) 28%, rgba(3, 19, 46, 0) 58%); }
 .coach-caption { position: absolute; z-index: 1; right: 0; bottom: 0; left: 0; padding: 0 clamp(20px, 2.6vw, 30px) clamp(18px, 2.2vw, 26px); color: #fff; }
 .coach-role { margin: 0 0 8px; color: #8fb5ff; font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
 .coach-caption h3 { margin: 0; font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: -.005em; font-size: clamp(2rem, 3.4vw, 3rem); line-height: .95; color: #fff; }

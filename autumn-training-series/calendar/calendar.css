@@ -358,7 +358,7 @@ html.cal-lock .cal-source { display: none; }
 /* Filter: filled, labelled, with a count */
 .tb-filter { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 14px rgba(47, 109, 246, .45); }
 .tb-filter:hover { border-color: #fff; }
-.tb-count { font-size: 11.5px; font-weight: 800; background: rgba(255, 255, 255, .22); border-radius: 99px; padding: 2px 7px; font-variant-numeric: tabular-nums; }
+.tb-count { font-size: 11.5px; font-weight: 800; background: rgba(3, 19, 46, .3); border-radius: 99px; padding: 2px 7px; font-variant-numeric: tabular-nums; }
 .tb-dots i { box-shadow: 0 0 0 1.5px rgba(5, 14, 34, .5); }
 
 /* Tips: a proper banner, not grey small print */
