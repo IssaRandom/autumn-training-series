@@ -195,7 +195,7 @@
 .cx-facts dl > div { padding: 16px 0; border-top: 1px solid var(--line); }
 .cx-facts dt { margin-bottom: 4px; font-weight: 800; color: var(--heading); }
 .cx-facts dd { margin: 0; line-height: 1.6; color: var(--ink-2); }
-.cx-facts dd a { color: var(--blue); font-weight: 700; }
+.cx-facts dd a { color: var(--blue-600); font-weight: 700; }
 @media (max-width: 760px) { .cx-facts { padding-bottom: 30px; } .cx-facts dl { grid-template-columns: 1fr; } }
 .cx-venue { padding: 20px 0 60px; }
 .cx-venue-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; padding: 22px; border-radius: var(--radius); background: var(--mist); border: 1px solid var(--line); }
