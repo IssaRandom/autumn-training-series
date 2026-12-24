@@ -837,6 +837,8 @@
    Round 4 (4 Dec): hero boarding pass — one card shape everywhere, three endings (scan / passport / flap), short hold.
    ===================================================================================================================== */
 .vg-herowrap.is-pin { height: 145svh; }
+/* the same height before the script pins it, so the ticket doesn't drop as the page opens */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 480px) { .vg-herowrap { min-height: 145svh; } .vg-herowrap .vg-hero { min-height: 100svh; } }
 .vg-herowrap.is-pin .vg-hero { position: sticky; top: 0; height: 100svh; min-height: 0; }
 @media (min-width: 1000px) {
   .vg-hero .g-hero-copy { display: grid; grid-template-columns: minmax(0, 1fr) 420px; column-gap: clamp(32px, 5vw, 72px); align-items: end; }

@@ -36,6 +36,8 @@
 .zoom { display: inline-flex; align-items: center; gap: 6px; }
 .zoom input { width: 120px; accent-color: var(--accent); }
 .zoom[hidden] { display: none; }
+/* keep the zoom control's space until calendar.js shows it, so the toolbar doesn't slide sideways on a computer */
+@media (min-width: 1001px) { .cal-main:has(.yp > .skel-cal) .zoom[hidden] { display: inline-flex; visibility: hidden; } }
 
 .month-jump { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 2px var(--gutter); scroll-padding-inline: var(--gutter); }
 .month-jump::-webkit-scrollbar { display: none; }
