@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>3D venue preview: Weymouth &amp; Portland</title>
+<link rel="stylesheet" href="venue3d.css?v=20261223a">
+<style>
+  body { margin: 0; background: #03132e; color: #eef3fb; font-family: Montserrat, system-ui, sans-serif; }
+  .band { position: relative; height: min(86vh, 760px); min-height: 520px; }
+  .band .v3d { position: absolute; inset: 0; }
+  .copy { position: absolute; z-index: 2; left: max(24px, 6vw); top: 14%; max-width: 380px; pointer-events: none; }
+  .copy .k { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #8fb5ff; }
+  .copy h2 { font: 700 clamp(30px, 4.2vw, 52px)/1 'Arial Narrow', Arial, sans-serif; text-transform: uppercase; margin: .3em 0 .35em; letter-spacing: .01em; }
+  .copy p { font-size: 15px; line-height: 1.55; color: #c9d6ea; margin: 0; }
+  .fade { position: absolute; inset: 0; z-index: 1; pointer-events: none;
+          background: linear-gradient(90deg, rgba(3,19,46,.85), rgba(3,19,46,.35) 38%, rgba(3,19,46,0) 60%); }
+  @media (max-width: 760px) {
+    .band { height: 92vh; min-height: 560px; }
+    .copy { top: 22px; left: 20px; right: 20px; }
+    .copy p { font-size: 14px; }
+    .fade { background: linear-gradient(180deg, rgba(3,19,46,.92), rgba(3,19,46,.5) 30%, rgba(3,19,46,0) 46%); }
+  }
+  .band:has(.v3d-active) .copy, .band:has(.v3d-active) .fade { opacity: 0; }
+  .copy, .fade { transition: opacity .4s; }
+  .gap { padding: 40px 24px; text-align: center; color: #8fa7c9; font-size: 13px; }
+</style>
+</head>
+<body>
+<section class="band">
+  <div class="v3d" data-venue3d="../weymouth/3d/" data-mode="day">
+    <picture><source media="(max-width: 760px)" srcset="../weymouth/3d/still-day-750.webp"><img class="v3d-still" src="../weymouth/3d/still-day-1280.webp" alt="3D view of Weymouth Bay and Portland Harbour from the north"></picture>
+    <p class="v3d-credit" data-credit></p>
+  </div>
+  <div class="fade"></div>
+  <div class="copy"><span class="k">Venue guide</span><h2>Know the venue before you arrive</h2>
+    <p>Portland Harbour, Weymouth Bay, the cliffs to White Nothe and the White Horse, with the real heights and depths. Drag it round.</p></div>
+</section>
+<p class="gap">Night version</p>
+<section class="band">
+  <div class="v3d" data-venue3d="../weymouth/3d/" data-mode="night">
+    <picture><source media="(max-width: 760px)" srcset="../weymouth/3d/still-night-750.webp"><img class="v3d-still" src="../weymouth/3d/still-night-1280.webp" alt="Night view of Portland with the Bill lighthouse beam"></picture>
+    <p class="v3d-credit" data-credit></p>
+  </div>
+  <div class="fade"></div>
+  <div class="copy"><span class="k">Ready when you are</span><h2>Book your next camp</h2>
+    <p>Portland Bill light, four flashes every twenty seconds.</p></div>
+</section>
+<script>
+  fetch('../weymouth/3d/meta.json').then(r => r.json()).then(m => document.querySelectorAll('[data-credit]').forEach(p => p.textContent = m.credits));
+</script>
+<script type="module" src="venue3d.js?v=20261223a"></script>
+</body>
+</html>

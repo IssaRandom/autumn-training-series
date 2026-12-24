@@ -50,7 +50,9 @@
 .cx-hero-lede { margin: 20px 0 0; font-size: clamp(1.02rem, 1.6vw, 1.18rem); line-height: 1.6; color: #dbe6f6; }
 .cx-hero-lede b { color: #fff; }
 .cx-hero-credit { position: absolute; right: 12px; bottom: 74px; }
-.cx-status { display: inline-flex; align-items: center; gap: 8px; margin: 18px 0 0; padding: 7px 14px 7px 12px; border-radius: 999px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .22); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: .76rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+/* hero pill ("Booking open · On now") removed: James, 20 Dec. The hub's dark "Next up" pill stays. */
+.cx-status:not(.is-dark) { display: none; }
+.cx-status.is-dark { display: inline-flex; align-items: center; gap: 8px; margin: 18px 0 0; padding: 7px 14px 7px 12px; border-radius: 999px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .22); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: .76rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .cx-status b { color: #ffd27a; }
 .cx-status.is-dark { background: var(--info-bg); border-color: transparent; color: var(--info-tx); backdrop-filter: none; margin: 0 0 14px; }
 .cx-dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 0 0 rgba(61, 220, 132, .7); animation: cx-pulse 2s infinite; }
@@ -428,3 +430,11 @@
    overlap (--vv-gap from camps.js) and hide it properly while it's off, so no sliver shows. */
 .cx-bar { bottom: calc(12px + env(safe-area-inset-bottom) + var(--vv-gap, 0px)); visibility: hidden; opacity: 0; transition: transform .35s var(--ease), opacity .25s, visibility 0s linear .35s; }
 .cx-bar.is-on { visibility: visible; opacity: 1; transition: transform .35s var(--ease), opacity .25s, visibility 0s; }
+
+/* Finished camp (22 Dec 2026): Completed, no booking, next camp linked. .cx-live = only before it ends, .cx-done = only after. */
+.cx-page:not(.is-done) .cx-done, .cx-page.is-done .cx-live { display: none; }
+.cx-page.is-done .cx-status { display: inline-flex; align-items: center; margin: 18px 0 0; padding: 7px 14px; border-radius: 999px; background: #e3f7ef; color: #0b7a55; font-size: .76rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.cx-page.is-done .cx-dot, .cx-page.is-done .cx-status b { display: none; }
+.cx-bookcard-over { margin: 0 0 8px; color: var(--ink-2); }
+.cx-title .cx-nb { all: unset; white-space: nowrap; }
+.cx-bookcard-price.cx-done { text-transform: uppercase; }

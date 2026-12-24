@@ -16,3 +16,7 @@
 
 /script.js
   Cache-Control: public, max-age=0, must-revalidate
+
+# the 3D map files: kept for an hour, so a page that links to the guide can fetch them ahead (forecast.json is always re-checked by the page itself)
+/venues/weymouth/3d/*
+  Cache-Control: public, max-age=3600

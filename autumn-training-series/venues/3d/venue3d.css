@@ -1,0 +1,142 @@
+/* 3D venue model block (venue3d.js) */
+.v3d { position: relative; overflow: hidden; background: #03132e; }
+.v3d-still, .v3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+.v3d-canvas { opacity: 0; transition: opacity .8s ease; }
+.v3d-live .v3d-canvas { opacity: 1; }
+.v3d-labels { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .8s ease .3s; }
+.v3d-live .v3d-labels { opacity: 1; }
+.v3d-labels span {
+  position: absolute; left: 0; top: 0; white-space: nowrap; padding-bottom: 9px;
+  font: 700 11.5px/1 Montserrat, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase;
+  color: rgba(238, 243, 251, .92); text-shadow: 0 1px 3px rgba(3, 19, 46, .9), 0 0 10px rgba(3, 19, 46, .6);
+  transition: opacity .3s;
+}
+.v3d-labels span::after { /* leader down to the place */
+  content: ''; position: absolute; left: 50%; bottom: 1px; width: 1px; height: 7px; background: currentColor; opacity: .6;
+}
+.v3d-labels span::before { /* the dot on the place */
+  content: ''; position: absolute; left: calc(50% - 2px); bottom: -2px; width: 4px; height: 4px; border-radius: 50%;
+  background: currentColor; box-shadow: 0 0 0 1.5px rgba(3, 19, 46, .7);
+}
+.v3d-labels .gold { color: #ffca3a; }
+.v3d-credit { position: absolute; z-index: 2; right: 8px; bottom: 6px; font: 500 9.5px/1.3 Montserrat, system-ui, sans-serif; color: rgba(214, 226, 243, .55); max-width: 60%; text-align: right; }
+.v3d-credit a { color: inherit; }
+
+/* explore controls (14 Dec v2) */
+.v3d-mouse .v3d-canvas { cursor: grab; }
+.v3d-dragging .v3d-canvas { cursor: grabbing; }
+.v3d-ui { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 26px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; opacity: 0; transition: opacity .6s ease .4s; }
+.v3d-live .v3d-ui { opacity: 1; }
+.v3d-ui button { pointer-events: auto; font: 600 12px/1 Montserrat, system-ui, sans-serif; letter-spacing: .03em; color: #eef3fb;
+  background: rgba(3, 19, 46, .72); border: 1px solid rgba(143, 181, 255, .35); border-radius: 12px; padding: 9px 12px; cursor: pointer;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.v3d-ui button:hover { border-color: rgba(143, 181, 255, .8); }
+.v3d-ui button:focus-visible { outline: 2px solid #ffca3a; outline-offset: 2px; }
+.v3d-go { font-size: 13px; padding: 11px 16px; }
+.v3d-tools { display: none; flex-direction: column; gap: 8px; align-items: flex-start; }
+.v3d-spots, .v3d-pad { display: flex; flex-wrap: wrap; gap: 6px; }
+.v3d-pad button { min-width: 38px; font-size: 15px; }
+.v3d-pad .v3d-done { font-size: 12px; }
+.v3d-hint { margin: 0; font: 500 11px/1.3 Montserrat, system-ui, sans-serif; color: rgba(214, 226, 243, .75); text-shadow: 0 1px 3px rgba(3, 19, 46, .9); }
+/* mouse: tools always there, no Explore/Done; touch: Explore first, then tools + Done, page scroll paused inside */
+.v3d-mouse .v3d-go, .v3d-mouse .v3d-done { display: none; }
+.v3d-mouse .v3d-tools, .v3d-active .v3d-tools { display: flex; }
+.v3d-active .v3d-go { display: none; }
+.v3d .v3d-canvas { touch-action: pan-y; }
+.v3d.v3d-active .v3d-canvas { touch-action: none; }
+.v3d-active .v3d-credit { display: none; }
+@media (max-width: 760px) {
+  .v3d-ui { left: 10px; right: 0; bottom: 14px; gap: 6px; }
+  .v3d-tools { width: 100%; }
+  .v3d-spots { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-right: 10px; scrollbar-width: none; touch-action: pan-x; }
+  .v3d-spots::-webkit-scrollbar { display: none; }
+  .v3d-spots button { flex: none; }
+  .v3d-ui button { font-size: 11.5px; padding: 8px 10px; }
+  .v3d-pad button { min-width: 34px; font-size: 14px; }
+}
+
+/* swell chooser (15 Dec round 3): always there on the day model, the guide's three wind slices */
+.v3d-swell { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+.v3d-swell span { font: 700 10.5px/1 Montserrat, system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: rgba(214, 226, 243, .8); text-shadow: 0 1px 3px rgba(3, 19, 46, .9); margin-right: 2px; }
+.v3d-swell button[aria-pressed="true"] { background: #2f6fe0; border-color: #8fb5ff; }
+@media (max-width: 760px) { .v3d-swell button { padding: 7px 9px; } }
+.v3d-arrow { display: inline-flex; width: 26px; height: 26px; color: #fff; filter: drop-shadow(0 1px 3px rgba(3, 19, 46, .9)); }
+.v3d-arrow svg { width: 100%; height: 100%; }
+/* 15 Dec wind: the on/off toggle must not look like a picked slice */
+.v3d-swell .v3d-windt { margin-left: 4px; }
+.v3d-swell .v3d-windt[aria-pressed="true"] { background: rgba(238, 246, 255, .16); border-color: rgba(238, 246, 255, .6); }
+.v3d-swell .v3d-windt[aria-pressed="false"] { opacity: .65; }
+.v3d-swell button { white-space: nowrap; }
+@media (max-width: 760px) { .v3d-swell > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }   /* phones: the arrow + buttons carry it */
+/* 16 Dec: wind line colour key (CFD speed): blue slower, green the open-sea breeze, orange squeezed faster */
+.v3d-wkey { display: flex; align-items: center; gap: 5px; margin-left: 4px; font: 600 10.5px/1 Montserrat, system-ui, sans-serif; color: rgba(214, 226, 243, .85); text-shadow: 0 1px 3px rgba(3, 19, 46, .9); white-space: nowrap; }
+.v3d-wkey b { font-weight: 600; }
+.v3d-wkey i { width: 46px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #a8d9ff, #44d46a 50%, #ff8a1f); }
+.v3d-nowind .v3d-wkey { visibility: hidden; }
+@media (max-width: 760px) { .v3d-swell { flex-wrap: wrap; row-gap: 5px; } .v3d-wkey { order: 9; flex-basis: 100%; margin: 0 0 0 2px; } .v3d-wkey i { width: 40px; } }   /* phones: the key on its own line, never off screen */
+
+/* 21 Dec: clickable places out in the edge ring (meta.links): Poole Harbour -> camps */
+.v3d-links { z-index: 2; }
+.v3d-labels a.v3d-link { position: absolute; left: 0; top: 0; padding-bottom: 12px; text-align: center; text-decoration: none; white-space: nowrap;
+  color: #ffca3a; text-shadow: 0 1px 3px rgba(3, 19, 46, .9), 0 0 10px rgba(3, 19, 46, .6); transition: opacity .3s; }
+.v3d-link b { display: block; font: 700 11.5px/1 Montserrat, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+.v3d-link small { display: block; margin-top: 4px; font: 600 10.5px/1 Montserrat, system-ui, sans-serif; color: #eef3fb; }
+.v3d-link small::after { content: ' \2192'; }
+.v3d-link:hover b, .v3d-link:focus-visible b { text-decoration: underline; text-underline-offset: 3px; }
+.v3d-link:focus-visible { outline: 2px solid #ffca3a; outline-offset: 3px; border-radius: 4px; }
+.v3d-labels a.v3d-link::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 1px; height: 10px; background: currentColor; opacity: .7; }
+.v3d-labels a.v3d-link::before { content: ''; position: absolute; left: calc(50% - 3px); bottom: -3px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 1.5px rgba(3, 19, 46, .7); }
+/* 22 Dec: out of the picture, the link is a glass button at the side of the map, its arrow pointing at the place */
+.v3d-link i { display: none; }
+.v3d-labels a.v3d-link.is-off { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 14px; border-radius: 999px; color: #fff; text-shadow: 0 1px 2px rgba(3, 19, 46, .7); }
+.v3d-link.is-off i { order: -1; display: block; line-height: 0; color: #ffca3a; }
+.v3d-link.is-off b { font-size: 12.5px; letter-spacing: 0; text-transform: none; }
+.v3d-link.is-off small { display: none; }
+/* 21 Dec: live forecast readout next to the Now button */
+.v3d-fc { margin-left: 4px; font: 600 10.5px/1 Montserrat, system-ui, sans-serif; color: rgba(238, 243, 251, .9); text-shadow: 0 1px 3px rgba(3, 19, 46, .9); white-space: nowrap; }
+.v3d-fc:empty { display: none; }
+@media (max-width: 760px) { .v3d-swell { flex-wrap: wrap; } .v3d-fc { flex-basis: 100%; margin: 2px 0 0; } }
+/* 21 Dec: dragging the map with a mouse no longer selects (highlights) the labels and buttons */
+.v3d-mouse, .v3d-active { -webkit-user-select: none; user-select: none; }
+/* 21 Dec round 4: far link labels rise on a longer stalk at low tilts (--up set per frame) */
+.v3d-labels a.v3d-link { padding-bottom: calc(12px + var(--up, 0px)); }
+.v3d-labels a.v3d-link::after { height: calc(10px + var(--up, 0px)); }
+/* 21 Dec round 4: wind + waves panel (forecast times, compass that turns with the map, strength + height) */
+.v3d-cond { position: absolute; z-index: 4; right: 12px; top: 12px; width: 322px; max-width: calc(100% - 24px); padding: 10px 12px; border-radius: 12px;
+  background: rgba(3, 19, 46, .88); border: 1px solid rgba(143, 181, 255, .35); color: #eef3fb; font: 500 12px/1.35 Montserrat, system-ui, sans-serif; opacity: 0; transition: opacity .4s; }
+.v3d-live .v3d-cond { opacity: 1; }
+.v3d-cond[hidden] { display: none; }
+.v3d-cond button { font: 600 12px/1 Montserrat, system-ui, sans-serif; color: inherit; background: rgba(143, 181, 255, .12); border: 1px solid rgba(143, 181, 255, .35); border-radius: 12px; min-width: 40px; height: 40px; padding: 0 10px; cursor: pointer; }
+.v3d-cond button:hover { border-color: #8fb5ff; }
+.v3d-cond button:disabled { opacity: .4; cursor: default; }
+.v3d-cond [data-step] { font-size: 22px; padding-bottom: 3px; }
+.v3d-cond :focus-visible { outline: 2px solid #ffca3a; outline-offset: 2px; }
+.v3d-when { display: flex; align-items: center; gap: 6px; }
+.v3d-when b { flex: 1; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+.v3d-cond input[type="range"] { width: 100%; height: 26px; margin: 0; accent-color: #8fb5ff; cursor: pointer; touch-action: none; }
+.v3d-cond.own .v3d-time { opacity: .5; }
+.v3d-set { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 12px; align-items: center; margin: 4px 0 6px; }
+.v3d-dial { width: 128px; height: 128px; display: block; cursor: grab; touch-action: none; }
+.v3d-dial:active { cursor: grabbing; }
+.v3d-dial .bg { fill: rgba(143, 181, 255, .1); }
+.v3d-dial .in { fill: none; stroke: rgba(143, 181, 255, .3); }
+.v3d-dial .ticks line { stroke: rgba(214, 226, 243, .5); stroke-width: 1.2; }
+.v3d-dial text { font: 700 11px/1 Montserrat, system-ui, sans-serif; fill: #eef3fb; text-anchor: middle; dominant-baseline: central; }
+.v3d-dial .hit { fill: transparent; }
+.v3d-dial .wd path { fill: #ffca3a; }
+.v3d-dial .wv path { fill: #6db2ff; }
+.v3d-dial .wv line { stroke: #6db2ff; stroke-width: 3; stroke-linecap: round; }
+.v3d-vals { display: grid; gap: 4px; }
+.v3d-vals span { display: block; color: #ffca3a; font-weight: 700; }
+.v3d-vals .wv span { color: #6db2ff; }
+.v3d-vals i { font-style: normal; color: #eef3fb; }
+.v3d-vals b { display: block; color: #eef3fb; font-weight: 600; font-variant-numeric: tabular-nums; }
+.v3d-src { display: block; font-size: 11px; color: rgba(214, 226, 243, .8); }
+.v3d-src a { color: inherit; }
+.v3d-cond [data-now][aria-pressed="true"] { background: #2f6fe0; border-color: #8fb5ff; }
+.v3d-more { display: none; }
+@media (max-width: 760px) {   /* phones: times only, the compass opens on a tap, so the map stays in view */
+  .v3d-cond { left: 12px; width: auto; }
+  .v3d-cond .v3d-more { display: block; width: 100%; margin: 2px 0 6px; }
+  .v3d-cond:not(.more) .v3d-set { display: none; }
+}

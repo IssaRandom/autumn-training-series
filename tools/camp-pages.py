@@ -3,7 +3,8 @@
 Run from the repo root:  python tools/camp-pages.py   then   python tools/seo-head.py
 Every word on the page comes from data/camps.js and data/events.js (the same text as the homepage
 "dates" panel), so nothing is reworded. A camp gets a page when its entry in camps.js has a "slug".
-Finished camps are skipped (their old page stays until it is archived by hand).
+Finished camps keep their page (Camp Reports live there) but it says Completed, hides booking and links the
+next camp: camps.js does it on the day, and a re-run writes it into the page. They leave the hub and sitemap.
 Also rewrites the camp lines in sitemap.xml.
 """
 import datetime, html, json, os, re, urllib.parse
@@ -47,15 +48,15 @@ def deadline_html(f, d):
     """Deadline line that never goes stale: written for today, and the small script on the page swaps it on the day."""
     late = late_date(f, d)
     if not late:
-        return f'<p class="camp-deadline">{e(d["deadline"])}</p>'
+        return f'<p class="camp-deadline cx-live">{e(d["deadline"])}</p>'
     now = late_text(f) if TODAY > late else d["deadline"]
-    return f'<p class="camp-deadline" data-late="{late}" data-late-text="{e(late_text(f))}">{e(now)}</p>'
+    return f'<p class="camp-deadline cx-live" data-late="{late}" data-late-text="{e(late_text(f))}">{e(now)}</p>'
 
 
 e = lambda s: html.escape(s, quote=True)
 
 
-def load():
+def load(past=False):
     ev = open(os.path.join(ROOT, "data", "events.js"), encoding="utf-8").read()
     det = open(os.path.join(ROOT, "data", "camps.js"), encoding="utf-8").read()
     details = json.loads(det[det.index("{", det.index("BTS_CAMP_DETAILS")):det.rstrip().rstrip(";").rindex("}") + 1])
@@ -67,7 +68,7 @@ def load():
         rigs = re.search(r"rigs: \[([^\]]*)\]", line)
         f["rigs"] = [r.strip() for r in rigs.group(1).split(",") if r.strip()] if rigs else []
         d = details.get(f.get("id"))
-        if d and d.get("slug") and f["end"] >= TODAY:
+        if d and d.get("slug") and (f["end"] < TODAY) == past:
             out.append((f, d))
     return out
 
@@ -233,23 +234,58 @@ def ask_band(up, text_q):
     </section>"""
 
 
-def page(f, d, nxt=None):
+# Camp Reports (password-locked notes + photos per date, built by tools/recap/camp_notes.py, shown by camps/report.js).
+# Once camps/<slug>/report/data.json exists the page gets a hero button, the section under the at-a-glance strip,
+# and its styles/scripts (James, 20 Dec 2026: the main thing families come to the page for during and after a camp).
+REPORT_CTA = ('<a class="btn dr-cta" href="#camp-reports" data-dr-cta hidden>Camp Reports <small>Notes and photos</small> '
+              '<span aria-hidden="true">↓</span></a>\n          ')
+REPORT_SEC = ('\n    <section class="dr" id="camp-reports" data-report="report/" data-camp="{camp}" data-slug="{slug}" aria-labelledby="dr-h" hidden>'
+              '<div class="wrap"><div class="dr-top"><h2 id="dr-h">Camp Reports</h2><div class="dr-hl" data-dr-hl></div></div>'
+              '<div data-dr-body></div></div></section>\n')
+REPORT_WHO = ('\n          <div class="dr-crew"><h3 class="cx-h3">Who\u2019s on the camp</h3><div data-dr-who data-camp="{camp}"></div></div>')
+REPORT_HEAD = '\n  <link rel="stylesheet" href="../../camps/report.css?v={stamp}">'
+REPORT_JS = ('<script src="../../booking/config.js?v={stamp}"></script>\n  <script src="../../booking/api.js?v={stamp}"></script>\n  '
+             '<script src="../../camps/report.js?v={stamp}" defer></script>\n  ')
+
+
+def meta_desc(name, f, d, rigs):
+    """Whole sentences only, never cut off mid-sentence (Google shows about 155 characters)."""
+    rest = f"{rigs.replace(' and ILCA ', ' and ')} training at {f['venue']}, {d['date']}. {d['price']}. Coached by "
+    for lead in (f"{name}: {NUM_WORDS.get(days_n(f), str(days_n(f))).lower()} days of ", f"{name}: "):
+        for who in ("British Sailing Squad sailors James Foster and Kai Wolgram.", "James Foster and Kai Wolgram."):
+            if len(lead + rest + who) <= 160:
+                return lead + rest + who
+    raise SystemExit(f"meta description too long for {d['slug']}")
+
+
+def next_info(ev, href, name):
+    dd, mon = when(ev)
+    img, cred = VENUE_PHOTOS.get(ev["venue"], ("", ""))
+    return {"start": ev["start"], "href": href, "dd": dd, "mon": mon, "name": name, "img": img and "../../" + img,
+            "credit": re.sub(r"<[^>]+>", "", cred), "meta": f"{TOWNS.get(ev['venue'], ev['venue'])} · {days_n(ev)} days"}
+
+
+# Sets is-done before anything is drawn, so a finished camp never flashes its Book button (?asof=2027-01-15 previews a date).
+DONE_JS = ('<script>(function(b){var a=/[?&]asof=(\\d{4}-\\d\\d-\\d\\d)/.exec(location.search),d=new Date(),p=function(n){return(n<10?"0":"")+n};'
+           'if(b.dataset.end<(a?a[1]:d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())))b.classList.add("is-done")})(document.body)</script>')
+
+
+def page(f, d, later=()):
     """One camp page, built as an advert for the camp (design pass 12 Dec)."""
     rigs = " and ".join(f"ILCA {r}" for r in f["rigs"]) or "ILCA"
     rigs_short = "ILCA " + " & ".join(f["rigs"]) if f["rigs"] else "ILCA"
     addr, guide = VENUE_INFO.get(f["venue"], (f["venue"], None))
     town = TOWNS.get(f["venue"], f["venue"])
     name = d["title"].replace("Winter Training Series - ", "")
+    has_report = os.path.exists(os.path.join(ROOT, "camps", d["slug"], "report", "data.json"))
     series = "Winter Training Series" if d.get("season") == "winter" else "Summer 2027 · the road to Volos"
     short = re.sub(r"\s*\b(19|20)\d\d\b", "", d["date"])
     short = re.sub(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b", r"\1", short)
     title = f"{name}, {short} | {rigs.replace(' and ILCA ', ' & ')}, {town}"
     if len(title) > 60:
         title = f"{name} | {rigs.replace(' and ILCA ', ' & ')} training, {town}"
-    desc = (f"{d['title']}: {rigs} training at {f['venue']}, {d['date']}. {d['price']}. "
-            f"Coached by James Foster and Kai Wolgram. {d['intro']}")
-    if len(desc) > 160:
-        desc = desc[:157].rsplit(" ", 1)[0] + "…"
+    desc = meta_desc(name, f, d, rigs)
+    done = f["end"] < TODAY
     ph = d.get("photo") or "fleet"
     n = days_n(f)
     dd, mon = when(f)
@@ -271,24 +307,25 @@ def page(f, d, nxt=None):
       </div>
     </section>""" if vimg else ""
     summer_link = '<a href="../../advice/road-to-volos/">The road to Volos: the whole summer programme</a>\n        ' if d.get("season") == "summer" else ""
-    nxt_html = ""
-    if nxt:
-        nf, nhref, nname = nxt
-        ndd, nmon = when(nf)
-        nimg, ncred = VENUE_PHOTOS.get(nf["venue"], (None, ""))
-        nimg = f'<img src="../../{nimg}" alt="" loading="lazy" decoding="async"><span class="cx-credit cx-next-credit">{re.sub(r"<[^>]+>", "", ncred)}</span>' if nimg else ""
+    nxt_html, nx = "", later[0] if later else None
+    if nx:
+        nimg = f'<img src="{nx["img"]}" alt="" loading="lazy" decoding="async"><span class="cx-credit cx-next-credit">{nx["credit"]}</span>' if nx["img"] else ""
         nxt_html = f"""
     <section class="cx-nextwrap" aria-label="Next camp">
       <div class="wrap">
-        <a class="cx-next" href="{nhref}">{nimg}
+        <a class="cx-next" href="{nx["href"]}">{nimg}
           <span class="cx-next-k">Next camp</span>
-          <span class="cx-next-date"><b>{e(ndd)}</b> {e(nmon)}</span>
-          <span class="cx-next-name">{e(nname)}</span>
-          <span class="cx-next-meta">{e(TOWNS.get(nf["venue"], nf["venue"]))} · {days_n(nf)} days <span aria-hidden="true">→</span></span>
+          <span class="cx-next-date"><b>{e(nx["dd"])}</b> {e(nx["mon"])}</span>
+          <span class="cx-next-name">{e(nx["name"])}</span>
+          <span class="cx-next-meta">{e(nx["meta"])} <span aria-hidden="true">→</span></span>
         </a>
       </div>
-    </section>"""
-    return head(title, desc, "../../") + f"""<body class="cx cx-page" data-start="{f['start']}">
+    </section>
+    <script type="application/json" data-later-camps>{json.dumps(list(later), ensure_ascii=False).replace("<", "\\u003c")}</script>"""
+    nx_href, nx_text = (nx["href"], f"Next camp: {nx['dd']} {nx['mon']}") if nx else ("../", "See all camps")
+    nx_btn = f'<a class="btn btn-accent cx-btn-book cx-done" href="{nx_href}" data-next-btn><span data-next-text>{e(nx_text)}</span> <span aria-hidden="true">→</span></a>'
+    return report(has_report, f, d, head(title, desc, "../../", REPORT_HEAD.format(stamp=STAMP)) + f"""<body class="cx cx-page{' is-done' if done else ''}" data-start="{f['start']}" data-end="{f['end']}">
+{DONE_JS}
 {nav_html("../../")}
   <main id="main">
     <section class="cx-hero" aria-labelledby="cx-title">
@@ -296,12 +333,13 @@ def page(f, d, nxt=None):
       <div class="wrap cx-hero-in">
         <a class="cx-back" href="../#{d['slug']}"><span aria-hidden="true">←</span> Back to all camps</a>
         <p class="cx-eyebrow">{e(series)}</p>
-        <h1 id="cx-title" class="cx-title">{e(name)}</h1>
-        <p class="cx-status" data-countdown><span class="cx-dot" aria-hidden="true"></span><span data-countdown-text>Booking open</span>{' · <b>Venue TBC</b>' if provisional else ''}</p>
+        <h1 id="cx-title" class="cx-title">{e(name).replace("Half-Term", '<span class="cx-nb">Half-Term</span>')}</h1>
+        <p class="cx-status" data-countdown><span class="cx-dot" aria-hidden="true"></span><span data-countdown-text>{'Completed' if done else 'Booking open'}</span>{' · <b>Venue TBC</b>' if provisional else ''}</p>
         <p class="cx-hero-lede">{e(d['intro'])}</p>
         <div class="cx-ctas">
-          <a class="btn btn-accent cx-btn-book" href="/book/?camp={e(f['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
-          <a class="btn cx-btn-wa" href="{WHATSAPP}?text={ask_q}" target="_blank" rel="noopener">Ask James a question</a>
+          {REPORT_CTA if has_report else ""}<a class="btn btn-accent cx-btn-book cx-live" href="/book/?camp={e(f['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
+          {nx_btn}
+          <a class="btn cx-btn-wa cx-live" href="{WHATSAPP}?text={ask_q}" target="_blank" rel="noopener">Ask James a question</a>
         </div>
       </div>
       <p class="cx-credit cx-hero-credit">{PHOTO_CREDIT_JF}</p>
@@ -327,12 +365,15 @@ def page(f, d, nxt=None):
           <ul class="cx-tiles">{tiles}</ul>
           <p class="cx-suit"><strong>Suitable for:</strong> ILCA 4 and 6 sailors, primarily those racing nationally with international aspirations.</p>
         </div>
-        <aside class="cx-bookcard" aria-label="Book this camp">
+        <aside class="cx-bookcard" aria-label="Booking">
           <p class="cx-bookcard-k">{e(d['date'])}</p>
-          <p class="cx-bookcard-price">{e(d['price'])} <small>per sailor</small></p>
+          <p class="cx-bookcard-price cx-done">Completed</p>
+          <p class="cx-bookcard-price cx-live">{e(d['price'])} <small>per sailor</small></p>
           <p class="cx-bookcard-meta">{n} coached days · {e(town)} · {e(rigs)}</p>
           {deadline_html(f, d)}
-          <a class="btn btn-accent cx-btn-book" href="/book/?camp={e(f['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
+          <p class="cx-bookcard-over cx-done">This camp has finished.</p>
+          {nx_btn}
+          <a class="btn btn-accent cx-btn-book cx-live" href="/book/?camp={e(f['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
           <p class="cx-bookcard-or">Questions first? Both open WhatsApp:</p>
           <div class="cx-wa-pair">
             <a class="btn cx-btn-wa" href="{INFO_GROUP}" target="_blank" rel="noopener">{GROUP_ICON}Join the info group</a>
@@ -353,11 +394,20 @@ def page(f, d, nxt=None):
     </nav>
   </main>
 
-  <div class="cx-bar" data-bookbar aria-hidden="true">
+  <div class="cx-bar cx-live" data-bookbar aria-hidden="true">
     <span><b>{e(d['price'])}</b> · {e(dd)} {e(mon)}</span>
     <a class="btn btn-accent" href="/book/?camp={e(f['id'])}" tabindex="-1">Book</a>
   </div>
-""" + foot_html("../../")
+""" + foot_html("../../"))
+
+
+def report(on, f, d, html_):
+    """Who's on the camp under What to expect and the scripts on EVERY camp page (James, 21 Dec 2026: families liked
+    seeing who's booked); the Camp Reports section under the at-a-glance strip only once the camp has reports."""
+    if on:
+        html_ = html_.replace('    <section class="cx-body">', REPORT_SEC.format(camp=e(f["id"]), slug=e(d["slug"])) + '    <section class="cx-body">', 1)
+    html_ = re.sub(r'(<p class="cx-suit">.*?</p>)', lambda m: m.group(1) + REPORT_WHO.format(camp=e(f["id"])), html_, count=1)
+    return html_.replace('<script src="../../camps/camps.js', REPORT_JS.format(stamp=STAMP) + '<script src="../../camps/camps.js', 1)
 
 
 def load_all_details():
@@ -427,7 +477,7 @@ def hub(camps):
             n = days_n(f)
             ph = d.get("photo") or "fleet"
             name = d["title"].replace("Winter Training Series - ", "")
-            tag = '<span class="cx-pill is-next">Next up</span>' if nxt and f["id"] == nxt["id"] else ('<span class="cx-pill">Half-term</span>' if f["id"] == "winterFebruary" else "")
+            tag = '<span class="cx-pill is-next">Next up</span>' if nxt and f["id"] == nxt["id"] else ""
             wi = len(cards) + 1
             cards.append(f"""
           <li class="cx-stop" id="{d['slug']}" data-stop data-start="{f['start']}" data-end="{f['end']}" data-when="{e(dd)} {e(mon)}">
@@ -533,7 +583,7 @@ def hub(camps):
         <nav class="cx-crumbs" aria-label="Breadcrumb"><a href="../">Home</a> <span aria-hidden="true">/</span> Training camps</nav>
         <p class="cx-eyebrow">ILCA 4 &amp; 6 · Poole · Weymouth · the road to Volos</p>
         <h1 id="cx-title" class="cx-title"><span>ILCA 4 &amp; 6</span> Training camps</h1>
-        <p class="cx-hero-lede"><b>The same two British Sailing Squad coaches, every camp.</b> For ILCA 4 and 6 sailors with national and international ambition.</p>
+        <p class="cx-hero-lede"><b>The same two British Sailing Squad coaches, every camp.</b> For ILCA (Laser) 4 and 6 sailors with national and international ambition.</p>
         <div class="cx-faces">
           <span class="cx-faces-pics" aria-hidden="true"><img src="../{COACHES[0][2]}" alt="" style="object-position:{COACHES[0][5]}"><img src="../{COACHES[1][2]}" alt="" style="object-position:{COACHES[1][5]}"></span>
           <span>Coached by <b>Kai Wolgram</b> &amp; <b>James Foster</b></span>
@@ -631,14 +681,13 @@ def main():
             order.append((ev, "../" + det[ev["id"]]["slug"] + "/", det[ev["id"]]["title"].replace("Winter Training Series - ", "")))
         elif ev["id"] == "volos-support":
             order.append((ev, "../volos-worlds-2027/", "ILCA 6 Youth Worlds coaching package"))
-    ids = [o[0]["id"] for o in order]
-    for f, d in camps:
-        i = ids.index(f["id"]) if f["id"] in ids else -1
-        nxt = order[i + 1] if 0 <= i < len(order) - 1 else None
+    later = [next_info(*o) for o in order]
+    for f, d in load(past=True) + camps:
         folder = os.path.join(ROOT, "camps", d["slug"])
         os.makedirs(folder, exist_ok=True)
-        open(os.path.join(folder, "index.html"), "w", encoding="utf-8", newline="\n").write(page(f, d, nxt))
-        urls.append(f"{SITE}/camps/{d['slug']}/")
+        open(os.path.join(folder, "index.html"), "w", encoding="utf-8", newline="\n").write(page(f, d, [x for x in later if x["start"] > f["start"]]))
+        if f["end"] >= TODAY:
+            urls.append(f"{SITE}/camps/{d['slug']}/")
         print("wrote camps/" + d["slug"] + "/")
     # hand-built camp pages (not generated here) stay in the sitemap
     for slug in HAND_BUILT:
