@@ -313,11 +313,11 @@ main:has(> .dr:not([hidden])) > .wrap:has(> .cx-hud) { background: #03132e; box-
   transition: max-width .6s cubic-bezier(.4, 0, .1, 1), margin .6s cubic-bezier(.4, 0, .1, 1), opacity .25s; }
 /* the first visits: a white pill with its name on, so nobody misses it (easy.js takes .easy-new off) */
 .easy-new .dr-aa, .easy-new .dr-aa:hover { background: #fff; color: #0a1830; }
-.easy-new .dr-aa span { max-width: 104px; margin: 0 15px 0 7px; opacity: 1; } .easy-new .dr-aa i { margin-left: 14px; }
+.easy-new .dr-aa span { max-width: 120px; margin: 0 15px 0 7px; opacity: 1; } .easy-new .dr-aa i { margin-left: 14px; }
 .dr-aa i { transition: margin .6s cubic-bezier(.4, 0, .1, 1); }
 /* phones: in a day's header it hangs just below the bar and slides up beside close when it shrinks, so the title and the bar never move */
 @media (max-width: 640px) { .dr-oh .dr-aa { transition: transform 560ms cubic-bezier(.3, 1.6, .5, 1), translate .6s cubic-bezier(.4, 0, .1, 1), margin .6s cubic-bezier(.4, 0, .1, 1), background .5s, color .5s; }
-  .easy-new .dr-oh .dr-aa { margin-left: -106px; translate: 56px 98px; box-shadow: 0 6px 20px rgba(2, 13, 32, .45); }
+  .easy-new .dr-oh .dr-aa { margin-left: -119px; translate: 56px 98px; box-shadow: 0 6px 20px rgba(2, 13, 32, .45); }
   .dr-fanwrap .dr-dl { transition: opacity .4s .3s, visibility 0s; } .easy-new .dr-oh:has(.dr-aa) ~ .dr-fanwrap .dr-dl { opacity: 0; visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .dr-aa, .dr-aa i, .dr-aa span { transition: none !important; } }
 .easy .dr-aa, .easy .dr-aa:hover { background: #ffe27a; color: #0a1830; }
