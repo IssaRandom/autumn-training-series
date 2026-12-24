@@ -143,6 +143,10 @@
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
   phone.addEventListener ? phone.addEventListener("change", sync) : phone.addListener(sync);
+  /* and it goes back when focus leaves, so past events stay dimmed and the 3D map's labels and tools can still fade */
+  addEventListener("focusout", e => {
+    document.querySelectorAll(".kb-in").forEach(el => { if (!el.contains(e.relatedTarget)) el.classList.remove("kb-in"); });
+  });
   addEventListener("focusin", e => {
     for (let el = e.target; el && el !== document.body; el = el.parentElement) {
       if (parseFloat(getComputedStyle(el).opacity) < .95) el.classList.add("kb-in");
