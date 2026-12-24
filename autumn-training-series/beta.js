@@ -237,7 +237,7 @@
         return `<a class="next-camp" ${campLink(e)}><span class="next-camp-date">${C.MONTHS_LONG[s.getMonth()].slice(0, 3)}<b>${dd}</b></span><span class="next-camp-body"><strong>${C.esc(e.name)}</strong><small>${C.esc(e.venue)} · ${when(e)}</small></span></a>`;
       }).join("");
       nextWrap.hidden = false;
-    }
+    } else nextWrap.hidden = true;
   }
 
   /* ---------- Calendar teaser: 8-week strip from this Monday ---------- */

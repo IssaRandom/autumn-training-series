@@ -378,6 +378,9 @@
 .cx-home-stops .cx-pill.is-low { background: #ffd27a; color: #3a2600; }
 .cx-places:empty { display: none; }
 .cx-home-more { max-width: 880px; margin-top: 26px; padding-left: 64px; }
+.cx-home-volos { max-width: 880px; margin: 14px 0 0; padding-left: 64px; font-size: .95rem; color: var(--muted); }
+.cx-home-volos a { color: var(--blue-300); font-weight: 700; }
+@media (max-width: 640px) { .cx-home-volos { padding-left: 0; } }
 @media (max-width: 640px) { .cx-home-more { padding-left: 0; } .cx-home-more .btn { width: 100%; justify-content: center; } }
 
 .ax-card { position: relative; justify-content: flex-end; min-height: 250px; border: 0; color: #fff; isolation: isolate; }
