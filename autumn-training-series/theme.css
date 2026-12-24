@@ -111,7 +111,7 @@ html[data-theme="dark"] .cx-stops.is-light .cx-stop-pin { border-color: #35517f;
 html[data-theme="dark"] .cx-stops.is-light .cx-stop.is-lit .cx-stop-pin, html[data-theme="dark"] .vl-stop.is-lit .vl-pin { background: var(--blue-600); }
 html[data-theme="dark"] .cx-stops.is-light .cx-stop.is-done .cx-stop-pin { background: #0b7a55; }
 html[data-theme="dark"] :is(.cx-pill.is-done, .cx-stops.is-light .cx-pill.is-done, .cx-page.is-done .cx-status) { background: var(--ok-bg); color: #6ee7b7; }
-html[data-theme="dark"] :is(.cx main, .cx-home-light) :is(.cx-kicker, .cx-bookcard-k, .cx-textlink, .cx-past-open, .dr-link, .cx-stops.is-light .cx-stop-go, .cx-stops.is-light .cx-stop-k) { color: #8fb5ff; }
+html[data-theme="dark"] :is(.cx main, .cx-home-light) :is(.cx-kicker, .cx-bookcard-k, .cx-textlink, .cx-facts dd a, .cx-past-open, .dr-link, .cx-stops.is-light .cx-stop-go, .cx-stops.is-light .cx-stop-k) { color: #8fb5ff; }
 html[data-theme="dark"] .btn.cx-btn-line:hover { border-color: #8fb5ff; color: #8fb5ff; }
 html[data-theme="dark"] .camp-deadline { background: var(--warn-bg); color: var(--warn-tx); }
 html[data-theme="dark"] .dr-who-note { color: var(--muted); }
