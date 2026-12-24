@@ -24,6 +24,14 @@
   /* A finished camp's own page (is-done is set at the top of <body>): Completed, no booking, and the next camp that hasn't started. */
   const over = document.body.classList.contains("is-done");
   if (over) {
+    /* Not in the page until the camp ends, because Google reads hidden text. A page rebuilt after the camp already has them. */
+    if (!document.querySelector(".cx-done")) {
+      const add = (sel, html) => document.querySelector(sel)?.insertAdjacentHTML("beforebegin", html);
+      const next = '<a class="btn btn-accent cx-btn-book cx-done" href="../" data-next-btn><span data-next-text>See all camps</span> <span aria-hidden="true">→</span></a>';
+      add(".cx-ctas .cx-btn-wa", next);
+      add(".cx-bookcard-price", '<p class="cx-bookcard-price cx-done">Completed</p>');
+      add(".cx-bookcard .cx-btn-book", '<p class="cx-bookcard-over cx-done">This camp has finished.</p>' + next);
+    }
     const data = document.querySelector("[data-later-camps]");
     const nx = data && JSON.parse(data.textContent).find(c => c.start > today);
     document.querySelectorAll("[data-next-btn]").forEach(a => {

@@ -372,6 +372,11 @@ def page(f, d, later=()):
     <script type="application/json" data-later-camps>{json.dumps(list(later), ensure_ascii=False).replace("<", "\\u003c")}</script>"""
     nx_href, nx_text = (nx["href"], f"Next camp: {nx['dd']} {nx['mon']}") if nx else ("../", "See all camps")
     nx_btn = f'<a class="btn btn-accent cx-btn-book cx-done" href="{nx_href}" data-next-btn><span data-next-text>{e(nx_text)}</span> <span aria-hidden="true">→</span></a>'
+    # Only on a finished camp: Google reads hidden text, and quoted "Completed" for a camp still to come (24 Dec 2026).
+    # Until the page is rebuilt after the camp, camps.js adds these lines on the day.
+    done_btn = f"          {nx_btn}\n" if done else ""
+    done_price = '          <p class="cx-bookcard-price cx-done">Completed</p>\n' if done else ""
+    done_over = f'          <p class="cx-bookcard-over cx-done">This camp has finished.</p>\n{done_btn}' if done else ""
     return report(has_report, f, d, head(title, desc, "../../", REPORT_HEAD.format(stamp=STAMP)) + f"""<body class="cx cx-page{' is-done' if done else ''}" data-start="{f['start']}" data-end="{f['end']}">
 {DONE_JS}
 {nav_html("../../")}
@@ -386,8 +391,7 @@ def page(f, d, later=()):
         <p class="cx-hero-lede">{e(d['intro'])}</p>
         <div class="cx-ctas">
           {REPORT_CTA if has_report else ""}<a class="btn btn-accent cx-btn-book cx-live" href="/book/?camp={e(f['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
-          {nx_btn}
-          <a class="btn cx-btn-wa cx-live" href="{WHATSAPP}?text={ask_q}" target="_blank" rel="noopener">Ask James a question</a>
+{done_btn}          <a class="btn cx-btn-wa cx-live" href="{WHATSAPP}?text={ask_q}" target="_blank" rel="noopener">Ask James a question</a>
         </div>
       </div>
       <p class="cx-credit cx-hero-credit">{e(d.get("credit") or PHOTO_CREDIT_JF)}</p>
@@ -416,13 +420,10 @@ def page(f, d, later=()):
         </div>
         <aside class="cx-bookcard" aria-label="Booking">
           <p class="cx-bookcard-k">{e(d['date'])}</p>
-          <p class="cx-bookcard-price cx-done">Completed</p>
-          <p class="cx-bookcard-price cx-live">{e(d['price'])} <small>per sailor</small></p>
+{done_price}          <p class="cx-bookcard-price cx-live">{e(d['price'])} <small>per sailor</small></p>
           <p class="cx-bookcard-meta">{n} coached days · {e(town)} · {e(rigs)}</p>
           {deadline_html(f, d)}
-          <p class="cx-bookcard-over cx-done">This camp has finished.</p>
-          {nx_btn}
-          <a class="btn btn-accent cx-btn-book cx-live" href="/book/?camp={e(f['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
+{done_over}          <a class="btn btn-accent cx-btn-book cx-live" href="/book/?camp={e(f['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
           <p class="cx-bookcard-or">Questions first? Both open WhatsApp:</p>
           <div class="cx-wa-pair">
             <a class="btn cx-btn-wa" href="{INFO_GROUP}" target="_blank" rel="noopener">{GROUP_ICON}Join the info group</a>
