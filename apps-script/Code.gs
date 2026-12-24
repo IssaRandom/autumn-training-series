@@ -347,15 +347,19 @@ function whoIsGoing_(email, campId) {
  * count down from 6 until 4 sailors are in (a group can run), then hold at "2 places left".
  * Sailors counted = signups_offline (booked via the Google Form / WhatsApp, typed in by hand) + online bookings.
  * second_group = Y shows "Second group forming". waitlist = Y shows "Waiting list only" and new bookings go in as Waitlist.
- * capacity is no longer used. Returns 0 only when waitlist = Y. */
+ * capacity = a number (James, 24 Dec 2026) caps the camp: the real places left are shown, and once that many
+ * sailors are in, new bookings go in as Waitlist. Blank = no cap, the rule above. */
+function capacity_(camp) { const c = Math.floor(Number(camp.capacity)); return c > 0 ? c : 0; }
 function placesLeft_(camp, bookings) {
   if (yes_(camp.waitlist)) return 0;
   const online = bookings.filter(b => b.camp_id === camp.camp_id && ACTIVE(b.status) && b.status !== 'Waitlist').length;
   const n = (Number(camp.signups_offline) || 0) + online;
+  const cap = capacity_(camp);
+  if (cap) return Math.max(0, cap - n);
   return n < 4 ? 6 - n : 2;
 }
 function placesLabel_(camp, left) {
-  if (yes_(camp.waitlist)) return 'Waiting list only';
+  if (yes_(camp.waitlist) || left === 0) return 'Waiting list only';
   if (yes_(camp.second_group)) return 'Second group forming';
   return `${left} ${left === 1 ? 'place' : 'places'} left`;
 }
@@ -926,7 +930,7 @@ function campOut_(c, bookings) {
   const t = terms_(c, new Date());
   return { camp_id: c.camp_id, title: c.title, start: iso_(c.start), end: iso_(c.end), venue: c.venue, price: Number(c.price || 0),
     late_fee: Number(c.late_fee || 0), late_now: t.late, price_now: Number(c.price || 0) + t.fee, payment_due_now: iso_(t.due),
-    places_left: left, places_label: placesLabel_(c, left), full: left === 0 };
+    places_left: left, places_label: placesLabel_(c, left), full: left === 0, capped: capacity_(c) > 0 };
 }
 /* What a booking made on `now` costs and when it must be paid (see PAY_DAYS). */
 function terms_(camp, now) {

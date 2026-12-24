@@ -198,22 +198,31 @@ def foot_html(up):
 """
 
 
-def coaches_html(up, heading_tag="h2"):
+def coaches_html(up, heading_tag="h2", only=None):
+    """only = the camp's own "coaches" list in data/camps.js, for a camp one of us can't make."""
+    crew = [c for c in COACHES if not only or c[0] in only]
+    solo = len(crew) == 1
+    kicker = "Your coach" if solo else "Your coaches, every camp"
+    names = " &amp; ".join(e(c[0]) for c in crew)
+    line = ("A current British Sailing Squad sailor. A clear, modern and technically detailed approach to coaching." if solo
+            else "Two current British Sailing Squad sailors. One shared approach to clear, modern and technically detailed coaching.")
+    about = f"Read about {e(crew[0][0].split()[0])}" if solo else "Read about the coaches"
+    where = f"#coach-{crew[0][0].split()[0].lower()}" if solo else "#about"
     cards = "".join(f"""
         <a class="cx-coach" href="{up}#coach-{n.split()[0].lower()}" aria-label="About {e(n)}">
           <img src="{up}{img}" alt="Coach {e(n)}" width="{w}" height="{h}" loading="lazy" decoding="async" style="object-position:{fp}">
           <span class="cx-coach-cap"><small>{e(r)}</small><b>{e(n)}</b><span class="cx-coach-more">About {e(n.split()[0])} <span aria-hidden="true">→</span></span></span>
-        </a>""" for n, r, img, w, h, fp in COACHES)
+        </a>""" for n, r, img, w, h, fp in crew)
     return f"""
     <section class="cx-coaches" aria-labelledby="cx-coaches-h">
       <div class="wrap cx-coaches-in">
         <div class="cx-coaches-copy">
-          <p class="cx-kicker">Your coaches, every camp</p>
-          <{heading_tag} id="cx-coaches-h" class="cx-h">Kai Wolgram &amp; James Foster</{heading_tag}>
-          <p>Two current British Sailing Squad sailors. One shared approach to clear, modern and technically detailed coaching.</p>
-          <a class="cx-textlink" href="{up}#about">Read about the coaches <span aria-hidden="true">→</span></a>
+          <p class="cx-kicker">{kicker}</p>
+          <{heading_tag} id="cx-coaches-h" class="cx-h">{names}</{heading_tag}>
+          <p>{line}</p>
+          <a class="cx-textlink" href="{up}{where}">{about} <span aria-hidden="true">→</span></a>
         </div>
-        <div class="cx-coach-pair">{cards}
+        <div class="cx-coach-pair{" is-solo" if solo else ""}">{cards}
         </div>
       </div>
     </section>"""
@@ -253,7 +262,7 @@ def meta_desc(name, f, d, rigs):
     """Whole sentences only, never cut off mid-sentence (Google shows about 155 characters)."""
     rest = f"{rigs.replace(' and ILCA ', ' and ')} training at {f['venue']}, {d['date']}. {d['price']}. Coached by "
     for lead in (f"{name}: {NUM_WORDS.get(days_n(f), str(days_n(f))).lower()} days of ", f"{name}: "):
-        for who in ("British Sailing Squad sailors James Foster and Kai Wolgram.", "James Foster and Kai Wolgram."):
+        for who in (("British Sailing Squad sailor James Foster.", "James Foster.") if d.get("coaches") == ["James Foster"] else ("British Sailing Squad sailors James Foster and Kai Wolgram.", "James Foster and Kai Wolgram.")):
             if len(lead + rest + who) <= 160:
                 return lead + rest + who
     raise SystemExit(f"meta description too long for {d['slug']}")
@@ -386,7 +395,7 @@ def page(f, d, later=()):
         </aside>
       </div>
     </section>
-{coaches_html("../../")}
+{coaches_html("../../", only=d.get("coaches"))}
 {venue_block}
 {nxt_html}
     <div class="wrap cx-backwrap"><a class="btn cx-btn-line cx-back-btn" href="../#{d['slug']}"><span aria-hidden="true">←</span> Back to all camps</a></div>

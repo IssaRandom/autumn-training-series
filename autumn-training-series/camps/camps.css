@@ -460,3 +460,6 @@
   .cx-hero.is-santa .cx-hero-img { bottom: auto; height: min(104vw, 600px); object-position: 34% 50%; animation: none; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
   .cx-hero.is-santa::after { background: linear-gradient(rgba(3, 19, 46, .5), transparent 90px); }
 }
+/* One coach on this camp */
+.cx-coach-pair.is-solo { grid-template-columns: minmax(0, 340px); justify-content: end; }
+@media (max-width: 860px) { .cx-coach-pair.is-solo { justify-content: start; } }
