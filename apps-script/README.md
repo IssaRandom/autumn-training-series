@@ -88,7 +88,7 @@ If the site can't be read one morning, James and Kai get an email and nothing is
 
 **Design (25 Dec 2026):** the emails use the camps page look and show the next three camps with places (from **Online camps**)
 and two guides. Pictures are in `img/email/` on the site, so publish the site before deploying the script.
-`testDeadlineReminder` sends you both emails. A new camp photo needs a copy in `img/email/` and its name in `M_PHOTOS`.
+`testDeadlineReminder` sends you both emails. A new camp photo needs a copy in `img/email/` and its name in `M_PHOTOS`. Camps not in `data/camps.js` (Volos) are in `M_CAMPS`.
 
 ### Optional: bot check on sign-in (Cloudflare Turnstile, free)
 Stops scripts from requesting sign-in codes in bulk (which would use up the 100-a-day email limit and lock
