@@ -2,11 +2,11 @@
 
 _Last updated: 2026-11-23 19:30 (engine: learnt from James's edits, reply-owed bug; site: Advice hub photos, New to ILCAs credits, PR advice-hub-1123); earlier 2026-11-21 11:15 (engine: auto-close sent drafts, email flag links, warmer calendar message); earlier 2026-11-20 21:00 (engine: cold calendar-only, ILCA 4 first); earlier 2026-11-20 20:45 (engine: Remove-from-list button); earlier 2026-11-20 20:30 (engine: 18:00 run missed while PC slept; 10 cold drafts made by hand); earlier 2026-11-20 16:30 (engine: dead scheduled runs fixed, cold 10/day, follow-up chasing + coming-up list); earlier 2026-11-20 night, logged as "21 Nov" (engine: parent-vs-sailor check, first 5 cold drafts retired); earlier 2026-11-20 night (engine: TOF group-members list built); earlier 2026-11-20 eve (engine steps 9/10 done: local-engine skill + brain §4b); earlier 2026-11-20 pm (engine: email works, steps 4 lead score + 8 cold 5/day built); earlier 2026-11-20 (marketing engine live: steps 1/2/3/5/6/7); previously 2026-11-18 (on branch toc-stick-1118, NOT pushed: phone scroll simplified + contents bar fixes, v=20261118n)_
 
-## February weekends capped at 8 (24 Dec, BUILT, NOT LIVE)
-- Kai isn't available for Winter Series #9 (13-14 Feb) and #10 (20-21 Feb), so 8 places each, then the waiting list. Worktree D:/bts-feb-cap-1224, branch feb-capacity-1224, uncommitted, v=20261224f.
+## February weekends capped at 8 (24 Dec, v=20261224h)
+- Kai isn't available for Winter Series #9 (13-14 Feb) and #10 (20-21 Feb), so 8 places each, then the waiting list. Worktree D:/bts-feb-cap-1224, branch feb-capacity-1224.
 - Online camps tab: capacity 8 on both; signups_offline corrected to 5 and 4 from Kai's Bookings tab. Real totals on 24 Dec: 7 and 5, so 1 and 3 places left.
 - Code.gs now obeys `capacity` (blank = old rule). It does nothing until the new Code.gs is pasted in and deployed as a new version (same URL).
-- NEXT on James's OK: commit, push, PR, merge; paste + deploy Code.gs; check live says 1 and 3 places left. OPEN: camp pages still say Kai coaches these two weekends.
+- James named as the only coach on both weekend pages, their preview cards and search data: `coaches` in data/camps.js (leave it out when both coach). OPEN: /camps/, the homepage and Road to Volos still say "the same two coaches, every camp".
 
 ## Where we are
 - **24 Dec KEYBOARD ACCESS (branch a11y-1214, D:/bts-a11y-1214, v=20261224a, committed LOCALLY, not pushed, not live).** Brought up to date with master 0871122; the /book/ noindex part was already live (PR 48). Skip link shows on Tab, closed phone menu is out of the Tab order, focus ring has a navy inner line, scroll fade-ins show while focused and now fade back afterwards (`.kb-in` removed on focusout, so the 3D map's labels and tools still fade). Tab-tested on 16 pages at 375 and 1280: no errors, nothing invisible takes focus. Not tested: real iPhone, screen reader.

@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "autumn-training-series")
 OUT = os.path.join(ROOT, "assets", "og")
 LINE = "Same two British Sailing Squad coaches, every camp."
+SOLO_LINE = "British Sailing Squad coaching."  # a camp with one coach ("coaches" in data/camps.js)
 
 # page -> (card name, photo under ROOT, kicker, title, one line, photo credit or "")
 PAGES = {
@@ -139,8 +140,8 @@ def camp_pages():
         title = d["title"].replace("Winter Training Series - ", "")
         place = {"WPNSA": "WPNSA, Weymouth", "Hayling Island SC (TBC)": "Hayling Island", "Royal Lymington YC (TBC)": "Lymington"}.get(venues.get(cid, ""), "Poole Yacht Club")
         out[f"camps/{d['slug']}/"] = (d["slug"], f"img/camps/{d.get('photo') or 'fleet'}-1200.webp",
-                                      f"Training camp · {place}", title, f"{d['date']} · ILCA 4 & 6 · coached by James Foster and Kai Wolgram.",
-                                      d.get("credit") or "Photo: James Foster")
+                                      f"Training camp · {place}", title, f"{d['date']} · ILCA 4 & 6 · coached by {' and '.join(d.get('coaches') or ['James Foster', 'Kai Wolgram'])}.",
+                                      d.get("credit") or "Photo: James Foster", SOLO_LINE if len(d.get("coaches") or "12") == 1 else LINE)
     return out
 
 
@@ -154,7 +155,7 @@ def main():
     with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
         b = p.chromium.launch()
         pg = b.new_page(viewport={"width": 1200, "height": 630})
-        for rel, (name, photo, kick, title, line, credit) in pages.items():
+        for rel, (name, photo, kick, title, line, credit, *foot) in pages.items():
             if only and only not in (rel or "home"):
                 continue
             src = pathlib.Path(os.path.join(ROOT, photo)).resolve()
@@ -163,7 +164,7 @@ def main():
                 continue
             size = 104 if len(title) <= 18 else 88 if len(title) <= 28 else 74
             doc = (TEMPLATE.replace("__PHOTO__", src.as_uri()).replace("__KICK__", e(kick)).replace("__TITLE__", e(title))
-                   .replace("__LINE__", e(line)).replace("__POS__", e(LINE)).replace("__SIZE__", str(size)).replace("__PHL__", "380" if rel.startswith("camps/") else "0")
+                   .replace("__LINE__", e(line)).replace("__POS__", e(foot[0] if foot else LINE)).replace("__SIZE__", str(size)).replace("__PHL__", "380" if rel.startswith("camps/") else "0")
                    .replace("__REPORTS__", reports(rel)[0])
                    .replace("__CREDIT__", f'<div class="cr">{e(credit)}</div>' if credit else ""))
             f = os.path.join(tmp, name + ".html")
