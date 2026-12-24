@@ -1083,31 +1083,139 @@ function remindLabel_(k, data) {
 const remindDay_ = iso => Utilities.formatDate(new Date(iso + 'T12:00:00Z'), TZ, 'EEE d MMM yyyy');
 const remindToday_ = (plus) => Utilities.formatDate(new Date(Date.now() + (plus || 0) * 864e5), TZ, 'yyyy-MM-dd');
 
-function remindWrap_(inner, token) {
-  const manage = SITE + '/reminders/?t=' + encodeURIComponent(token);
-  return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#13202b;max-width:560px">
-    <p style="font-weight:700;font-size:17px;margin:0 0 16px">Beyond the Shift <span style="font-weight:400;color:#5b6b78">· deadline reminders</span></p>
-    ${inner}
-    <p style="font-size:13px;color:#5b6b78;margin-top:20px">Dates and deadlines are set by each event's organisers and can move. Always check the official event page before you apply or enter.</p>
-    <hr style="border:none;border-top:1px solid #dde3e8;margin:20px 0 12px">
-    <p style="font-size:12px;color:#5b6b78">You're getting this because this address was put on a deadline list on the <a href="${SITE}/calendar/" style="color:#5b6b78">Beyond the Shift season calendar</a>.
-    <a href="${manage}" style="color:#1f5fa8">Change your lists or unsubscribe</a>.</p></div>`;
+/* ---------- How the reminder emails look (25 Dec 2026, James) ----------
+ * Site look: navy, big headline, red deadline badge. Tables + inline styles only, because email apps ignore most CSS.
+ * Under the deadline: the next camps with places (from Online camps) and two of our guides. If either can't be read,
+ * that part is left out and the reminder still goes. Pictures live at /img/email/ and /assets/og/ on the site. */
+const M_FONT = "Montserrat,'Segoe UI',Helvetica,Arial,sans-serif";
+const M_HEAD = "'Barlow Condensed','Arial Narrow',Montserrat,Helvetica,Arial,sans-serif";
+const M_PHOTOS = ['cliffs', 'fleet', 'fleet-dec', 'hike-dec', 'plane', 'reach', 'reach-dec', 'santa', 'smile', 'spray', 'spray-dec', 'upwind'];
+/* Published guides only. pic = the page's own preview card in /assets/og/. */
+const M_GUIDES = {
+  volos: { url: '/advice/volos-guide/', pic: 'volos-guide', title: 'Guide to Volos', text: 'Entry, travel, charter boats and what to expect.' },
+  road: { url: '/advice/road-to-volos/', pic: 'road-to-volos', title: 'The road to Volos', text: 'Our 2027 training programme, camp by camp.' },
+  start: { url: '/advice/new-to-ilca/', pic: 'new-to-ilca', title: 'New to ILCAs', text: 'Which rig, buying a boat, boatwork and racing.' },
+  weymouth: { url: '/venues/weymouth/', pic: 'weymouth', title: 'Weymouth & Portland', text: 'Wind, tide, launching and a guide for parents.' },
+};
+
+function mBtn_(url, label, quiet) {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="display:inline-table;margin:0 8px 8px 0"><tr><td bgcolor="${quiet ? '#122650' : '#2463eb'}" style="border-radius:10px;border:1px solid ${quiet ? '#34508a' : '#2463eb'}"><a href="${esc_(url)}" style="display:inline-block;padding:13px 20px;font:700 14px/1.2 ${M_FONT};color:#ffffff;text-decoration:none">${esc_(label)}</a></td></tr></table>`;
 }
-function remindListHtml_(items, withLinks) {
-  return `<table style="border-collapse:collapse;font-size:14px;margin:8px 0">${items.map(d =>
-    `<tr><td style="padding:4px 14px 4px 0;white-space:nowrap;vertical-align:top"><b>${esc_(remindDay_(d.start))}</b></td><td style="padding:4px 0">${esc_(d.name)}${withLinks && d.url ? ` · <a href="${esc_(d.url)}" style="color:#1f5fa8">event page</a>` : ''}</td></tr>`).join('')}</table>`;
+function mTitle_(small, big) {
+  return `<p style="margin:0 0 2px;font:700 12px/1.4 ${M_FONT};color:#8fb5ff">${esc_(small)}</p><h2 style="margin:0 0 14px;font:800 27px/1.1 ${M_HEAD};color:#ffffff">${esc_(big)}</h2>`;
 }
+function mRow_(inner, pad) { return `<tr><td style="padding:${pad || '28px 24px 0'}">${inner}</td></tr>`; }
+/* Date tile + name, one per deadline */
+function mDates_(items) {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${items.map(d => {
+    const day = new Date(d.start + 'T12:00:00Z');
+    return `<tr><td width="62" valign="top" style="padding:0 0 8px"><table role="presentation" width="52" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#122650" style="border-radius:8px;padding:6px 0;font:800 20px/1 ${M_FONT};color:#ffffff">${Utilities.formatDate(day, TZ, 'd')}<br><span style="font:700 11px/1.5 ${M_FONT};color:#ffc531">${Utilities.formatDate(day, TZ, 'MMM')}</span></td></tr></table></td>
+      <td valign="middle" style="padding:0 0 8px;font:600 15px/1.4 ${M_FONT}"><a href="${SITE}/calendar/#event=${encodeURIComponent(d.id)}" style="color:#e6edf7;text-decoration:none">${esc_(d.name)}</a></td></tr>`;
+  }).join('')}</table>`;
+}
+
+/* The next three camps with places, as on the site. Returns '' if there are none or something can't be read. */
+function mCamps_() {
+  try {
+    const today = remindToday_(), camps = publicCamps_().filter(c => !c.full && c.start > today).slice(0, 3);
+    if (!camps.length) return '';
+    const pages = mCampPages_();
+    const when = c => { const a = new Date(c.start + 'T12:00:00Z'), b = new Date(c.end + 'T12:00:00Z'), f = (d, p) => Utilities.formatDate(d, TZ, p);
+      return f(a, 'MMM yyyy') === f(b, 'MMM yyyy') ? `${f(a, 'd')}–${f(b, 'd')} ${f(b, 'MMM yyyy')}` : `${f(a, 'd')} ${f(a, 'MMM')} – ${f(b, 'd')} ${f(b, 'MMM yyyy')}`; };
+    return mTitle_('Train with James and Kai', 'Our next ILCA 4 and 6 camps') + camps.map(c => {
+      const p = pages[c.camp_id] || {}, url = SITE + (p.slug ? `/camps/${p.slug}/` : `/book/?camp=${encodeURIComponent(c.camp_id)}`);
+      const pic = M_PHOTOS.indexOf(p.photo) >= 0 ? p.photo : 'fleet';
+      return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0c1d3d" style="margin:0 0 10px;border-radius:12px;border:1px solid #233a66"><tr>
+        <td width="36%" valign="middle" style="padding:10px 0 10px 10px"><a href="${esc_(url)}"><img src="${SITE}/img/email/camp-${pic}.jpg" width="184" alt="" style="display:block;width:100%;max-width:184px;height:auto;border:0;border-radius:8px"></a></td>
+        <td valign="middle" style="padding:10px 14px"><a href="${esc_(url)}" style="font:800 16px/1.3 ${M_FONT};color:#ffffff;text-decoration:none">${esc_(c.title)}</a>
+          <p style="margin:4px 0 0;font:500 13px/1.5 ${M_FONT};color:#a3b3cb">${esc_(when(c))}<br>${esc_(c.venue)}</p>
+          <p style="margin:5px 0 0;font:700 13px/1.4 ${M_FONT};color:${c.places_left <= 2 ? '#ffc531' : '#6ee7b7'}">${esc_(c.places_label)}</p></td></tr></table>`;
+    }).join('') + `<div style="padding-top:6px">${mBtn_(SITE + '/camps/', 'See all camps')}</div>`;
+  } catch (err) { console.error('Reminder email: camps left out. ' + err); return ''; }
+}
+/* Page address and photo for each camp, from the live site's data/camps.js (one camp starts on each line). */
+function mCampPages_() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('remind:camps');
+  if (hit) return JSON.parse(hit);
+  const out = {};
+  try {
+    UrlFetchApp.fetch(SITE + '/data/camps.js?t=' + Date.now(), { muteHttpExceptions: true }).getContentText().split('\n').forEach(l => {
+      const id = l.match(/^\s*"([\w-]+)":\s*\{/), get = k => (l.match(new RegExp('"' + k + '":\\s*"([a-z0-9-]+)"')) || [])[1] || '';
+      if (id) out[id[1]] = { slug: get('slug'), photo: get('photo') };
+    });
+    cache.put('remind:camps', JSON.stringify(out), 3 * 3600);
+  } catch (err) { console.error('Reminder email: camp pages not read. ' + err); }
+  return out;
+}
+function mGuides_(items) {
+  const has = r => items.some(d => d.rigs.indexOf(r) >= 0);
+  const g = items.some(d => d.of === 'i6-youth-worlds') ? ['volos', 'road'] : has(4) || has(6) ? ['start', 'weymouth'] : ['weymouth', 'volos'];
+  return mTitle_('Free to read', 'From our guides') + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${g.map((k, i) => {
+    const x = M_GUIDES[k], url = SITE + x.url;
+    return `<td width="50%" valign="top" style="padding:0 ${i ? '0 0 6px' : '6px 0 0'}"><a href="${url}"><img src="${SITE}/assets/og/${x.pic}.jpg" width="270" alt="" style="display:block;width:100%;height:auto;border:0;border-radius:10px"></a>
+      <p style="margin:9px 0 2px;font:800 15px/1.3 ${M_FONT}"><a href="${url}" style="color:#ffffff;text-decoration:none">${esc_(x.title)}</a></p><p style="margin:0;font:500 13px/1.45 ${M_FONT};color:#a3b3cb">${esc_(x.text)}</p></td>`;
+  }).join('')}</tr></table>`;
+}
+
+/* o: { badge, title, intro, main (html), items (all their coming deadlines, to choose camps and guides), token, preview } */
+function mPage_(o) {
+  const manage = SITE + '/reminders/?t=' + encodeURIComponent(o.token);
+  const camps = o.items.some(d => d.rigs.indexOf(4) >= 0 || d.rigs.indexOf(6) >= 0) ? mCamps_() : '';   // our camps are for ILCA 4 and 6
+  return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark">
+<style>@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@500;600;700;800&display=swap');</style></head>
+<body style="margin:0;padding:0;background:#050e22"><div style="display:none;max-height:0;overflow:hidden">${esc_(o.preview)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#050e22"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#050e22" style="max-width:600px;text-align:left">
+<tr><td style="padding:20px 24px 16px"><a href="${SITE}/" style="font:800 15px/1 ${M_FONT};letter-spacing:1.5px;color:#ffffff;text-decoration:none">BEYOND THE <span style="font-weight:500;color:#8fb5ff">SHIFT</span></a></td></tr>
+<tr><td><img src="${SITE}/img/email/hero.jpg" width="600" alt="ILCAs racing upwind" style="display:block;width:100%;height:auto;border:0"></td></tr>
+${mRow_(`<span style="display:inline-block;padding:6px 12px;border-radius:7px;border:1.5px solid ${o.calm ? '#22c993' : '#ff4d5e'};background:${o.calm ? '#06281f' : '#2a0a10'};font:800 12px/1.2 ${M_FONT};color:${o.calm ? '#6ee7b7' : '#ff8a95'}">${esc_(o.badge)}</span>
+  <h1 style="margin:14px 0 10px;font:800 38px/1.05 ${M_HEAD};color:#ffffff">${esc_(o.title)}</h1>
+  ${o.intro ? `<p style="margin:0 0 18px;font:500 15px/1.6 ${M_FONT};color:#c9d5e6">${o.intro}</p>` : ''}${o.main}`, '14px 24px 0')}
+${camps ? mRow_(camps, '34px 24px 0') : ''}
+${mRow_(mGuides_(o.items), '34px 24px 0')}
+${mRow_(`<div style="border-top:1px solid #233a66;padding-top:18px;font:500 12px/1.6 ${M_FONT};color:#a3b3cb">
+  <p style="margin:0 0 10px">Dates and deadlines are set by each event's organisers and can move. Always check the official event page before you apply or enter.</p>
+  <p style="margin:0 0 10px">You're getting this because this address was put on a deadline list on our <a href="${SITE}/calendar/" style="color:#8fb5ff">season calendar</a>.</p>
+  <p style="margin:0"><a href="${manage}" style="color:#8fb5ff;font-weight:700">Change your lists or unsubscribe</a> · <a href="${SITE}/privacy/" style="color:#8fb5ff">Privacy</a></p></div>`, '34px 24px 36px')}
+</table></td></tr></table></body></html>`;
+}
+/* Same as sendMail_, plus a plain-text version for apps that show no design. */
+function mSend_(to, subject, html, text, s) {
+  const opts = { to, subject, htmlBody: html, body: text, name: s.sender_name || 'Beyond the Shift' };
+  if (s.reply_to) opts.replyTo = s.reply_to;
+  MailApp.sendEmail(opts);
+}
+function mText_(lead, items, token) {
+  return `${lead}\n\n${items.map(d => `${remindDay_(d.start)}: ${d.name}${d.url ? '\n' + d.url : ''}`).join('\n\n')}\n\nOur camps: ${SITE}/camps/\nOur guides: ${SITE}/advice/\n\nDates can move: check the official event page.\nChange your lists or unsubscribe: ${SITE}/reminders/?t=${encodeURIComponent(token)}`;
+}
+
 function remindWelcome_(email, res, s) {
   const data = remindData_(), today = remindToday_();
-  const items = remindItems_(res.lists, data).filter(d => d.start > today);
-  const names = res.added.map(k => remindLabel_(k, data));
-  const newsLine = res.news ? '<p>You also asked to hear about <b>Beyond the Shift camps</b>, so we\'ll email you when there\'s camp news. Reply to this email any time to stop that.</p>' : '';
-  const html = `<p><b>You're on the list${res.fresh || !names.length ? '' : ' for more deadlines'}.</b> We'll email you at <b>9am the day before</b> each of these:</p>
-    ${remindListHtml_(items, false)}
-    <p style="font-size:13px;color:#5b6b78">Lists: ${esc_(res.lists.map(k => remindLabel_(k, data)).join(' · '))}</p>
-    ${newsLine}
-    <p>Not you? Use the unsubscribe link below and we won't email you again.</p>`;
-  sendMail_(email, res.fresh || !names.length ? 'Deadline reminders: you\'re on the list' : 'Deadline reminders: added ' + names.join(', '), remindWrap_(html, res.token), s);
+  const items = remindItems_(res.lists, data).filter(d => d.start > today), more = items.length - 6;
+  const names = res.added.map(k => remindLabel_(k, data)), subject = res.fresh || !names.length ? 'Deadline reminders: you\'re on the list' : 'Deadline reminders: added ' + names.join(', ');
+  const main = mDates_(items.slice(0, 6)) + (more > 0 ? `<p style="margin:2px 0 12px;font:600 14px/1.5 ${M_FONT};color:#a3b3cb">And ${more} more after that.</p>` : '')
+    + `<div style="padding-top:8px">${mBtn_(SITE + '/calendar/', 'Open the calendar')}${mBtn_(SITE + '/reminders/?t=' + encodeURIComponent(res.token), 'Change your lists', true)}</div>
+    ${res.news ? `<p style="margin:10px 0 0;font:500 14px/1.6 ${M_FONT};color:#c9d5e6">You also asked for camp news, so we'll email you when there is some. Reply any time to stop that.</p>` : ''}
+    <p style="margin:10px 0 0;font:500 13px/1.6 ${M_FONT};color:#a3b3cb">Not you? Use the unsubscribe link below and we won't email you again.</p>`;
+  const html = mPage_({ calm: true, badge: 'Reminders on', title: res.fresh || !names.length ? 'You\'re on the list' : 'More deadlines added',
+    intro: 'We\'ll email you at <b style="color:#ffffff">9am the day before</b> each of these.', main, items, token: res.token,
+    preview: items.length ? `Next: ${items[0].name}, ${remindDay_(items[0].start)}.` : 'Your deadline reminders are on.' });
+  mSend_(email, subject, html, mText_('You\'re on the list. We\'ll email you at 9am the day before each of these:', items, res.token), s);
+}
+/* due = this person's deadlines tomorrow; next = what else is coming up on their lists */
+function remindEmail_(due, next, data, token) {
+  const one = due.length === 1;
+  const main = due.map(d => {
+    const ev = data.events[d.of];
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0c1d3d" style="margin:0 0 12px;border-radius:14px;border:1px solid #233a66"><tr><td style="padding:18px 18px 10px">
+      ${one ? '' : `<p style="margin:0 0 6px;font:800 18px/1.3 ${M_FONT};color:#ffffff">${esc_(d.name)}</p>`}
+      <p style="margin:0 0 4px;font:800 17px/1.4 ${M_FONT};color:#ffc531">${esc_(remindDay_(d.start))}</p>
+      ${ev ? `<p style="margin:0 0 10px;font:500 14px/1.6 ${M_FONT};color:#c9d5e6">${esc_(ev.name)}${ev.venue ? '<br>' + esc_(ev.venue) : ''}</p>` : ''}
+      ${d.note ? `<p style="margin:0 0 12px;font:500 14px/1.6 ${M_FONT};color:#c9d5e6">${esc_(d.note)}</p>` : ''}
+      ${d.url ? mBtn_(d.url, 'Official event page') : ''}${mBtn_(SITE + '/calendar/#event=' + encodeURIComponent(d.id), 'On our calendar', true)}</td></tr></table>`;
+  }).join('') + (next.length ? `<div style="padding-top:18px">${mTitle_('Coming up', 'Next on your list')}${mDates_(next.slice(0, 3))}</div>` : '');
+  return mPage_({ badge: one ? (/ opens?$/i.test(due[0].name) ? 'Opens tomorrow' : 'Deadline tomorrow') : due.length + ' dates tomorrow', title: one ? due[0].name : 'Tomorrow\'s dates', intro: '', main, items: due.concat(next), token,
+    preview: `${remindDay_(due[0].start)}. Check the official event page for the exact time.` });
 }
 
 /* Daily at 9am UK time (setup() adds the trigger): email everyone whose lists include a deadline TOMORROW.
@@ -1128,17 +1236,9 @@ function sendDeadlineReminders() {
   people.forEach(({ r, items }) => {
     if (MailApp.getRemainingDailyQuota() <= MAIL_RESERVE) { failed++; return; }
     const subject = items.length === 1 ? 'Tomorrow: ' + items[0].name : items.length + ' deadlines tomorrow';
-    const html = `<p><b>Heads up: ${items.length === 1 ? 'this deadline is' : 'these deadlines are'} tomorrow.</b></p>
-      ${items.map(d => {
-        const ev = data.events[d.of];
-        return `<div style="padding:12px 14px;background:#f3f6fa;border-radius:10px;margin:10px 0">
-          <p style="margin:0 0 4px;font-size:16px"><b>${esc_(d.name)}</b></p>
-          <p style="margin:0 0 6px;color:#5b6b78">${esc_(remindDay_(d.start))}${ev ? ' · ' + esc_(ev.name) + (ev.venue ? ', ' + esc_(ev.venue) : '') : ''}</p>
-          ${d.note ? `<p style="margin:0 0 6px;font-size:14px">${esc_(d.note)}</p>` : ''}
-          <p style="margin:0;font-size:14px">${d.url ? `<a href="${esc_(d.url)}" style="color:#1f5fa8"><b>Official event page</b></a> · ` : ''}<a href="${SITE}/calendar/#event=${encodeURIComponent(d.id)}" style="color:#1f5fa8">On our calendar</a></p></div>`;
-      }).join('')}`;
+    const next = remindItems_(remindLists_(r.lists), data).filter(d => d.start > tomorrow);
     try {
-      sendMail_(r.email, subject, remindWrap_(html, r.token), s);
+      mSend_(r.email, subject, remindEmail_(items, next, data, r.token), mText_(items.length === 1 ? 'This deadline is tomorrow:' : 'These deadlines are tomorrow:', items, r.token), s);
       update_('Reminders', r._row, { last_sent: new Date(), sent_count: Number(r.sent_count || 0) + 1 });
       sent++;
     } catch (err) { console.error('Reminder to ' + r.email + ' failed: ' + err); failed++; }
@@ -1153,7 +1253,8 @@ function testDeadlineReminder() {
   console.log('Deadlines read from the site: ' + data.deadlines.length + '. Next: ' + (next ? next.start + ' ' + next.name : 'none'));
   console.log('People on lists: ' + (sh_('Reminders') ? rows_('Reminders').filter(r => r.status === 'Active').length : 0));
   if (next) remindWelcome_(me, { token: 'TEST', lists: ['ev:' + next.of], added: ['ev:' + next.of], fresh: true }, settings_());
-  return 'Sample sent to ' + me;
+  if (next) mSend_(me, 'Test: tomorrow: ' + next.name, remindEmail_([next], remindItems_(['ev:' + next.of], data).filter(d => d.start > next.start), data, 'TEST'), mText_('This deadline is tomorrow:', [next], 'TEST'), settings_());
+  return 'Two samples sent to ' + me;
 }
 
 /* ---------------- Small utilities ---------------- */
