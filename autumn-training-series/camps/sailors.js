@@ -1,8 +1,8 @@
 /* Private sailor reports (James, 24 Dec 2026). Each report is sealed; it opens with the key in the link (#k=…, from the parent's
-   WhatsApp message or the button inside the unlocked Camp Reports) plus the sailor's own password. Built by tools/recap/sailor_reports.py. */
+   WhatsApp message or the button inside the unlocked Camp Reports) plus the sailor's own 4-digit passcode. Built by tools/recap/sailor_reports.py. */
 (() => {
   const $ = s => document.querySelector(s), root = $("[data-sailors]"); if (!root) return;
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, SLUG = root.dataset.sailors, LINK = "bts-sailors:" + SLUG;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, easy = () => document.documentElement.classList.contains("easy"), SLUG = root.dataset.sailors, LINK = "bts-sailors:" + SLUG;
   const lock = $(".sr-lock"), view = $("[data-report-view]"), msg = $(".sr-msg"), form = $(".sr-form"), input = form.querySelector("input"), btn = form.querySelector("button");
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), clean = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
   const store = (st, k, v) => { try { return v === undefined ? st.getItem(k) : v === null ? st.removeItem(k) : st.setItem(k, v); } catch (e) { return null; } };
@@ -48,7 +48,7 @@
       const im = new Image(); im.alt = "Photo from the Christmas Camp"; im.src = URL.createObjectURL(new Blob([d.open ? buf : await unseal(raw, new Uint8Array(buf))], { type: "image/jpeg" }));
       await im.decode(); return im;
     };
-    let at = -1, on = !calm, seen = true, timer = 0, busy = false, ready = null, now = null;
+    let at = -1, on = !calm && !easy(), seen = true, timer = 0, busy = false, ready = null, now = null;
     const ok = () => on && seen && !document.hidden && fig.isConnected;
     const plan = () => { clearTimeout(timer); if (ok()) timer = setTimeout(next, 4500); };
     async function next() {
@@ -65,6 +65,9 @@
     }
     const label = () => { btn.innerHTML = on ? PAUSE : PLAY; btn.setAttribute("aria-label", on ? "Pause the slideshow" : "Play the slideshow"); };
     btn.addEventListener("click", () => { on = !on; label(); on ? next() : clearTimeout(timer); });
+    // easy reading holds the slideshow still; it carries on afterwards only if easy reading was what stopped it
+    let held = !calm && easy();
+    addEventListener("bts-easy", () => { if (easy()) { held = on; on = false; clearTimeout(timer); } else if (held) { on = true; held = false; plan(); } label(); });
     label(); btn.hidden = false;
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; plan(); }).observe(fig);
     document.addEventListener("visibilitychange", plan);
@@ -85,11 +88,11 @@
     cards.forEach((c, i) => c.querySelector(".n")?.classList.add("b" + i % 3)); cards[cards.length - 1]?.classList.add("is-gift");
     scrollTo(0, 0); view.querySelector("h1").focus({ preventScroll: true });
     slideshow(rep, view.querySelector("figure")).catch(() => {});
-    if (!calm) {   // the photo settles in, the lights come on one after another, then the cards follow
+    if (!calm && !easy()) {   // the photo settles in, the lights come on one after another, then the cards follow
       view.querySelector("figure").animate([{ opacity: 0, transform: "translateY(26px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 700, easing: "cubic-bezier(.16,1,.3,1)" });
       cards.slice(0, 3).forEach((c, i) => c.animate([{ opacity: 0, transform: "translateY(30px)" }, { opacity: 1, transform: "none" }], { duration: 620, delay: 260 + 110 * i, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }));
     }
-    setTimeout(() => view.querySelector(".sr-lights")?.classList.add("is-on"), calm ? 0 : 420);
+    setTimeout(() => view.querySelector(".sr-lights")?.classList.add("is-on"), calm || easy() ? 0 : 420);
   }
 
   form.addEventListener("submit", async e => {
@@ -100,7 +103,7 @@
       const rep = await openWith(input.value);
       if (rep) { store(sessionStorage, LINK, input.value); show(rep); }
       else {
-        msg.textContent = "That password didn't work. Check it against your WhatsApp message.";
+        msg.textContent = "That passcode didn't work. Check it against your WhatsApp message.";
         if (!calm) form.animate([0, -10, 9, -6, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 400 }); input.select();
       }
     } catch (x) { msg.textContent = "Couldn't load the report. Check your signal and try again."; }
@@ -113,7 +116,7 @@
 
   /* film: still picture if motion is off or the phone won't autoplay; it rests while the tab is hidden */
   const film = $(".sr-tree video");
-  if (calm) film.removeAttribute("autoplay"), film.pause(); else film.play()?.catch(() => {});
+  if (calm || easy()) film.removeAttribute("autoplay"), film.pause(); else film.play()?.catch(() => {});
 
   /* a little snow, behind the report */
   const cv = $(".sr-snow"); if (calm) return;
@@ -123,6 +126,6 @@
   const tick = t => { const dt = Math.min(.05, (t - last) / 1000); last = t; cx.clearRect(0, 0, W, H); cx.fillStyle = "#fff";
     for (const f of flakes) { f.y += dt * 38 * f.z / H; f.x += dt * Math.sin(t / 1800 + f.p) * 12 * f.z / W; if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); }
       cx.globalAlpha = .75 * f.z; cx.beginPath(); cx.arc(f.x * W, f.y * H, 2.6 * f.z, 0, 6.3); cx.fill(); } raf = requestAnimationFrame(tick); };
-  const run = () => { cancelAnimationFrame(raf); if (document.hidden) film.pause(); else { film.play()?.catch(() => {}); last = performance.now(); raf = requestAnimationFrame(tick); } };
-  size(); addEventListener("resize", size); document.addEventListener("visibilitychange", run); run();
+  const run = () => { cancelAnimationFrame(raf); if (document.hidden || easy()) film.pause(); else { film.play()?.catch(() => {}); last = performance.now(); raf = requestAnimationFrame(tick); } };
+  size(); addEventListener("resize", size); document.addEventListener("visibilitychange", run); addEventListener("bts-easy", run); run();
 })();
