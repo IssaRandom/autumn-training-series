@@ -240,7 +240,7 @@
     const own = notes.sailors ? `<div class="dr-lit" data-lights="card"><a class="dr-day dr-mine" href="sailors/#k=${esc(notes.sailors)}">
       <span class="dr-cover"${notes.lead ? ` data-cover="${notes.lead}"` : ""}></span>
       <span class="dr-num">Individual<br>reports</span>
-      <span class="dr-txt"><small>Open yours with your own password</small></span><span class="dr-go" aria-hidden="true">Open →</span></a></div>` : "";
+      <span class="dr-txt"><small>Open yours with your own passcode</small></span><span class="dr-go" aria-hidden="true">Open →</span></a></div>` : "";
     body.innerHTML = `<div class="dr-days">${own}${data.days.slice().reverse().map(dayCard).join("")}</div>${data.open ? allBtn() : ""}`;
     wireAll();
     body.querySelectorAll("[data-cover]").forEach(el => paint(el, el.dataset.cover));

@@ -81,3 +81,49 @@
     .sr-hero figcaption { left: 18px; right: 66px; bottom: 16px; } .sr-lights { top: -13px; }
 }
 @media (prefers-reduced-motion: reduce) { .sr-tree i, .sr-lights .bulb, .sr-lights .halo { animation: none !important; opacity: .8 !important; } .sr-snow { display: none; } }
+
+/* ---------- easy reading (James, 24 Dec 2026) ----------
+   The switch sits above the report and on the locked screen. On: OpenDyslexic letters, a bit bigger, more space between lines
+   and words, no capitals-only headings, pale yellow cards, a blurred still background. Font: SIL Open Font License, assets/fonts. */
+@font-face { font-family: OpenDyslexic; font-weight: 400; font-display: swap; src: url("../assets/fonts/opendyslexic-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: OpenDyslexic; font-weight: 700 800; font-display: swap; src: url("../assets/fonts/opendyslexic-latin-700-normal.woff2") format("woff2"); }
+.sr-easy { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 18px 0 12px; border: 1px solid rgba(255, 255, 255, .55); border-radius: 12px; background: rgba(2, 13, 32, .72); color: #fff; font: 600 16px/1 Montserrat, system-ui, sans-serif; cursor: pointer; }
+.sr-easy:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
+.sr-easy-t { flex: none; width: 46px; height: 26px; padding: 3px; border-radius: 13px; background: #55688a; transition: background .2s; }
+.sr-easy-t i { display: block; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.easy .sr-easy-t { background: #ffe27a; } .easy .sr-easy-t i { background: #0a1830; transform: translateX(20px); }
+html:not(.js) .sr-easy { display: none; }
+.sr-lock { min-height: calc(100vh - 308px); }
+
+.easy .sr-bg { filter: blur(22px) brightness(.72); inset: -50px; }      /* past the edges, so the blur has no pale rim */
+.easy .sr-snow { display: none; }
+.easy .sr-tree i, .easy .sr-lights .bulb, .easy .sr-lights .halo { animation: none !important; }
+.easy .sr-tree i { opacity: .5; } .easy .sr-lights .bulb { opacity: 1; } .easy .sr-lights .halo { opacity: .4; }
+.easy .sr main, .easy .sr main :is(h1, h2, h3, button, input, .btn, .sub, .bx-t, li, p, b, th, td) { font-family: OpenDyslexic, Verdana, sans-serif; letter-spacing: 0; word-spacing: -.12em; text-transform: none; font-style: normal; }
+.easy .sr main :is(h1, .sr-end h2) { font-size: clamp(34px, 6vw, 58px); line-height: 1.25; text-wrap: wrap; }
+.easy .sr .sr-end h2 { font-size: clamp(28px, 5vw, 42px); }
+.easy .sr main :is(.sr-lock > p, .sr-end p, .sr-hero figcaption p) { font-size: 17px; line-height: 1.75; }
+.easy .sr main :is(.btn, .sr-easy, input) { font-size: 15px; line-height: 1.4; }
+.easy .sr .rc { color: #1d2b40; --blue: #1c4fc0; }
+.easy .sr .rc .card, .easy .sr .rc .card.is-gift { background: #fdf6d3; padding: 26px 26px 28px; }
+.easy .sr .rc .card.is-gift { padding-top: 44px; }
+.easy .sr .rc .card h2 { font-size: 23px; line-height: 1.35; }
+.easy .sr .rc .card .sub { font-size: 15px; line-height: 1.5; font-weight: 400; color: #1c4fc0; }
+.easy .sr .rc .card :is(li, p), .easy .sr .rc .card.is-gift .bx p { font-size: 17.5px; line-height: 1.8; font-weight: 400; color: #1d2b40; }
+.easy .sr .rc .card li { margin: 12px 0; } .easy .sr .rc .card p + p { margin-top: 14px; }
+.easy .sr .rc .card .bx, .easy .sr .rc .card.is-gift .bx { background: #f9eaa6; padding: 16px 18px; }
+.easy .sr .rc .card .bx-t { font-size: 18px; line-height: 1.4; }
+.easy .sr .rc ul.dd li { padding-left: 34px; } .easy .sr .rc ul.dd li::before { top: 6px; }
+.easy .sr .rc .n { font-family: OpenDyslexic, Verdana, sans-serif; font-size: 20px; }
+@media (max-width: 760px) {
+  .sr-lock { min-height: calc(100svh - 198px); }
+  .easy .sr main .sr-hero h1 { font-size: 30px; } .easy .sr main .sr-hero figcaption p { margin-top: 4px; font-size: 14px; line-height: 1.5; }
+  .easy .sr .rc .card { padding: 22px 18px 24px; } .easy .sr .rc .card h2 { font-size: 20px; } .easy .sr .rc .card :is(li, p) { font-size: 16.5px; line-height: 1.75; }
+}
+
+/* the ink, as on the light / dark button */
+html.easy-flip *, html.easy-flip *::before, html.easy-flip *::after { transition: none !important; }
+html.easy-ink::view-transition-group(root) { animation: none; }
+html.easy-ink::view-transition-old(root), html.easy-ink::view-transition-new(root) { animation: none; mix-blend-mode: normal; -webkit-mask-image: none; mask-image: none; }
+html.easy-ink::view-transition-old(root) { z-index: 0; }
+html.easy-ink::view-transition-new(root) { z-index: 1; }

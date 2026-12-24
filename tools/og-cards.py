@@ -25,7 +25,7 @@ PAGES = {
     "": ("home", "assets/images/hero-sailing-2048.jpg", "ILCA 4 & 6 coaching · Poole & Weymouth",
          "Beyond the Shift", "Training camps, a season calendar and free guides from James Foster and Kai Wolgram.", ""),
     "camps/christmas-camp-2026/sailors/": ("christmas-camp-sailors", "img/camps/christmas-tree.webp", "Christmas Camp 2026",
-         "Your camp report", "Open it with the password in your message.", ""),
+         "Your camp report", "Open it with the passcode in your message.", ""),
     "advice/": ("advice", "img/camps/upwind-1200.webp", "Free guides",
                 "ILCA advice", "Starting out, moving up, selection and venues. Written by coaches who still race.", "Photo: James Foster"),
     "advice/new-to-ilca/": ("new-to-ilca", "advice/new-to-ilca/bts-training-1400.webp", "Free guide · Sailors & parents",
