@@ -219,7 +219,7 @@
       const g = document.createElementNS(NS, "g");
       g.setAttribute("class", "rm-pin " + Array.from(c.classList).filter(k => k.startsWith("c-")).join(" ") + (c.dataset.zone ? " rm-zone" : ""));
       g.setAttribute("transform", `translate(${c.dataset.x} ${c.dataset.y})`);
-      g.setAttribute("tabindex", "0"); g.setAttribute("role", "button");
+      g.setAttribute("tabindex", "-1"); g.setAttribute("role", "button"); /* keyboard: Tab the cards, not pins that may be off the zoomed map (a11y 14 Dec) */
       g.setAttribute("aria-label", $("h3", c).textContent);
       g.innerHTML = (c.dataset.zone ? `<circle class="rm-area" r="170"/>` : "") + `<circle class="rm-ring" r="1"/><circle class="rm-dot" r="1"/><text class="rm-name"></text>`;
       g.querySelector(".rm-name").textContent = $("h3", c).textContent;

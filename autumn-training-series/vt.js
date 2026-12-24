@@ -119,3 +119,37 @@
   };
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", start); else start();
 })();
+
+/* Keyboard access (a11y audit 14 Dec 2026):
+   1. On phones the closed menu sheet is only faded out, so Tab walked through 7 invisible links on every page: make it inert while closed.
+   2. Scroll fade-ins (.reveal etc.) are still see-through when Tab jumps to them: anything faded that takes focus shows at once. */
+(() => {
+  const phone = matchMedia("(max-width: 820px)");
+  let wasOpen = false;
+  const sync = () => {
+    const nav = document.querySelector("[data-nav]"), sheet = nav && nav.querySelector(".nav-links");
+    if (!sheet) return;
+    const open = nav.classList.contains("is-open");
+    sheet.inert = phone.matches && !open;
+    /* the links sit before the Menu button in the page: opened from the keyboard, focus goes to the first link */
+    const btn = nav.querySelector("[data-nav-toggle]");
+    if (open && !wasOpen && phone.matches && btn && btn.matches(":focus-visible")) { const a = sheet.querySelector("a"); if (a) a.focus(); }
+    wasOpen = open;
+  };
+  const start = () => {
+    const nav = document.querySelector("[data-nav]");
+    if (nav) new MutationObserver(sync).observe(nav, { attributes: true, attributeFilter: ["class"] });
+    sync();
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+  phone.addEventListener ? phone.addEventListener("change", sync) : phone.addListener(sync);
+  /* and it goes back when focus leaves, so past events stay dimmed and the 3D map's labels and tools can still fade */
+  addEventListener("focusout", e => {
+    document.querySelectorAll(".kb-in").forEach(el => { if (!el.contains(e.relatedTarget)) el.classList.remove("kb-in"); });
+  });
+  addEventListener("focusin", e => {
+    for (let el = e.target; el && el !== document.body; el = el.parentElement) {
+      if (parseFloat(getComputedStyle(el).opacity) < .95) el.classList.add("kb-in");
+    }
+  });
+})();
