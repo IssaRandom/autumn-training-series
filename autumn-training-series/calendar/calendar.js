@@ -24,6 +24,7 @@
     "championship": "Nationals, Youth Nats, Inlands. The big ones.",
     "ilca-uk-training": "ILCA UK national and regional training",
     "international": "Euros, Worlds, Europa Cups. Passport required.",
+    "club": "Open meetings and coaching run by sailing clubs.",
     "deadline": "Entries, rankings, selection. Don't miss these."
   };
   const state = {
