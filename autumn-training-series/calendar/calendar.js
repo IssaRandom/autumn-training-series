@@ -939,6 +939,7 @@
     cal: `<svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 9v3.4M6.3 10.7h3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`,
     bell: `<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`
   };
+  const RM = window.BTSRemind; // email reminder lists (remind-lists.js)
   function openSheet(id) {
     const e = byId[id];
     if (!e) return;
@@ -977,6 +978,12 @@
       else if (chk && chk.s === "unreachable") state = `<span class="muted">· couldn’t reach it on our last check${chk.ok ? `; last confirmed ${C.esc(longDay(chk.ok))}` : ""}</span>`;
       facts.push(["Source", `<a href="${C.esc(e.src[1])}" target="_blank" rel="noopener">${C.esc(e.src[0])} ↗</a> ${state}`]);
     }
+    // Events (not deadlines): say when the dates last matched the organisers' page, or warn when they no longer do
+    else if (chk && !finished && e.type !== "bts-camp") {
+      if (chk.s === "ok" && chk.ok) facts.push(["Dates", `<span class="muted">Match the official page · checked daily, last ${C.esc(longDay(chk.ok))}</span>`]);
+      else if (chk.s === "changed") facts.push(["Dates", `<span class="warn">These dates are no longer on the organisers’ page. Go by the official page while we update them.</span>`]);
+      else if (chk.s === "unreachable") facts.push(["Dates", `<span class="muted">Couldn’t reach the official page on our last check${chk.ok ? `; last confirmed ${C.esc(longDay(chk.ok))}` : ""}</span>`]);
+    }
     if (e.checkNor) facts.push(["Check", `<span class="warn">Rigs vary by event, so check the NoR</span>`]);
     if (e.prog) facts.push(["Programme", `<a href="../advice/road-to-volos/${C.esc(e.prog)}">Part of the road to Volos: see the whole summer →</a>`]);
     if (e.placeholder) facts.push(["Status", `<span class="warn">Dates still being cooked up. Not bookable yet.</span>`]);
@@ -987,8 +994,7 @@
     // Multi-venue weekends (ILCA UK regionals): one event page per club
     if (e.links && e.links.length) facts.push(["Event pages", e.links.map(([label, u]) => `<a class="doc-chip" href="${C.esc(u)}" target="_blank" rel="noopener">${C.esc(label)} ↗</a>`).join(" ")]);
     if (docs.length) facts.push(["Docs", docs.map(([k, label]) => `<a class="doc-chip" href="${C.esc(e[k])}" target="_blank" rel="noopener">${label} ↗</a>`).join(" ")
-      + (chk && chk.nor ? ` <a class="doc-chip" href="${C.esc(chk.nor)}" target="_blank" rel="noopener">Newer Notice of Race ↗</a> <span class="warn">The organisers have posted a newer version: dates may have changed.</span>` : "")
-      + (chk && chk.s === "ok" && !e.src ? ` <span class="muted">· checked daily, last ${C.esc(longDay(chk.ok))}</span>` : "")]);
+      + (chk && chk.nor ? ` <a class="doc-chip" href="${C.esc(chk.nor)}" target="_blank" rel="noopener">Newer Notice of Race ↗</a> <span class="warn">The organisers have posted a newer version: dates may have changed.</span>` : "")]);
     else if (e.type !== "bts-camp" && e.type !== "deadline" && !finished) facts.push(["NoR", `<span class="muted">They haven't published it yet. We'll pop it here when they do.</span>`]);
     $("[data-sheet-facts]").innerHTML = facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
     // Other people's events: their dates, not ours (James, 14 Dec)
@@ -1010,7 +1016,9 @@
     }
     else if (e.type === "bts-camp" && !finished) actions.push(`<a class="btn btn-accent arrow" href="../book/?camp=${encodeURIComponent(e.id)}">Book with BTS${online ? ` <span class="beta-tag">Online</span>` : ""}</a>`);
     else if (e.type !== "bts-camp" && e.url && !(e.links && e.links.length)) actions.push(`<a class="btn btn-accent" href="${C.esc(e.url)}" target="_blank" rel="noopener">Event page ↗</a>`);
-    if (cl && clDays >= 1) actions.push(`<button type="button" class="act-btn" data-pop="remind" aria-expanded="false">${ICON.bell}<span>Remind me</span></button>`);
+    // Remind me: an email list for this event's deadlines (RM), or a calendar nudge where the close is only an estimate
+    const rmKey = RM && RM.keyFor(e), rmOn = rmKey && RM.covers(RM.mine().lists, rmKey);
+    if (rmKey || (cl && clDays >= 1)) actions.push(`<button type="button" class="act-btn${rmOn ? " is-set" : ""}" data-pop="remind" aria-expanded="false">${ICON.bell}<span>${rmOn ? "Reminders on ✓" : "Remind me"}</span></button>`);
     if (!finished) actions.push(`<button type="button" class="act-btn act-ic" data-pop="cal" aria-expanded="false" aria-label="Add to calendar" title="Add to calendar">${ICON.cal}</button>`);
     $("[data-sheet-actions]").innerHTML = actions.join("");
     const pop = $("[data-sheet-pop]");
@@ -1035,6 +1043,8 @@
         <a class="btn btn-line" href="${C.esc(C.gcal(e))}" target="_blank" rel="noopener">Google</a>
         <button type="button" class="btn btn-line" data-ics>Apple</button>
         <button type="button" class="btn btn-line" data-ics>Outlook</button></div>`;
+    } else if (RM && RM.keyFor(e)) {
+      remindPanel(pop, e);
     } else {
       const cl = closeOf(e);
       pop.innerHTML = `<p>We'll nudge you at 9am on ${fmtDay(C.addDays(cl.date, -1))}, the day before ${e.type === "deadline" ? "the deadline" : "entries close"}. No more “wait, it closed?!”</p><div class="pop-btns">
@@ -1046,6 +1056,90 @@
     btn.setAttribute("aria-expanded", "true");
     if (!reduce) pop.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: EASE });
   }
+
+  /* ---------- Email deadline reminders (14 Dec 2026, James) ----------
+     Remind me = join an email list: this event's deadlines, emailed at 9am the day before each one
+     (apps-script/Code.gs sendDeadlineReminders). Then the chooser (remind-lists.js picker) to add or remove
+     lists: whole rigs, or single events by rig. The browser that signed up keeps the manage token, so it can
+     untick here; anywhere else, removing is from the link in every email (/reminders/). */
+  const dayOf = iso => RM.day(iso);
+  function remindPanel(pop, e) {
+    const key = RM.keyFor(e), me = RM.mine();
+    if (RM.covers(me.lists, key)) return remindMore(pop, e, me, "");
+    pop.innerHTML = `<p class="rm-lead">We’ll email you at <b>9am the day before</b> each ${C.esc(RM.label(key))} deadline:</p>
+      ${RM.itemsHtml(RM.upcoming(RM.itemsFor(key)), key)}
+      <form class="rm-form" data-rm-form novalidate>
+        <label class="sr-only" for="rm-email">Your email</label>
+        <input id="rm-email" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="Your email" value="${C.esc(me.email)}">
+        <input class="rm-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="btn btn-accent" type="submit">Remind me</button>
+      </form>
+      <p class="rm-msg" data-rm-msg role="status"></p>
+      <p class="rm-small">We only email before a deadline. Emails may also show our upcoming camps and guides. Unsubscribe from any of them.</p>`;
+  }
+  /* Signed up: what you'll get, and the chooser. note = the line at the top ("Done! …").
+     No Save button (James, 14 Dec rev 2): a tick says "Saved ✓" at once and goes to the sheet after 10 s of quiet,
+     or straight away if the page is left (rmSaver). Sections start open to match the rig filter. */
+  let rmPick = null;
+  const rmSaver = RM ? RM.autosave(async lists => {
+    const me = RM.mine();
+    rmLive();
+    if (me.t) await BK.call("remindSave", { t: me.t, lists }, { keepalive: true });
+    // another device's sign-up: this browser can only add (join is additive; removing is from the email link)
+    else if (lists.length) await BK.call("remindJoin", { email: me.email, lists, page: location.pathname }, { keepalive: true });
+  }, err => { const m = $("[data-rm-msg]", sheet); if (m) { m.textContent = (err.message || "Something went wrong.") + " Tick again to retry."; m.classList.add("warn"); } }) : null;
+  function remindMore(pop, e, me, note) {
+    const next = RM.merged(me.lists)[0];
+    const head = note || `✓ You’re on the list${next ? `: next email 9am ${dayOf(C.iso(C.addDays(C.parse(next.start), -1)))}` : ""}.`;
+    pop.innerHTML = `<p class="rm-done">${head}</p>
+      <div class="rm-more">
+        <p class="rm-sub">Add more</p>
+        <div data-rm-pick></div>
+        <p class="rm-saved" data-rm-msg role="status" aria-live="polite"></p>
+      </div>
+      <p class="rm-small">Emails go to ${C.esc(me.email)}.${me.t ? " Untick anything to stop it: it saves as you go." : " To remove a list, use the link in any of the emails."}</p>`;
+    rmPick = RM.picker($("[data-rm-pick]", pop), { chosen: me.lists, locked: me.t ? [] : me.lists, open: state.rig === "all" ? [4, 6, 7] : [Number(state.rig)] });
+    rmPick.onChange(() => {
+      const lists = rmPick.chosen(), m = $("[data-rm-msg]", pop);
+      m.classList.remove("warn"); m.textContent = RM.savedLine(lists);
+      // this browser's record changes now, so reopening the panel inside the 10 s shows the new ticks
+      const me = RM.mine(); RM.replace(me.email, lists, me.t);
+      rmMark(RM.covers(lists, RM.keyFor(e)));
+      rmSaver.queue(lists);
+    });
+  }
+  function rmBusy(form, on) { const b = $("button[type=submit]", form); b.disabled = on; b.classList.toggle("is-busy", on); }
+  function rmFail(pop, form, err) {
+    const msg = $("[data-rm-msg]", pop);
+    msg.textContent = err.message || "Something went wrong. Please try again."; msg.classList.add("warn");
+    rmBusy(form, false);
+  }
+  function rmLive() { if (!BK || BK.mode === "off") throw new Error("Email reminders aren’t switched on yet. Use the calendar button for now."); }
+  function rmMark(on) {
+    const rb = $('[data-pop="remind"]', sheet);
+    if (rb) { rb.classList.toggle("is-set", on); rb.innerHTML = `${ICON.bell}<span>${on ? "Reminders on ✓" : "Remind me"}</span>`; }
+  }
+  sheet.addEventListener("submit", async ev => {
+    const pop = $("[data-sheet-pop]", sheet), e = byId[current], f = ev.target;
+    if (!f.matches("[data-rm-form]")) return;
+    ev.preventDefault();
+    const msg = $("[data-rm-msg]", pop);
+    msg.textContent = ""; msg.classList.remove("warn");
+    if (f.matches("[data-rm-form]")) {
+      const email = f.email.value.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { msg.textContent = "Please enter a valid email address."; msg.classList.add("warn"); return; }
+      rmBusy(f, true);
+      try {
+        rmLive();
+        const out = await BK.call("remindJoin", { email, lists: [RM.keyFor(e)], website: f.website.value, page: location.pathname });
+        const me = RM.remember(email, [RM.keyFor(e)], out && out.t);
+        rmMark(true);
+        const next = RM.merged(me.lists)[0];
+        remindMore(pop, e, me, `✓ Done! You’re on the list${next ? `: first email 9am ${dayOf(C.iso(C.addDays(C.parse(next.start), -1)))}` : ""}. Check your inbox for a confirmation.`);
+      } catch (err) { rmFail(pop, f, err); }
+      return;
+    }
+  });
 
   /* ---------- Entry-close reminder ----------
      `entryClose` (ISO) on an event wins. National Opens without one close, as a rule, on the Sunday
