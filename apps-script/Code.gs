@@ -32,6 +32,11 @@ const TABS = {
   Settings: ['key', 'value', 'notes'],
   Codes: ['email', 'code_hash', 'expires', 'attempts'],
   Sessions: ['token_hash', 'email', 'expires', 'created'],
+  /* Website questions (4 Dec 2026, Kai): every contact form on the site lands here, with the page it was sent from. */
+  Contacts: ['created', 'name', 'email', 'phone', 'wants_call', 'topic', 'interests', 'message', 'source', 'page', 'section', 'came_from', 'status', 'notes'],
+  /* news = Y only if they ticked the separate camp news box (news_at = when). Never send camp news to anyone else on this tab. */
+  /* Deadline reminders (14 Dec 2026): people who asked the calendar to email them before deadlines. lists = ev:<event>,rig:<n> */
+  Reminders: ['email', 'lists', 'status', 'created', 'updated', 'last_sent', 'sent_count', 'page', 'token', 'news', 'news_at'],
   Manual: ['parent_name', 'parent_email', 'parent_phone', 'sailor_first_name', 'sailor_surname', 'rig', 'camp_id', 'sent', 'references', 'notes'],
 };
 /* Payment rule (James, 11 Nov 2026): payment is due 7 days after booking or 7 days before the camp starts,
@@ -46,6 +51,7 @@ const BOOKINGS_SHEET_ID = '1cB40dfU56JunGSR18VKJZGjuG0RsuolWuCDS0fu516A';
 const SHEET_NAMES = {
   Bookings: 'Online bookings', Camps: 'Online camps', Parents: 'Parents', Sailors: 'Sailors',
   Settings: 'Booking settings', Codes: 'Sign-in codes', Sessions: 'Sign-in sessions', Manual: 'Manual bookings',
+  Contacts: 'Website contacts', Reminders: 'Deadline reminders',
 };
 const STATUSES = ['Awaiting payment', 'Paid', 'Confirmed', 'Waitlist', 'Cancelled'];
 const ACTIVE = s => s !== 'Cancelled';
@@ -73,6 +79,10 @@ function doPost(e) {
 const ACTIONS = {
   /* Public */
   camps: () => publicCamps_(),
+  contact: req => contact_(req),
+  remindJoin: req => remindJoin_(req),
+  remindGet: req => remindGet_(req.t),
+  remindSave: req => remindSave_(req.t, req.lists, req.news),
   requestCode: req => requestCode_(req.email, req.human),
   verifyCode: req => verifyCode_(req.email, req.code),
 
@@ -753,6 +763,9 @@ function setup() {
   textCols_('Bookings', ['booking_id', 'parent_email', 'sailor_id', 'reference']);
   textCols_('Camps', ['camp_id', 'ref_code']);
   textCols_('Manual', ['parent_name', 'parent_email', 'parent_phone', 'sailor_first_name', 'sailor_surname', 'rig', 'camp_id', 'references']);
+  textCols_('Reminders', ['email', 'lists', 'status', 'page', 'token']);
+  dateTimeCols_('Reminders', ['created', 'updated', 'last_sent']);
+  dropdown_('Reminders', 'status', ['Active', 'Unsubscribed']);
   dateCols_('Camps', ['start', 'end', 'booking_deadline']);
   dateCols_('Bookings', ['payment_due']);
   dateTimeCols_('Bookings', ['created']);
@@ -784,8 +797,9 @@ function setup() {
 
   // Triggers (recreated so there are never duplicates)
   ScriptApp.getProjectTriggers().forEach(t => {
-    if (['cleanup', 'onMedicalSubmit', 'onOpenMenu'].includes(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
+    if (['cleanup', 'onMedicalSubmit', 'onOpenMenu', 'sendDeadlineReminders'].includes(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
   });
+  ScriptApp.newTrigger('sendDeadlineReminders').timeBased().everyDays(1).atHour(9).nearMinute(0).inTimezone(TZ).create();
   ScriptApp.newTrigger('cleanup').timeBased().everyDays(1).atHour(3).create();
   ScriptApp.newTrigger('onOpenMenu').forSpreadsheet(book).onOpen().create(); // adds the "BTS bookings" menu
   ScriptApp.newTrigger('onMedicalSubmit').forSpreadsheet(book).onFormSubmit().create();
@@ -807,6 +821,7 @@ function cleanup() {
 /* Send a sample booking email (first open camp, made-up sailor) to you only (the account running the script), using the
  * current Settings, to check the bank details and layout. Writes nothing to the sheet and alerts no admins. */
 function testBookingEmail() {
+  const me = Session.getEffectiveUser().getEmail();
   const s = settings_();
   const camp = rows_('Camps').find(c => c.camp_id && yes_(c.open));
   const sailor = { sailor_id: 'TEST', first_name: 'Test', surname: 'Sailor', medical_date: '' };
@@ -919,6 +934,226 @@ function withLock_(fn) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) fail_('We are busy right now. Please try again in a moment.');
   try { const r = fn(); SpreadsheetApp.flush(); return r; } finally { lock.releaseLock(); }
+}
+
+/* ---------------- Website questions (contact forms) ----------------
+ * 4 Dec 2026 (Kai): the forms on the site email us instead of opening WhatsApp, and we answer by email.
+ * Each question is saved in "Website contacts" with WHERE it was sent from (page, section, the page before),
+ * so a question from the Volos coaching page can be handled differently from one on a general guide.
+ * No email goes to the address typed in (that would let anyone use us to send mail); James and Kai get a copy
+ * with Reply-To set to the sender, so pressing Reply answers them. */
+const CONTACT_PER_EMAIL = 4;   // per hour, per address
+const CONTACT_PER_HOUR = 60;   // per hour, everyone together
+function contact_(req) {
+  if (req.website) return { sent: true };   // honeypot field filled in: a bot. Pretend it worked.
+  const name = text_(req.name, 80, 'your name');
+  const email = cleanEmail_(req.email);
+  const wantsCall = req.call === true;
+  const phone = text_(req.phone, 30, wantsCall ? 'your phone number' : '');
+  const message = text_(req.message, 3000);
+  const cache = CacheService.getScriptCache();
+  const kE = 'contact:' + email, kAll = 'contact:all';
+  const nE = Number(cache.get(kE) || 0), nAll = Number(cache.get(kAll) || 0);
+  if (nE >= CONTACT_PER_EMAIL || nAll >= CONTACT_PER_HOUR || MailApp.getRemainingDailyQuota() <= MAIL_RESERVE)
+    fail_('We have had a lot of messages in the last hour. Please message James on WhatsApp instead.', 'BUSY');
+  cache.put(kE, String(nE + 1), 3600); cache.put(kAll, String(nAll + 1), 3600);
+  const row = {
+    created: new Date(), name, email, phone, wants_call: wantsCall ? 'Y' : '',
+    topic: text_(req.topic, 80), interests: text_(req.interests, 200), message,
+    source: text_(req.source, 120), page: text_(req.page, 200), section: text_(req.section, 80), came_from: text_(req.came_from, 300),
+    status: 'New', notes: '',
+  };
+  if (!sh_('Contacts')) setup();   // first question after this update: add the tab
+  append_('Contacts', row);
+  const s = settings_();
+  const where = row.source || row.page || 'the website';
+  const line = (k, v) => v ? `<tr><td style="padding:3px 12px 3px 0;color:#667"><b>${k}</b></td><td style="padding:3px 0">${esc_(v)}</td></tr>` : '';
+  notifyAdmins_(s, `Website question from ${name} (${where})${wantsCall ? ': wants a call' : ''}`,
+    `<p><strong>${esc_(name)}</strong> sent a question from <strong>${esc_(where)}</strong>. Press Reply to answer them by email.</p>
+     <table style="border-collapse:collapse;font-size:14px">${line('Email', email)}${line('Wants a call', wantsCall ? 'Yes: ' + phone : '')}${line('Phone', wantsCall ? '' : phone)}${line('About', row.topic)}${line('Interested in', row.interests)}${line('Page', row.page)}${line('Section', row.section)}${line('Came from', row.came_from)}</table>
+     <p style="white-space:pre-wrap;padding:12px 14px;background:#f3f6fa;border-radius:8px">${esc_(message || '(no message)')}</p>`, email);
+  return { sent: true };
+}
+
+/* ---------------- Deadline reminders (email lists) ----------------
+ * 14 Dec 2026 (James): "Remind me" on the season calendar puts an email address on a list, and we email it at
+ * 9am (UK time) the day before each deadline on that list. Lists (same keys as calendar/remind-lists.js):
+ *   ev:<event id>  every deadline row in data/events.js whose `of` is that event
+ *   rig:4|6|7      every deadline for that rig
+ * The deadlines are read from the LIVE site's data/events.js each time, so a date fixed on the site (or by the daily
+ * source check) is what goes out. Everyone gets a "you're on the list" email straight away with a link to
+ * /reminders/?t=<token>, where they can change lists or stop; every reminder carries the same link.
+ * Only reminders go to these addresses, unless news = Y: they ticked the separate, optional camp news box. */
+const REMIND_PER_EMAIL = 6;    // sign-ups per hour, per address
+const REMIND_PER_HOUR = 120;   // sign-ups per hour, everyone together
+const REMIND_LIST = /^(ev:[a-z0-9-]{1,40}|rig:[467])$/;
+const SITE = 'https://beyondtheshift.co.uk';
+
+function remindLists_(v) {
+  const list = (Array.isArray(v) ? v : String(v || '').split(',')).map(k => String(k).trim()).filter(k => REMIND_LIST.test(k));
+  return Array.from(new Set(list)).slice(0, 40);
+}
+function remindRow_(by, value) {
+  if (!sh_('Reminders')) setup();   // first sign-up after this update: add the tab and the 9am trigger
+  return rows_('Reminders').find(r => String(r[by]) === String(value)) || null;
+}
+
+function remindJoin_(req) {
+  if (req.website) return { joined: true };   // honeypot filled in: a bot. Pretend it worked.
+  const email = cleanEmail_(req.email);
+  const lists = remindLists_(req.lists), news = req.news === true;
+  if (!lists.length) fail_('Pick at least one list of deadlines.');
+  const cache = CacheService.getScriptCache();
+  const kE = 'remind:' + email, kAll = 'remind:all';
+  const nE = Number(cache.get(kE) || 0), nAll = Number(cache.get(kAll) || 0);
+  if (nE >= REMIND_PER_EMAIL || nAll >= REMIND_PER_HOUR || MailApp.getRemainingDailyQuota() <= MAIL_RESERVE)
+    fail_('Lots of sign-ups in the last hour. Please try again later.', 'BUSY');
+  cache.put(kE, String(nE + 1), 3600); cache.put(kAll, String(nAll + 1), 3600);
+  const res = withLock_(() => {
+    const now = new Date(), row = remindRow_('email', email);
+    if (row) {
+      const was = row.status === 'Active' ? remindLists_(row.lists) : [];
+      const merged = remindLists_(was.concat(lists));
+      const newsNow = news && !yes_(row.news);
+      update_('Reminders', row._row, Object.assign({ lists: merged.join(','), status: 'Active', updated: now }, newsNow ? { news: 'Y', news_at: now } : {}));
+      return { token: row.token, lists: merged, added: merged.filter(k => was.indexOf(k) < 0), fresh: !was.length, news: newsNow };
+    }
+    const token = Utilities.getUuid().replace(/-/g, '') + shortId_();
+    append_('Reminders', { email, lists: lists.join(','), token, status: 'Active', created: now, updated: now, last_sent: '', sent_count: 0, page: text_(req.page, 200), news: news ? 'Y' : '', news_at: news ? now : '' });
+    return { token, lists, added: lists, fresh: true, news };
+  });
+  // "You're on the list": on a first sign-up (or coming back), and when lists are added, so the address owner always knows
+  if (res.added.length || res.news) {
+    try { remindWelcome_(email, res, settings_()); } catch (err) { console.error('Reminder welcome email failed: ' + err); }
+  }
+  /* The manage token goes back only on a fresh sign-up (nobody active on this address), so the browser that signed up
+   * can untick lists in the calendar. Typing someone else's active address never hands over control of their lists. */
+  return res.fresh ? { joined: true, t: res.token } : { joined: true };
+}
+function remindGet_(t) {
+  const row = remindRow_('token', String(t || '').slice(0, 80));
+  if (!t || !row) fail_("That link isn't right or has expired. You can sign up again from the calendar.", 'NOTFOUND');
+  return { email: row.email, lists: row.status === 'Active' ? remindLists_(row.lists) : [], news: yes_(row.news) };
+}
+function remindSave_(t, lists, news) {   // news left out = unchanged
+  return withLock_(() => {
+    const row = remindRow_('token', String(t || '').slice(0, 80));
+    if (!t || !row) fail_("That link isn't right or has expired.", 'NOTFOUND');
+    const keep = remindLists_(lists);
+    const change = { lists: keep.join(','), status: keep.length ? 'Active' : 'Unsubscribed', updated: new Date() };
+    if (typeof news === 'boolean' && news !== yes_(row.news)) { change.news = news ? 'Y' : ''; change.news_at = news ? new Date() : ''; }
+    update_('Reminders', row._row, change);
+    return { email: row.email, lists: keep, news: 'news' in change ? change.news === 'Y' : yes_(row.news) };
+  });
+}
+
+/* The deadlines on the live site. Each event in data/events.js sits on one line; read the fields we need from it. */
+function remindData_(fresh) {
+  const cache = CacheService.getScriptCache();
+  if (!fresh) { const c = cache.get('remind:data'); if (c) return JSON.parse(c); }
+  const url = (settings_().events_url || SITE + '/data/events.js') + '?t=' + Date.now();
+  const txt = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true }).getContentText();
+  const str = (l, k) => { const m = l.match(new RegExp('\\b' + k + ':\\s*"((?:[^"\\\\]|\\\\.)*)"')); return m ? m[1].replace(/\\"/g, '"') : ''; };
+  const events = {}, deadlines = [];
+  txt.split('\n').forEach(l => {
+    const id = str(l, 'id');
+    if (!id || !/\bstart:/.test(l)) return;
+    const rigs = ((l.match(/\brigs:\s*\[([^\]]*)\]/) || [])[1] || '').split(',').map(Number).filter(Boolean);
+    const e = { id, name: str(l, 'name'), start: str(l, 'start'), end: str(l, 'end'), venue: str(l, 'venue'), url: str(l, 'url'), type: str(l, 'type'), of: str(l, 'of'), note: str(l, 'note'), rigs };
+    events[id] = e;
+    if (e.type === 'deadline' && /^\d{4}-\d\d-\d\d$/.test(e.start)) deadlines.push(e);
+  });
+  if (!deadlines.length) throw new Error('No deadlines found in ' + url);
+  deadlines.sort((a, b) => a.start < b.start ? -1 : 1);
+  const data = { events, deadlines };
+  cache.put('remind:data', JSON.stringify(data), 3 * 3600);
+  return data;
+}
+function remindItems_(lists, data) {
+  return data.deadlines.filter(d => lists.some(k => {
+    const [kind, v] = k.split(':');
+    return kind === 'ev' ? d.of === v : kind === 'rig' ? d.rigs.indexOf(Number(v)) >= 0 : false;
+  }));
+}
+function remindLabel_(k, data) {
+  const [kind, v] = k.split(':');
+  if (kind === 'rig') return 'All ILCA ' + v + ' deadlines';
+  return data.events[v] ? data.events[v].name.replace(/^ILCA (?=Senior|U21)/, '') : v;
+}
+const remindDay_ = iso => Utilities.formatDate(new Date(iso + 'T12:00:00Z'), TZ, 'EEE d MMM yyyy');
+const remindToday_ = (plus) => Utilities.formatDate(new Date(Date.now() + (plus || 0) * 864e5), TZ, 'yyyy-MM-dd');
+
+function remindWrap_(inner, token) {
+  const manage = SITE + '/reminders/?t=' + encodeURIComponent(token);
+  return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#13202b;max-width:560px">
+    <p style="font-weight:700;font-size:17px;margin:0 0 16px">Beyond the Shift <span style="font-weight:400;color:#5b6b78">· deadline reminders</span></p>
+    ${inner}
+    <p style="font-size:13px;color:#5b6b78;margin-top:20px">Dates and deadlines are set by each event's organisers and can move. Always check the official event page before you apply or enter.</p>
+    <hr style="border:none;border-top:1px solid #dde3e8;margin:20px 0 12px">
+    <p style="font-size:12px;color:#5b6b78">You're getting this because this address was put on a deadline list on the <a href="${SITE}/calendar/" style="color:#5b6b78">Beyond the Shift season calendar</a>.
+    <a href="${manage}" style="color:#1f5fa8">Change your lists or unsubscribe</a>.</p></div>`;
+}
+function remindListHtml_(items, withLinks) {
+  return `<table style="border-collapse:collapse;font-size:14px;margin:8px 0">${items.map(d =>
+    `<tr><td style="padding:4px 14px 4px 0;white-space:nowrap;vertical-align:top"><b>${esc_(remindDay_(d.start))}</b></td><td style="padding:4px 0">${esc_(d.name)}${withLinks && d.url ? ` · <a href="${esc_(d.url)}" style="color:#1f5fa8">event page</a>` : ''}</td></tr>`).join('')}</table>`;
+}
+function remindWelcome_(email, res, s) {
+  const data = remindData_(), today = remindToday_();
+  const items = remindItems_(res.lists, data).filter(d => d.start > today);
+  const names = res.added.map(k => remindLabel_(k, data));
+  const newsLine = res.news ? '<p>You also asked to hear about <b>Beyond the Shift camps</b>, so we\'ll email you when there\'s camp news. Reply to this email any time to stop that.</p>' : '';
+  const html = `<p><b>You're on the list${res.fresh || !names.length ? '' : ' for more deadlines'}.</b> We'll email you at <b>9am the day before</b> each of these:</p>
+    ${remindListHtml_(items, false)}
+    <p style="font-size:13px;color:#5b6b78">Lists: ${esc_(res.lists.map(k => remindLabel_(k, data)).join(' · '))}</p>
+    ${newsLine}
+    <p>Not you? Use the unsubscribe link below and we won't email you again.</p>`;
+  sendMail_(email, res.fresh || !names.length ? 'Deadline reminders: you\'re on the list' : 'Deadline reminders: added ' + names.join(', '), remindWrap_(html, res.token), s);
+}
+
+/* Daily at 9am UK time (setup() adds the trigger): email everyone whose lists include a deadline TOMORROW.
+ * One email per person, however many deadlines they have tomorrow. Safe to run twice: it notes the day it sent. */
+function sendDeadlineReminders() {
+  const props = PropertiesService.getScriptProperties(), today = remindToday_(), tomorrow = remindToday_(1);
+  if (props.getProperty('REMIND_SENT') === today) return 'Already sent today';
+  const s = settings_();
+  let data;
+  try { data = remindData_(true); }
+  catch (err) { notifyAdmins_(s, 'Deadline reminders: could not read the calendar', `<p>${esc_(String(err))}</p><p>No reminders went out today.</p>`); throw err; }
+  const due = data.deadlines.filter(d => d.start === tomorrow);
+  props.setProperty('REMIND_SENT', today);
+  if (!due.length) return 'Nothing due tomorrow';
+  const people = rows_('Reminders').filter(r => r.status === 'Active' && r.email && r.token)
+    .map(r => ({ r, items: remindItems_(remindLists_(r.lists), { deadlines: due }) })).filter(x => x.items.length);
+  let sent = 0, failed = 0;
+  people.forEach(({ r, items }) => {
+    if (MailApp.getRemainingDailyQuota() <= MAIL_RESERVE) { failed++; return; }
+    const subject = items.length === 1 ? 'Tomorrow: ' + items[0].name : items.length + ' deadlines tomorrow';
+    const html = `<p><b>Heads up: ${items.length === 1 ? 'this deadline is' : 'these deadlines are'} tomorrow.</b></p>
+      ${items.map(d => {
+        const ev = data.events[d.of];
+        return `<div style="padding:12px 14px;background:#f3f6fa;border-radius:10px;margin:10px 0">
+          <p style="margin:0 0 4px;font-size:16px"><b>${esc_(d.name)}</b></p>
+          <p style="margin:0 0 6px;color:#5b6b78">${esc_(remindDay_(d.start))}${ev ? ' · ' + esc_(ev.name) + (ev.venue ? ', ' + esc_(ev.venue) : '') : ''}</p>
+          ${d.note ? `<p style="margin:0 0 6px;font-size:14px">${esc_(d.note)}</p>` : ''}
+          <p style="margin:0;font-size:14px">${d.url ? `<a href="${esc_(d.url)}" style="color:#1f5fa8"><b>Official event page</b></a> · ` : ''}<a href="${SITE}/calendar/#event=${encodeURIComponent(d.id)}" style="color:#1f5fa8">On our calendar</a></p></div>`;
+      }).join('')}`;
+    try {
+      sendMail_(r.email, subject, remindWrap_(html, r.token), s);
+      update_('Reminders', r._row, { last_sent: new Date(), sent_count: Number(r.sent_count || 0) + 1 });
+      sent++;
+    } catch (err) { console.error('Reminder to ' + r.email + ' failed: ' + err); failed++; }
+  });
+  if (failed) notifyAdmins_(s, `Deadline reminders: ${failed} not sent`, `<p>${sent} reminders sent for ${esc_(due.map(d => d.name).join(', '))}; ${failed} could not be sent (daily email limit or an error). Check the Apps Script executions log.</p>`);
+  return `Sent ${sent}, failed ${failed}`;
+}
+/* Run from the editor to see what would go out tomorrow, and what a reminder looks like (sent to you only). */
+function testDeadlineReminder() {
+  const data = remindData_(true), me = Session.getEffectiveUser().getEmail();
+  const next = data.deadlines.filter(d => d.start > remindToday_())[0];
+  console.log('Deadlines read from the site: ' + data.deadlines.length + '. Next: ' + (next ? next.start + ' ' + next.name : 'none'));
+  console.log('People on lists: ' + (sh_('Reminders') ? rows_('Reminders').filter(r => r.status === 'Active').length : 0));
+  if (next) remindWelcome_(me, { token: 'TEST', lists: ['ev:' + next.of], added: ['ev:' + next.of], fresh: true }, settings_());
+  return 'Sample sent to ' + me;
 }
 
 /* ---------------- Small utilities ---------------- */
