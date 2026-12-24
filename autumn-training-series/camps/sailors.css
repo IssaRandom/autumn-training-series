@@ -16,6 +16,7 @@
 .sr main { position: relative; z-index: 1; width: min(100% - 2 * var(--gutter), var(--max)); overflow-x: clip; overflow-clip-margin: 24px; margin-inline: auto; padding: 104px 0 72px; }
 .sr .footer { position: relative; z-index: 1; }
 .sr-col { width: min(100%, 720px); }
+@media (max-width: 820px) { .sr .nav { --lg-tint-open: rgba(6, 20, 46, .84); } .sr .nav-links { background: var(--lg-tint-open); } }   /* the open menu stays readable over the white cards */
 
 /* ---------- locked ---------- */
 .sr-lock { min-height: calc(100vh - 260px); display: grid; align-content: center; justify-items: start; grid-template-columns: minmax(0, 1fr); gap: 18px; }

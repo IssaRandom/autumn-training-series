@@ -2,6 +2,18 @@
    WhatsApp message or the button inside the unlocked Camp Reports) plus the sailor's own 4-digit passcode. Built by tools/recap/sailor_reports.py. */
 (() => {
   const $ = s => document.querySelector(s), root = $("[data-sailors]"); if (!root) return;
+
+  /* the Menu button: this page has its own look, so it doesn't load vt.js or camps.js, which run the menu elsewhere */
+  const nav = $("[data-nav]"), menu = $("[data-nav-toggle]"), links = $("#nav-links"), phone = matchMedia("(max-width: 820px)");
+  const setMenu = open => { nav.classList.toggle("is-open", open); menu.setAttribute("aria-expanded", open); links.inert = phone.matches && !open; };
+  const menuOpen = () => nav.classList.contains("is-open");
+  const solid = () => nav.classList.toggle("is-solid", scrollY > 60); solid(); addEventListener("scroll", solid, { passive: true });   // dark bar over the white cards
+  setMenu(false); phone.addEventListener("change", () => setMenu(false));
+  menu.addEventListener("click", e => { const open = !menuOpen(); setMenu(open); if (open && e.detail === 0) links.querySelector("a").focus(); });   // keyboard: on to the first link
+  links.addEventListener("click", e => { if (e.target.closest("a")) setMenu(false); });
+  document.addEventListener("click", e => { if (menuOpen() && !nav.contains(e.target)) setMenu(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && menuOpen()) { setMenu(false); menu.focus(); } });
+
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, easy = () => document.documentElement.classList.contains("easy"), SLUG = root.dataset.sailors, LINK = "bts-sailors:" + SLUG;
   const lock = $(".sr-lock"), view = $("[data-report-view]"), msg = $(".sr-msg"), form = $(".sr-form"), input = form.querySelector("input"), btn = form.querySelector("button");
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), clean = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
