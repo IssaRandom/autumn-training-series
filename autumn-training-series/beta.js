@@ -183,7 +183,7 @@
       <li class="cx-stop" data-stop>
         <span class="cx-stop-pin" aria-hidden="true">${i + 1}</span>
         <a class="cx-stop-card" ${campLink(e)}>
-          <span class="cx-stop-img"><img src="img/camps/${C.esc(d.photo || "fleet")}-700.webp" alt="" loading="lazy" decoding="async"><span class="cx-credit">Photo: James Foster</span></span>
+          <span class="cx-stop-img"><img src="img/camps/${C.esc(d.photo || "fleet")}-700.webp" alt="" loading="lazy" decoding="async"><span class="cx-credit">${C.esc(d.credit || "Photo: James Foster")}</span></span>
           <span class="cx-stop-body">
             <span class="cx-stop-k">${C.esc(C.range(e).replace(/ \d{4}/g, ""))}${i === 0 ? ` <span class="cx-pill is-next">${away(e)}</span>` : ""}<span class="cx-places"></span></span>
             <strong class="cx-stop-town">${C.esc(d.focus && !/block/i.test(d.focus) ? d.focus : e.name)}</strong>

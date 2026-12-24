@@ -35,6 +35,10 @@
   "img": "/assets/og/christmas-camp-2026.jpg",
   "alt": "Christmas Camp: 19–23 December 2026 · ILCA 4 & 6 · coached by James Foster and Kai Wolgram."
  },
+ "camps/christmas-camp-2026/sailors/": {
+  "img": "/assets/og/christmas-camp-sailors.jpg",
+  "alt": "Your camp report: Open it with the passcode in your message."
+ },
  "camps/february-camp-2027/": {
   "img": "/assets/og/february-camp-2027.jpg",
   "alt": "February Half-Term Camp: 15–19 February 2027 · ILCA 4 & 6 · coached by James Foster and Kai Wolgram."
@@ -78,6 +82,10 @@
  "camps/winter-series-9-2027/": {
   "img": "/assets/og/winter-series-9-2027.jpg",
   "alt": "Winter Training Series #9: 13–14 February 2027 · ILCA 4 & 6 · coached by James Foster and Kai Wolgram."
+ },
+ "gallery/": {
+  "img": "/assets/og/gallery.jpg",
+  "alt": "Camp photos: Our ILCA 4 and 6 sailors on the water at Poole."
  },
  "venues/": {
   "img": "/assets/og/venues.jpg",

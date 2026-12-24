@@ -38,8 +38,9 @@
     return true;
   }
   // Patchy signal (22 Dec): a photo that fails is tried up to 4 more times, and is not remembered as failed
-  const load = (id, left = 4) => fetch(base + "p/" + id + ".bin").then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-    .then(a => open(key, new Uint8Array(a)))
+  // Public camp photos (James, 24 Dec): plain .jpg files, no password; only the written reports are sealed
+  const load = (id, left = 4) => fetch(base + "p/" + id + (data.open ? ".jpg" : ".bin")).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(a => (data.open ? a : open(key, new Uint8Array(a))))
     .catch(e => { if (!left) throw e; return wait(500 * 2 ** (4 - left) * (1 + Math.random())).then(() => load(id, left - 1)); });
   const img = id => pics[id] || (pics[id] = load(id).then(d => URL.createObjectURL(blobs[id] = new Blob([d], { type: "image/jpeg" })))
     .catch(e => { delete pics[id]; throw e; }));
@@ -65,17 +66,19 @@
   }
   // every photo of a day; a separate main photo (hero file) comes first
   const allOf = d => (d.hero && !d.photos.some(p => p.id === d.hero) ? [{ id: d.hero }, ...d.photos] : d.photos);
-  const priv = iso => notes && notes.days.find(x => x.date === iso);
+  // the days that can be shown: all of them once unlocked; before that, a public camp's photos without the written report
+  const daysNow = () => (notes ? notes.days : data.open ? data.days.map(d => ({ date: d.date, hero: d.main, photos: d.pics, html: "", locked: !!d.cards })) : []);
+  const priv = iso => daysNow().find(x => x.date === iso);
 
   /* ---------- highlights (Instagram-style circles, one per date with photos) ---------- */
   function highlights() {
     hl.innerHTML = data.days.filter(d => d.photos || d.hero).map((d, i) => {
       const p = priv(d.date);
-      return `<button class="dr-hl-i" type="button" data-hl="${d.date}" style="--i:${i}" aria-label="${notes ? `Photos from ${esc(d.long)}` : "Locked: enter the camp password"}">
+      return `<button class="dr-hl-i" type="button" data-hl="${d.date}" style="--i:${i}" aria-label="${p ? `Photos from ${esc(d.long)}` : "Locked: enter the camp password"}">
         <span class="dr-hl-ring"><i${p && p.hero ? ` data-av="${p.hero}"` : ""}>${p ? "" : LOCK_SVG}</i></span><span>${esc(d.short.replace(/^\w+ /, ""))}</span></button>`;
     }).join("");
     hl.querySelectorAll("[data-av]").forEach(el => paint(el, el.dataset.av));
-    hl.querySelectorAll("[data-hl]").forEach(b => b.addEventListener("click", () => notes ? story(b.dataset.hl, null, b.querySelector(".dr-hl-ring")) : askPassword(b)));
+    hl.querySelectorAll("[data-hl]").forEach(b => b.addEventListener("click", () => notes || data.open ? story(b.dataset.hl, null, b.querySelector(".dr-hl-ring")) : askPassword(b)));
   }
 
   /* ---------- locked: the cards stay clear (James, 20 Dec: don't obscure so much); tapping one, or a highlight,
@@ -84,13 +87,27 @@
   function locked() {
     highlights();
     body.innerHTML = `
-      <div class="dr-days is-locked">${data.days.slice().reverse().map(dayCard).join("")}</div>
-      <p class="dr-lockline">${LOCK_SVG}<span>Locked for the camp's sailors and parents · <button type="button" class="dr-link" data-unlock>Enter the camp password</button></span></p>
+      <div class="dr-days${data.open ? "" : " is-locked"}">${data.days.slice().reverse().map(dayCard).join("")}</div>
+      ${data.open ? allBtn() : ""}
+      <p class="dr-lockline">${LOCK_SVG}<span>${data.open ? "The written reports are for" : "Locked for"} the camp's sailors and parents · <button type="button" class="dr-link" data-unlock>Enter the camp password</button></span></p>
       <p class="dr-msg dr-lockmsg" role="status" aria-live="polite"></p>`;
     lockMsg = body.querySelector(".dr-lockmsg");
-    body.querySelectorAll(".dr-day").forEach(c => { tilt(c); c.addEventListener("click", () => askPassword(c)); });
+    body.querySelectorAll(".dr-day").forEach(c => { tilt(c); c.addEventListener("click", () => (data.open ? openDay(c.dataset.day, c) : askPassword(c))); });
+    body.querySelectorAll("[data-cover]").forEach(el => paint(el, el.dataset.cover));
+    wireAll(); allPhotosLink();
     body.querySelector("[data-unlock]").addEventListener("click", e => askPassword(e.currentTarget));
     return { msg: lockMsg };
+  }
+  // every photo of the camp, one tap from the reports section
+  const allBtn = () => { const n = data.days.reduce((t, d) => t + (d.photos || 0), 0); return n ? `<p class="dr-hint dr-allp"><button type="button" class="dr-all" data-all>See all ${n} photos</button></p>` : ""; };
+  const lastPics = () => [...data.days].reverse().find(x => x.photos);
+  const wireAll = () => body.querySelector("[data-all]")?.addEventListener("click", e => gallery(lastPics().date, e.currentTarget));
+  function allPhotosLink() {   // #all-photos: the gallery button on the individual reports; closing it goes back there
+    if (location.hash !== "#all-photos") return;
+    sec.scrollIntoView();
+    const d = lastPics(), back = /\/sailors\//.test(document.referrer);
+    history.replaceState(null, "", "#camp-reports");
+    if (d) gallery(d.date, body.querySelector("[data-day]"), () => back && history.back());
   }
   let pop;
   function askPassword(fromEl) {
@@ -110,7 +127,7 @@
     const f = pop.querySelector("form"), msg = f.querySelector(".dr-msg"), input = f.querySelector("input");
     const close = () => {
       if (!pop) return;
-      const p = pop; pop = null; popClose = null;
+      const p = pop; pop = null; popClose = null; reopen = null;
       if (calm) return p.remove();
       p.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" }).onfinish = () => p.remove();
       fromEl?.focus?.({ preventScroll: true });
@@ -192,6 +209,7 @@
     }
     if (pop) { const p = pop; pop = null; popClose = null; calm ? p.remove() : (p.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: "forwards" }).onfinish = () => p.remove()); }
     lockMsg = null;
+    if (reopen && panel) { panel.remove(); panel = null; document.documentElement.classList.remove("dr-lockscroll"); }
     unlocked(true, at);
   }
 
@@ -199,11 +217,11 @@
   function dayCard(d, i) {
     const p = priv(d.date), [wd, dd, mon] = d.short.split(" ");
     const meta = [d.cards ? `${d.cards} key points` : "", d.photos ? `${d.photos} photos` : ""].filter(Boolean).join(" · ");
-    return `<button class="dr-day" type="button" data-day="${d.date}" style="--n:${i}" aria-label="${esc(d.long)}${notes ? "" : ": locked, enter the camp password"}">
+    return `<button class="dr-day" type="button" data-day="${d.date}" style="--n:${i}" aria-label="${esc(d.long)}${notes ? "" : p ? ": photos" : ": locked, enter the camp password"}">
       <span class="dr-cover"${p && p.hero ? ` data-cover="${p.hero}"` : ""}></span><span class="dr-holo"></span><span class="dr-glare"></span>
       <span class="dr-num"><small>${esc(wd)}</small>${esc(dd)}<em>${esc(mon)}</em></span>
       <span class="dr-txt"><b>${d.cards ? "Camp Report" : "Photos"}</b><small>${meta}</small></span>
-      <span class="dr-go" aria-hidden="true">${notes ? "Open →" : LOCK_SVG}</span></button>`;
+      <span class="dr-go" aria-hidden="true">${notes ? "Open →" : p ? "Photos →" : LOCK_SVG}</span></button>`;
   }
   function tilt(card) {
     if (!fine || calm) return;
@@ -218,9 +236,20 @@
   /* ---------- unlocked ---------- */
   function unlocked(fresh, at) {
     highlights();
-    body.innerHTML = `<div class="dr-days">${data.days.slice().reverse().map(dayCard).join("")}</div>`;
+    // Private report per sailor (24 Dec): the link carries the key, the page asks for the sailor's own password
+    const own = notes.sailors ? `<div class="dr-lit" data-lights="card"><a class="dr-day dr-mine" href="sailors/#k=${esc(notes.sailors)}">
+      <span class="dr-cover"${notes.lead ? ` data-cover="${notes.lead}"` : ""}></span>
+      <span class="dr-num">Individual<br>reports</span>
+      <span class="dr-txt"><small>Open yours with your own passcode</small></span><span class="dr-go" aria-hidden="true">Open →</span></a></div>` : "";
+    body.innerHTML = `<div class="dr-days">${own}${data.days.slice().reverse().map(dayCard).join("")}</div>${data.open ? allBtn() : ""}`;
+    wireAll();
     body.querySelectorAll("[data-cover]").forEach(el => paint(el, el.dataset.cover));
-    body.querySelectorAll(".dr-day").forEach(c => { tilt(c); c.addEventListener("click", () => openDay(c.dataset.day, c)); });
+    body.querySelectorAll("[data-day]").forEach(c => { tilt(c); c.addEventListener("click", () => openDay(c.dataset.day, c)); });
+    const lit = body.querySelector("[data-lights]");
+    if (lit) {
+      window.BTSLights?.(lit);   // camps.js; if it isn't here yet it lights this up itself when it starts
+      lit.firstElementChild.addEventListener("click", () => { try { sessionStorage.removeItem("bts-sailors:" + slug); } catch (e) { /* private mode */ } });  // always asks whose report (families with two sailors)
+    }
     if (fresh && !calm) {
       body.querySelectorAll(".dr-day").forEach(c => c.classList.add("is-flash"));
       hl.querySelectorAll(".dr-hl-i").forEach((b, i) => b.animate([{ transform: "scale(.5)", opacity: 0 }, { transform: "none", opacity: 1 }],
@@ -235,10 +264,12 @@
         .onfinish = a => { el.classList.remove("dr-reveal"); a.target.cancel(); };
     });
     if (location.hash === "#camp-reports" && !at) sec.scrollIntoView();
+    allPhotosLink();
+    if (reopen) { const iso = reopen; reopen = null; openDay(iso, body.querySelector(`[data-day="${iso}"]`)); }  // the password was typed inside a day
   }
 
   /* ---------- a date zooms open out of its card ---------- */
-  let panel, from;
+  let panel, from, reopen = null;
   /* Photo fan: the mouse slides it so the far photos can be reached; off the photos it springs back to the centre (James, 20 Dec).
      The whole fan moves (each card keeps its own spread transition); the photo nearest the middle of the screen sits on top. */
   /* Photos load from the middle outwards. Phones fetch only the ones near the middle of the screen, and the rest as they swipe
@@ -322,7 +353,9 @@
         <button class="dr-x" type="button" aria-label="Close">${X_SVG}</button></div></header>
       ${k || d.hero ? `<div class="dr-fanwrap">${d.hero ? `<i class="dr-herobg" data-ph="${d.hero}"></i>${dlBtn("Download the main photo")}` : ""}<div class="dr-fan" style="--k:${k};--t:${tilt1}">${picks.map((n, i) => { const p = d.photos[n]; return `<button class="dr-fc" type="button" data-i="${i}" style="--o:${(i - mid).toFixed(2)};--z:${k - Math.round(Math.abs(i - mid) * 2)};aspect-ratio:${p.w}/${p.h}" aria-label="${big ? `See all ${all} photos` : `Photo ${i + 1} of ${k}`}"><i data-ph="${p.id}"></i></button>`; }).join("")}</div></div>
         ${big ? `<p class="dr-hint"><button type="button" class="dr-all">See all ${all} photos</button></p>` : k ? `<p class="dr-hint"><span data-at></span>${k > 1 ? ` · ${fine ? "Hover to spread" : "Swipe for more"}` : ""} · ${fine ? "click" : "tap"} to open</p>` : ""}` : ""}
-      <div class="dr-sheet">${d.html ? `<div class="rc">${d.html}</div>` : `<p class="dr-none">No written report for this day, just photos.</p>`}</div>`;
+      <div class="dr-sheet">${d.html ? `<div class="rc">${d.html}</div>` : d.locked ? `<div class="dr-none dr-ask"><p>The written report for this day is for the camp's sailors and parents.</p><button type="button" class="btn btn-accent" data-ask>Enter the camp password</button></div>`
+        : `<p class="dr-none">No written report for this day, just photos.</p>`}</div>`;
+    panel.querySelector("[data-ask]")?.addEventListener("click", e => { reopen = iso; askPassword(e.currentTarget); });
     document.body.appendChild(panel);
     document.documentElement.classList.add("dr-lockscroll");
     const bg = panel.querySelector(".dr-herobg"); if (bg) paint(bg, bg.dataset.ph);
@@ -354,15 +387,16 @@
 
   /* ---------- gallery: every photo of the camp in one grid, newest day first, opened at the day they came from.
      Tap one for the full size (James, 22 Dec) ---------- */
-  function gallery(iso, fromEl) {
+  function gallery(iso, fromEl, after) {
     if (galClose) return;
-    const days = [...notes.days].reverse().map(d => ({ d, all: allOf(d), pub: data.days.find(x => x.date === d.date) })).filter(x => x.all.length);
+    document.documentElement.classList.add("dr-lockscroll");
+    const days = [...daysNow()].reverse().map(d => ({ d, all: allOf(d), pub: data.days.find(x => x.date === d.date) })).filter(x => x.all.length);
     const n = days.reduce((t, x) => t + x.all.length, 0), camp = document.querySelector("h1")?.textContent.trim() || "Camp";
     const g = document.createElement("div");
     g.className = "dr-open dr-gal"; g.setAttribute("role", "dialog"); g.setAttribute("aria-modal", "true");
     g.setAttribute("aria-label", `${n} photos, ${camp}`);
     g.innerHTML = `<header class="dr-oh"><div class="dr-oh-in"><div><span>${esc(camp)}</span><h3>${n} photos</h3></div>
-        <button class="dr-x" type="button" aria-label="Back to the day">${X_SVG}</button></div>
+        <button class="dr-x" type="button" aria-label="${after ? "Close the photos" : "Back to the day"}">${X_SVG}</button></div>
         ${days.length > 1 ? `<nav class="dr-jump" aria-label="Go to a day">${days.map(x => `<button type="button" data-go="${x.d.date}">${esc(x.pub.short.replace(/ \w+$/, ""))}</button>`).join("")}</nav>` : ""}</header>
       <div class="dr-secs">${days.map(({ d, all, pub }) => `<section class="dr-sec" data-day="${d.date}"><h4>${esc(pub.long)} <small>${all.length} photo${all.length > 1 ? "s" : ""}</small></h4>
         <div class="dr-grid">${all.map((p, i) => `<div class="dr-gc"><button class="dr-gb" type="button" data-id="${p.id}" aria-label="${esc(pub.short)}, photo ${i + 1} of ${all.length}"><i data-ph="${p.id}"></i></button>${dlBtn(`Download photo ${i + 1}, ${esc(pub.short)}`)}</div>`).join("")}</div></section>`).join("")}</div>`;
@@ -399,7 +433,7 @@
     lift(g);
     galClose = () => {
       galClose = null; io.disconnect();
-      const done = () => { g.remove(); fromEl.focus({ preventScroll: true }); };
+      const done = () => { g.remove(); if (!panel) document.documentElement.classList.remove("dr-lockscroll"); fromEl.focus({ preventScroll: true }); after?.(); };
       if (calm) return done();
       g.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(24px)" }], { duration: 240, easing: "ease-in", fill: "forwards" }).onfinish = done;
     };
@@ -455,7 +489,7 @@
   const onScreen = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; };
   function story(iso, pid, fromEl, gal) {
     const seq = [];
-    (gal ? [...notes.days].reverse() : notes.days).forEach(d => allOf(d).forEach((p, i, all) => seq.push({ d, p, i, n: all.length, pub: data.days.find(x => x.date === d.date) })));
+    (gal ? [...daysNow()].reverse() : daysNow()).forEach(d => allOf(d).forEach((p, i, all) => seq.push({ d, p, i, n: all.length, pub: data.days.find(x => x.date === d.date) })));
     let at = Math.max(0, seq.findIndex(s => s.d.date === iso && (pid == null || s.p.id === pid))), timer, t0, left = 5000;
     const arrow = (c, label, path) => `<button class="dr-x dr-${c}" type="button" aria-label="${label}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg></button>`;
     const v = document.createElement("div");
@@ -470,7 +504,7 @@
     const close = () => {
       if (closing) return; closing = true; clearTimeout(timer); storyClose = null;
       if (gal) { gal.scrollTo({ top: gal.scrollTop, behavior: "instant" }); fromEl = tile(); fromEl.scrollIntoView({ block: "nearest" }); }  // back to the photo they got to
-      const done = () => { v.remove(); gal?.querySelector(".is-out")?.classList.remove("is-out"); if (!panel) document.documentElement.classList.remove("dr-lockscroll"); fromEl?.closest("button")?.focus({ preventScroll: true }); };
+      const done = () => { v.remove(); gal?.querySelector(".is-out")?.classList.remove("is-out"); if (!panel && !galClose) document.documentElement.classList.remove("dr-lockscroll"); fromEl?.closest("button")?.focus({ preventScroll: true }); };
       if (gal) { v.classList.remove("is-open"); gal.classList.remove("is-viewing"); }
       if (calm) return done();
       if (gal) return fly(true).onfinish = done;

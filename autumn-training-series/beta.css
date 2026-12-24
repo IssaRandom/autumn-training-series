@@ -198,6 +198,9 @@ h3, h4 { font-family: var(--font); font-weight: 750; line-height: 1.2; letter-sp
 .nav-links a:not(.btn) { position: relative; text-decoration: none; display: inline-block; padding-block: 10px; }
 .nav-links a:not(.btn)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 3px; height: 2px; background: var(--blue-500); transform: scaleX(0); transform-origin: right; transition: transform var(--dur) var(--ease); }
 .nav-links a[aria-current]::after { transform: scaleX(1); transform-origin: left; }
+/* narrow laptops and tablets: six items (Gallery, 24 Dec) stay on one line */
+@media (min-width: 821px) { .nav-links a, .nav-cta { white-space: nowrap; } }
+@media (min-width: 821px) and (max-width: 960px) { .nav-inner { gap: 16px; } .nav-links { gap: 12px; font-size: .68rem; letter-spacing: .01em; } .nav-cta { padding: 11px 13px; font-size: .7rem; } .logo { white-space: nowrap; } }
 @media (hover: hover) { .nav-links a:not(.btn):hover::after { transform: scaleX(1); transform-origin: left; } }
 .nav-cta { min-height: 42px; padding: 11px 17px; font-size: .78rem; }
 /* Menu button = a small mainsail (James 17 Nov: "make it original"). Three battens, short at the head, long at the foot,

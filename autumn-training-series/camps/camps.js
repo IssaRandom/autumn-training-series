@@ -55,14 +55,16 @@
   const stopsAll = [...document.querySelectorAll("[data-stop][data-end]")];
   stopsAll.forEach(li => {
     if (li.dataset.end >= today) return;
-    li.classList.add("is-done");
+    const kept = li.dataset.keep >= today;   // stays a full card for a few weeks after the camp (James, 24 Dec: Christmas Camp)
+    li.classList.add(kept ? "is-kept" : "is-done");
     const pin = li.querySelector(".cx-stop-pin"); if (pin) pin.textContent = "✓";
     const k = li.querySelector(".cx-stop-k");
     if (k) { k.querySelectorAll(".cx-pill").forEach(p => p.remove()); k.insertAdjacentHTML("beforeend", '<span class="cx-pill is-done">Completed</span>'); }
-    const go = li.querySelector(".cx-stop-go"); if (go) go.textContent = "Completed";
+    const go = li.querySelector(".cx-stop-go"); if (go && kept) { go.innerHTML = 'See the photos and reports <span aria-hidden="true">→</span>'; go.dataset.lights = ""; }
+    else if (go) go.textContent = "Completed";
   });
   document.querySelectorAll(".cx-winter [data-stop]").forEach(li => li.querySelector(".cx-pill.is-next")?.remove());
-  const nextLi = document.querySelector(".cx-winter [data-stop]:not(.is-done)") || document.querySelector(".cx-road [data-stop]:not(.is-done)");
+  const nextLi = document.querySelector(".cx-winter [data-stop]:not(.is-done, .is-kept)") || document.querySelector(".cx-road [data-stop]:not(.is-done)");
   if (nextLi) nextLi.querySelector(".cx-stop-k")?.insertAdjacentHTML("beforeend", '<span class="cx-pill is-next">Next up</span>');
   const feat = document.querySelector(".cx-feature");
   if (feat && feat.dataset.end < today) feat.hidden = true;
@@ -73,6 +75,28 @@
   if (hn && hn.dataset.start) { const n = daysTo(hn.dataset.start); if (n > 0 && n < 60) hn.insertAdjacentHTML("beforeend", ` <span>${n < 15 ? n + " days" : Math.round(n / 7) + " wks"}</span>`); }
 
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* Christmas lights wound round a button or card: a green wire weaving along the edge, bulbs that glow in turn (James, 24 Dec). */
+  const BULBS = ["#ffcf5c", "#ff4d57", "#5aa8ff", "#43cf8b"], NS = "http://www.w3.org/2000/svg";
+  window.BTSLights = el => {
+    if (el.querySelector(":scope > .xl")) return;
+    const big = el.dataset.lights === "card", svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "xl"); svg.setAttribute("aria-hidden", "true"); el.appendChild(svg);
+    const draw = () => {
+      const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return;
+      const edge = document.createElementNS(NS, "path"), r = Math.min(h / 2, parseFloat(getComputedStyle(big ? el.firstElementChild : el).borderRadius) || 0);
+      edge.setAttribute("d", `M${r} 0H${w - r}A${r} ${r} 0 0 1 ${w} ${r}V${h - r}A${r} ${r} 0 0 1 ${w - r} ${h}H${r}A${r} ${r} 0 0 1 0 ${h - r}V${r}A${r} ${r} 0 0 1 ${r} 0Z`);
+      const L = edge.getTotalLength(), n = Math.round(L / (big ? 34 : 25) / 4) * 4, amp = big ? 4 : 3, s = big ? .8 : .58;
+      const at = d => { const p = edge.getPointAtLength((d + L) % L), a = edge.getPointAtLength((d - 1 + L) % L), b = edge.getPointAtLength((d + 1) % L), k = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+        const nx = (b.y - a.y) / k, ny = -(b.x - a.x) / k, o = amp * Math.cos(d / L * n * Math.PI * 2); return { x: p.x + nx * o, y: p.y + ny * o, deg: Math.atan2(ny, nx) * 180 / Math.PI - 90 }; };
+      const wire = Array.from({ length: Math.ceil(L / 3) }, (_, i) => { const p = at(i * 3); return `${p.x.toFixed(1)},${p.y.toFixed(1)}`; }).join(" ");
+      svg.innerHTML = `<defs>${BULBS.map((c, i) => `<radialGradient id="xl${i}"><stop offset="0" stop-color="${c}" stop-opacity=".9"/><stop offset=".4" stop-color="${c}" stop-opacity=".3"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join("")}</defs>
+        <polygon class="xl-wire" points="${wire}"/>${Array.from({ length: n }, (_, i) => { const p = at(i * L / n), c = i % 4;
+          return `<g style="--i:${c}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.deg.toFixed(0)}) scale(${s})"><circle class="xl-halo" cy="10" r="25" fill="url(#xl${c})"/><rect x="-4" y="-2" width="8" height="7" rx="2" fill="#123d2d"/><path class="xl-bulb" d="M-5 5h10c2.6 5 1.4 11-5 17c-6.400-6-7.600-12-5-17z" fill="${BULBS[c]}"/></g>`; }).join("")}`;
+    };
+    if ("ResizeObserver" in window) new ResizeObserver(draw).observe(el); else draw();
+  };
+  document.querySelectorAll("[data-lights]").forEach(window.BTSLights);
 
   /* Road to Volos: stops light up and the blue line fills as you scroll (all lit with reduced motion). */
   document.querySelectorAll("[data-road]").forEach(road => {
