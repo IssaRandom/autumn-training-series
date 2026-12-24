@@ -160,7 +160,7 @@
       /* The server gives places in the order sailors are listed; anyone past the places left joins the waitlist. */
       /* With the live-site rule (places_label) the count is a guide only: everyone pays unless the camp is waitlist-only. */
       const left = camp.full ? 0 : camp.places_left;
-      const paying = camp.places_label ? (camp.full ? 0 : n) : left === null || left === undefined ? n : Math.min(n, left);
+      const paying = camp.places_label && !camp.capped ? (camp.full ? 0 : n) : left === null || left === undefined ? n : Math.min(n, left);
       const waiting = n - paying;
       const names = chosen().map(id => me.sailors.find(s => s.sailor_id === id)?.first_name || "");
       const waitNames = names.slice(paying).map(esc).join(" and ");

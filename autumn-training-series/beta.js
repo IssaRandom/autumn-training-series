@@ -41,7 +41,8 @@
     if (!d) return null;
     if (d.waitlist) return { label: "Waiting list only", low: true };
     if (d.secondGroup) return { label: "Second group forming", low: false };
-    const n = d.signups || 0, left = n < 4 ? 6 - n : 2;
+    const n = d.signups || 0, left = d.capacity ? Math.max(0, d.capacity - n) : n < 4 ? 6 - n : 2;
+    if (!left) return { label: "Waiting list only", low: true };
     return { label: `${left} ${left === 1 ? "place" : "places"} left`, low: left < 3 };
   };
   const BK = window.BTSBook;

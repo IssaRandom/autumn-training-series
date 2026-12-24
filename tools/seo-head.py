@@ -104,7 +104,7 @@ def load_camps():
             "eventStatus": "https://schema.org/EventScheduled",
             "location": VENUES[f["venue"]],
             "organizer": {"@id": ORG_ID},
-            "performer": [{"@id": PEOPLE["james"]["@id"]}, {"@id": PEOPLE["kai"]["@id"]}],
+            "performer": [{"@id": p["@id"]} for p in PEOPLE.values() if not d.get("coaches") or p["name"] in d["coaches"]],
             "url": page,
         }
         e["_page"] = f"camps/{d['slug']}/" if d.get("slug") else None
