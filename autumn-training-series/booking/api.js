@@ -44,7 +44,7 @@
     constructor(message, code) { super(message); this.code = code || ""; }
   }
 
-  async function call(action, data) {
+  async function call(action, data, opt) {
     if (mode === "off") throw new BookingError("Online booking isn't open yet. Please use the booking form.", "OFF");
     const body = Object.assign({ action, token: store.get(TOKEN) }, data || {});
     let out;
@@ -53,7 +53,7 @@
         await loadMock();
         out = await window.BTS_MOCK(body);
       } else {
-        const res = await fetch(CFG.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body), redirect: "follow" });
+        const res = await fetch(CFG.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body), redirect: "follow", keepalive: !!(opt && opt.keepalive) });
         out = await res.json();
       }
     } catch (e) {
