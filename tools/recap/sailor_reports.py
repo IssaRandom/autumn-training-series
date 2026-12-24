@@ -1,15 +1,15 @@
-"""Private sailor reports page for a camp: one sealed report per sailor, opened with that sailor's own password.
+"""Private sailor reports page for a camp: one sealed report per sailor, opened with that sailor's own 4-digit passcode.
 
     python tools/recap/sailor_reports.py christmas-camp-2026
 
 Sources (gitignored, private): recaps/<camp-slug>/sailors/
-    messages.json   one entry per sailor: id, name, pw = list of passwords that open the report (first one goes in the message)
+    messages.json   one entry per sailor: id, name, pw = [passcode], a random 4-digit code, different for every sailor (James, 24 Dec); the same code goes in msg
     <id>.md         the report (same format as recap.py)
     link-key.txt    random key that is only ever in the link's # part (made on the first run; keep it, sent links depend on it)
 Output (committed, deployed): autumn-training-series/camps/<camp-slug>/sailors/data.json
     The photos at the top are the camp's own gallery (../report/p/): each sealed report carries the camp key, so opening one
     also opens the gallery and the Camp Reports. The first photo is recaps/<camp-slug>/lead.txt.
-    Sealed with AES-GCM. Key = PBKDF2-SHA256(link key + ":" + password). First-name passwords are easy to guess, and the repo
+    Sealed with AES-GCM. Key = PBKDF2-SHA256(link key + ":" + password). 4 digits are quick to try, and the repo
     is public, so the link key does the real work: without the link nobody can test guesses against these files.
     No names, no count of who is who: entries are shuffled.
 camp_notes.py puts the same link key inside the locked Camp Reports, for the button there.
