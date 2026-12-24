@@ -1,9 +1,9 @@
 /* Beyond the Shift /beta — design system + homepage. Calendar page adds calendar/calendar.css. */
 /* Heading font: Barlow Condensed 800 from Google Fonts (display=swap).
    While it loads, a local face scaled to Barlow's width stands in, so headings keep their line breaks when it swaps
-   (measured 17 Nov: Arial Narrow Bold x0.88 on Windows/Office Macs, Arial Bold x0.72 everywhere else). */
-@font-face { font-family: "Barlow Fallback Narrow"; src: local("Arial Narrow Bold"), local("ArialNarrow-Bold"); font-weight: 100 900; size-adjust: 88%; }
-@font-face { font-family: "Barlow Fallback"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Arial"); font-weight: 100 900; size-adjust: 72%; }
+   (measured 24 Dec on our longest titles: Arial Narrow Bold x0.85 on Windows/Office Macs, Arial Bold x0.695 everywhere else). */
+@font-face { font-family: "Barlow Fallback Narrow"; src: local("Arial Narrow Bold"), local("ArialNarrow-Bold"); font-weight: 100 900; size-adjust: 85%; }
+@font-face { font-family: "Barlow Fallback"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Arial"); font-weight: 100 900; size-adjust: 69.5%; }
 
 /* Montserrat is ours (assets/fonts, tools/fonts.py), so text never waits for Google. The stand-in is Arial stretched to
    Montserrat's size, so nothing jumps when the real font arrives. Barlow and the handwriting font load after the page draws.

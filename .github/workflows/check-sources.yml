@@ -1,5 +1,5 @@
 # Daily calendar source check (James, 14 Dec 2026).
-# Re-reads every deadline's source (Notice of Race PDFs, EurILCA pages) and writes
+# Checks every upcoming date (deadlines, events, our camps against the booking sheet; all events since 24 Dec 2026) and writes
 # autumn-training-series/data/checks.js, so the calendar can say "checked daily, last <date>".
 # It also rewrites the plain list of dates on the calendar page and drops passed deadlines from page titles (tools/daily-pages.py).
 # It never changes a date: if a source moved, the calendar warns visitors and an issue is opened for James.
@@ -51,11 +51,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          [ -s problems.md ] || { echo "all sources match"; exit 0; }
           open=$(gh issue list --state open --label source-check --json number --jq '.[0].number')
+          if [ ! -s problems.md ]; then
+            echo "all dates match"
+            [ -z "$open" ] || gh issue close "$open" --comment "Everything matches again."
+            exit 0
+          fi
           if [ -n "$open" ]; then
-            gh issue comment "$open" --body-file problems.md
+            # say it once: only comment when the list is different from the last one
+            last=$(gh issue view "$open" --json body,comments --jq '(.comments[-1].body // .body)')
+            [ "$(printf '%s' "$last" | tr -d '\r')" = "$(cat problems.md)" ] || gh issue comment "$open" --body-file problems.md
           else
             gh label create source-check --color B60205 --description "Daily calendar source check" 2>/dev/null || true
-            gh issue create --title "Calendar: a deadline source has changed" --label source-check --body-file problems.md
+            gh issue create --title "Calendar: a date needs checking" --label source-check --body-file problems.md
           fi

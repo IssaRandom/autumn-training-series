@@ -976,6 +976,12 @@
       else if (chk && chk.s === "unreachable") state = `<span class="muted">· couldn’t reach it on our last check${chk.ok ? `; last confirmed ${C.esc(longDay(chk.ok))}` : ""}</span>`;
       facts.push(["Source", `<a href="${C.esc(e.src[1])}" target="_blank" rel="noopener">${C.esc(e.src[0])} ↗</a> ${state}`]);
     }
+    // Events (not deadlines): say when the dates last matched the organisers' page, or warn when they no longer do
+    else if (chk && !finished && e.type !== "bts-camp") {
+      if (chk.s === "ok" && chk.ok) facts.push(["Dates", `<span class="muted">Match the official page · checked daily, last ${C.esc(longDay(chk.ok))}</span>`]);
+      else if (chk.s === "changed") facts.push(["Dates", `<span class="warn">These dates are no longer on the organisers’ page. Go by the official page while we update them.</span>`]);
+      else if (chk.s === "unreachable") facts.push(["Dates", `<span class="muted">Couldn’t reach the official page on our last check${chk.ok ? `; last confirmed ${C.esc(longDay(chk.ok))}` : ""}</span>`]);
+    }
     if (e.checkNor) facts.push(["Check", `<span class="warn">Rigs vary by event, so check the NoR</span>`]);
     if (e.prog) facts.push(["Programme", `<a href="../advice/road-to-volos/${C.esc(e.prog)}">Part of the road to Volos: see the whole summer →</a>`]);
     if (e.placeholder) facts.push(["Status", `<span class="warn">Dates still being cooked up. Not bookable yet.</span>`]);
@@ -986,8 +992,7 @@
     // Multi-venue weekends (ILCA UK regionals): one event page per club
     if (e.links && e.links.length) facts.push(["Event pages", e.links.map(([label, u]) => `<a class="doc-chip" href="${C.esc(u)}" target="_blank" rel="noopener">${C.esc(label)} ↗</a>`).join(" ")]);
     if (docs.length) facts.push(["Docs", docs.map(([k, label]) => `<a class="doc-chip" href="${C.esc(e[k])}" target="_blank" rel="noopener">${label} ↗</a>`).join(" ")
-      + (chk && chk.nor ? ` <a class="doc-chip" href="${C.esc(chk.nor)}" target="_blank" rel="noopener">Newer Notice of Race ↗</a> <span class="warn">The organisers have posted a newer version: dates may have changed.</span>` : "")
-      + (chk && chk.s === "ok" && !e.src ? ` <span class="muted">· checked daily, last ${C.esc(longDay(chk.ok))}</span>` : "")]);
+      + (chk && chk.nor ? ` <a class="doc-chip" href="${C.esc(chk.nor)}" target="_blank" rel="noopener">Newer Notice of Race ↗</a> <span class="warn">The organisers have posted a newer version: dates may have changed.</span>` : "")]);
     else if (e.type !== "bts-camp" && e.type !== "deadline" && !finished) facts.push(["NoR", `<span class="muted">They haven't published it yet. We'll pop it here when they do.</span>`]);
     $("[data-sheet-facts]").innerHTML = facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
     // Other people's events: their dates, not ours (James, 14 Dec)
