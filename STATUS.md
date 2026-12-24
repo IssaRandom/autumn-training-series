@@ -4,6 +4,7 @@ _Last updated: 2026-11-23 19:30 (engine: learnt from James's edits, reply-owed b
 
 ## February weekends capped at 8 (24 Dec, v=20261224h)
 - Kai isn't available for Winter Series #9 (13-14 Feb) and #10 (20-21 Feb), so 8 places each, then the waiting list. Worktree D:/bts-feb-cap-1224, branch feb-capacity-1224.
+- **Half-term camp (15–19 Feb), 24 Dec:** Kai is coaching, so no cap. Booking sheet offline count 3 → 4 (8 sailors in all); live still shows "2 places left" by the normal rule. Fallback count in `data/camps.js` 3 → 8, committed here, not pushed.
 - Online camps tab: capacity 8 on both; signups_offline corrected to 5 and 4 from Kai's Bookings tab. Real totals on 24 Dec: 7 and 5, so 1 and 3 places left.
 - LIVE 24 Dec: site PR #55; booking script version 6. The deployed script is version 5 (23 Nov) plus ONLY the capacity lines, not the repo Code.gs: manual bookings (1 Dec) and campNotes (20 Dec) are still not deployed.
 - James named as the only coach on both weekend pages, their preview cards and search data: `coaches` in data/camps.js (leave it out when both coach). OPEN: /camps/, the homepage and Road to Volos still say "the same two coaches, every camp".
