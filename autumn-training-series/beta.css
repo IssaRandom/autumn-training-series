@@ -81,6 +81,7 @@
   --t-gold: #ffc531;
   --t-train: #ff8a3d; --t-train-tx: #2b1200;
   --t-intl: #b98cff;  --t-intl-tx: #1d0b3d;
+  --t-club: #7fd0ff;  --t-club-tx: #06263d;
   --t-opt: #ff7ac6;
   --t-dl: #e5364a;    --t-dl-fill: #fff0f2; --t-dl-tx: #b4192e;
 
@@ -708,6 +709,7 @@ mark.legal-todo { background: #ffdf27; color: #03132e; font-weight: 800; padding
 .t-championship { --bar: var(--t-champ); --bar-tx: var(--t-champ-tx); }
 .t-ilca-uk-training { --bar: var(--t-train); --bar-tx: var(--t-train-tx); }
 .t-international { --bar: var(--t-intl); --bar-tx: var(--t-intl-tx); }
+.t-club { --bar: var(--t-club); --bar-tx: var(--t-club-tx); }
 .t-deadline { --bar: var(--t-dl); }
 /* BTS training is ours: always on the top lane (cal-core pack) and the most prominent bar */
 .cal-bar.t-bts-camp { background: linear-gradient(180deg, #4a82ff, var(--t-bts)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35), 0 0 14px rgba(47, 109, 246, .55); z-index: 1; }
