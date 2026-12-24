@@ -7,6 +7,9 @@
 .bk-title { font-size: clamp(2.4rem, 7vw, 4rem); color: var(--heading); }
 .bk-sub { margin: 6px 0 0; color: var(--muted); }
 .bk-h { font-size: 1.6rem; color: var(--heading); margin: 0 0 6px; }
+.bk-stepno { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.bk-page [data-step] { scroll-margin-top: 84px; }
+.bk-page [data-step] .bk-h:focus { outline: none; }
 .bk-h3 { font-size: 1.2rem; color: var(--heading); margin: 0; }
 .bk-muted { color: var(--muted); margin: 0; }
 .bk-hint { color: var(--muted); font-size: 14px; margin: 0; }
