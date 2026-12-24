@@ -40,6 +40,8 @@
 .sr-links a { white-space: nowrap; display: inline-flex; align-items: center; min-height: 44px; color: #dbe6f7; font-size: 14px; font-weight: 600; text-decoration: none; text-shadow: 0 1px 10px rgba(2, 13, 32, .95); }
 .sr-links a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; } .sr-links a:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; border-radius: 4px; }
 .sr-links .dr-aa { margin-left: auto; }
+/* phones: while the button still has its name on (easy.js), it takes the place of "All photos", which fades in when it shrinks */
+@media (max-width: 480px) { .easy-new .sr-links [data-count] { display: none; } .sr-links [data-count] { animation: srLink .5s .25s both; } @keyframes srLink { from { opacity: 0; } } }
 .sr-hero figure::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(2, 13, 32, .92), rgba(2, 13, 32, .3) 38%, transparent 62%); }
 .sr-hero figcaption { position: absolute; z-index: 1; left: 24px; right: 72px; bottom: 22px; }
 .sr-hero h1 { overflow-wrap: anywhere; } .sr-hero h1:focus { outline: none; }

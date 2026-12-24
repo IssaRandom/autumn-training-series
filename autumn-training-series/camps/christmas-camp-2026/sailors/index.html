@@ -29,14 +29,14 @@
   <link rel="icon" href="../../../icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="../../../icons/apple-touch-icon.png">
   <meta name="theme-color" content="#03132e">
-  <script>document.documentElement.classList.add("js"); try { if (localStorage.getItem("bts-easy") === "1") document.documentElement.classList.add("easy"); } catch (e) {}</script>
+  <script>document.documentElement.classList.add("js"); try { if (localStorage.getItem("bts-easy") === "1") document.documentElement.classList.add("easy"); else if (!(localStorage.getItem("bts-easy-met") >= 3)) document.documentElement.classList.add("easy-new"); } catch (e) {}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../../beta.css?v=20261224w">
-  <link rel="stylesheet" href="../../../fx.css?v=20261224w">
-  <link rel="stylesheet" href="../../../camps/report.css?v=20261224w">
-  <link rel="stylesheet" href="../../../camps/sailors.css?v=20261224w">
+  <link rel="stylesheet" href="../../../beta.css?v=20261224x">
+  <link rel="stylesheet" href="../../../fx.css?v=20261224x">
+  <link rel="stylesheet" href="../../../camps/report.css?v=20261224x">
+  <link rel="stylesheet" href="../../../camps/sailors.css?v=20261224x">
 </head>
 <body class="sr" data-sailors="christmas-camp-2026">
   <a class="sr-only" href="#main">Skip to content</a>
@@ -63,7 +63,7 @@
   <div class="sr-bg" aria-hidden="true"><div class="sr-tree"><video src="../../../img/camps/christmas-tree.mp4" poster="../../../img/camps/christmas-tree.webp" muted loop autoplay playsinline disablepictureinpicture tabindex="-1"></video><i></i><i></i><i></i></div><canvas class="sr-snow"></canvas></div>
 
   <main id="main">
-    <button class="dr-x dr-aa" type="button" aria-pressed="false" aria-label="Easy reading" title="Easy reading" data-easy>Aa</button>
+    <button class="dr-x dr-aa" type="button" aria-pressed="false" aria-label="Easy reading" title="Easy reading" data-easy><i>Aa</i><span>Easy reading</span></button>
     <section class="sr-lock">
       <h1>Your camp report</h1>
       <p data-lock-text>Type the 4-digit passcode from your WhatsApp message to open it.</p>
@@ -88,8 +88,8 @@
       </ul>
     </div>
   </footer>
-  <script src="../../../camps/easy.js?v=20261224w" defer></script>
-  <script src="../../../camps/sailors.js?v=20261224w" defer></script>
-  <script src="../../../fx.js?v=20261224w" defer></script>
+  <script src="../../../camps/easy.js?v=20261224x" defer></script>
+  <script src="../../../camps/sailors.js?v=20261224x" defer></script>
+  <script src="../../../fx.js?v=20261224x" defer></script>
 </body>
 </html>
