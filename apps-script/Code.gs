@@ -1089,8 +1089,12 @@ const remindToday_ = (plus) => Utilities.formatDate(new Date(Date.now() + (plus 
  * If the camps can't be read, that part is left out and the reminder still goes. Pictures live at /img/email/. */
 const M_FONT = "Montserrat,'Segoe UI',Helvetica,Arial,sans-serif";
 const M_HEAD = "'Barlow Condensed','Arial Narrow','Roboto Condensed',Helvetica,Arial,sans-serif";
-const M_PHOTOS = ['cliffs', 'fleet', 'fleet-dec', 'hike-dec', 'plane', 'reach', 'reach-dec', 'santa', 'smile', 'spray', 'spray-dec', 'upwind'];
+const M_PHOTOS = ['cliffs', 'fleet', 'fleet-dec', 'hike-dec', 'plane', 'reach', 'reach-dec', 'santa', 'smile', 'spray', 'spray-dec', 'upwind', 'volos'];
 const M_CC = '<a href="https://creativecommons.org/licenses/by-sa/3.0/" style="color:#8193b2">CC BY-SA 3.0</a>';
+/* Camps that aren't in the site's data/camps.js (Volos has a page built by hand). credit = shown under the camps. */
+const M_CAMPS = {
+  'volos-support': { slug: 'volos-worlds-2027', photo: 'volos', title: 'ILCA 6 Youth Worlds, Volos', intro: '5 days of pre-training, a rest day and 6 days of race support.', credit: `<a href="https://commons.wikimedia.org/wiki/File:Volos_view_from_Pelion.JPG" style="color:#8193b2">Tsints</a>, ${M_CC}, cropped` },
+};
 /* Published guides only. Photos: /img/email/guide-<key>.jpg */
 const M_GUIDES = {
   volos: { url: '/advice/volos-guide/', gold: 'Start here', k: 'Kai\'s Guide to Volos', title: 'Everything for the trip', text: 'Entry, travel, accommodation, charter boats and coaching for the 2027 Youth Worlds.', go: 'Open the guide', credit: `<a href="https://commons.wikimedia.org/wiki/File:Volos_Promenade_City@20171022.JPG" style="color:#8193b2">Hajotthu</a>, ${M_CC}` },
@@ -1136,11 +1140,15 @@ function mCamps_() {
   try {
     const today = remindToday_(), camps = publicCamps_().filter(c => !c.full && c.start > today).slice(0, 3);
     if (!camps.length) return '';
-    const pages = mCampPages_();
+    const pages = mCampPages_(), used = [];
+    const photo = want => {   // the camp's own photo, or another of ours if a camp above already shows it
+      const pick = [want, 'fleet', 'plane', 'cliffs', 'reach'].filter(x => M_PHOTOS.indexOf(x) >= 0 && used.indexOf(x) < 0)[0];
+      used.push(pick); return pick;
+    };
     const list = camps.map(c => {
-      const p = pages[c.camp_id] || {}, days = mGap_(c.start, c.end) + 1;
-      return { c, text: p.intro || '', url: SITE + (p.slug ? `/camps/${p.slug}/` : `/book/?camp=${encodeURIComponent(c.camp_id)}`), book: `${SITE}/book/?camp=${encodeURIComponent(c.camp_id)}`,
-        pic: `camp-${M_PHOTOS.indexOf(p.photo) >= 0 ? p.photo : 'fleet'}.jpg`, when: mSpan_(c.start, c.end), meta: `${days} ${days === 1 ? 'day' : 'days'} · ${c.venue}`,
+      const p = M_CAMPS[c.camp_id] || pages[c.camp_id] || {}, days = mGap_(c.start, c.end) + 1;
+      return { c, title: p.title || c.title, credit: p.credit || '', text: p.intro || '', url: SITE + (p.slug ? `/camps/${p.slug}/` : `/book/?camp=${encodeURIComponent(c.camp_id)}`), book: `${SITE}/book/?camp=${encodeURIComponent(c.camp_id)}`,
+        pic: `camp-${photo(p.photo)}.jpg`, when: mSpan_(c.start, c.end), meta: `${days} ${days === 1 ? 'day' : 'days'} · ${c.venue}`,
         left: `<span style="color:${c.places_left <= 2 ? '#ffd27a' : '#6ee7b7'}">${esc_(c.places_label)}</span>` };
     });
     const f = list[0], gap = mGap_(today, f.c.start);
@@ -1148,7 +1156,7 @@ function mCamps_() {
       <tr><td class="feat" height="260" valign="bottom" ${mBg_(f.pic, 'height:260px;border-radius:13px 13px 0 0;padding:16px')}>
         <a href="${esc_(f.url)}" style="text-decoration:none"><table ${M_TABLE}><tr><td align="center" bgcolor="#061a3a" style="padding:10px 15px 9px;border-radius:9px;border:1px solid #35517f"><span style="${mHead_(32)}">${esc_(f.when.replace(/ [A-Z][a-z]+$/, ''))}</span><br><span style="${M_CAPS};color:#8fb5ff">${mDate_(f.c.end, 'MMM')}</span></td></tr></table></a></td></tr>
       <tr><td class="pad" style="padding:22px 24px 16px"><table ${M_TABLE}><tr><td bgcolor="#1b3563" style="padding:7px 14px;border-radius:99px;${M_CAPS};color:#a9cbff"><span style="color:#5b93ff">&#9679;</span>&nbsp; Next camp · ${gap === 1 ? 'starts tomorrow' : `starts in ${gap} days`}</td></tr></table>
-        <h3 class="h2" style="margin:14px 0 9px;${mHead_(38)}"><a href="${esc_(f.url)}" style="color:#ffffff;text-decoration:none">${esc_(f.c.title)}</a></h3>
+        <h3 class="h2" style="margin:14px 0 9px;${mHead_(38)}"><a href="${esc_(f.url)}" style="color:#ffffff;text-decoration:none">${esc_(f.title)}</a></h3>
         <p style="margin:0 0 10px;font:700 14px/1.5 ${M_FONT};color:#a3b3cb">${esc_(f.meta)} · ${f.left}</p>
         ${f.text ? `<p style="margin:0 0 18px;font:500 15px/1.6 ${M_FONT};color:#e6edf7">${esc_(f.text)}</p>` : ''}
         ${mBtn_(f.book, 'Book this camp')}${mBtn_(f.url, 'See the camp', 'line')}</td></tr></table>`;
@@ -1157,9 +1165,10 @@ function mCamps_() {
       <td style="padding:16px 0 0"><table ${M_TABLE} width="100%" bgcolor="#0c1d3d" style="border-radius:14px;border:1px solid #233a66;border-collapse:separate"><tr>
         <td class="stk pic" width="32%" ${mBg_(x.pic, 'border-radius:13px 0 0 13px')}><a href="${esc_(x.url)}" style="display:block;height:150px;text-decoration:none">&nbsp;</a></td>
         <td class="stk" valign="middle" style="padding:16px 18px 18px"><a href="${esc_(x.url)}" style="text-decoration:none"><p style="margin:0 0 5px;${M_CAPS};color:#8fb5ff">${esc_(x.when)}</p>
-          <p style="margin:0 0 7px;${mHead_(28)}">${esc_(x.c.title)}</p><p style="margin:0;font:700 13px/1.5 ${M_FONT};color:#a3b3cb">${esc_(x.meta)}<br>${x.left}</p>${mGo_('See the camp')}</a></td></tr></table></td></tr>`).join('');
+          <p style="margin:0 0 7px;${mHead_(28)}">${esc_(x.title)}</p><p style="margin:0;font:700 13px/1.5 ${M_FONT};color:#a3b3cb">${esc_(x.meta)}<br>${x.left}</p>${mGo_('See the camp')}</a></td></tr></table></td></tr>`).join('');
     return mTitle_('Train with us', 'Our next camps', 'Coached training for ILCA 4 and 6 sailors.') + first
-      + (stops ? `<table ${M_TABLE} width="100%">${stops}</table>` : '') + `<div style="padding-top:20px">${mBtn_(SITE + '/camps/', 'See every camp', 'line')}</div>`;
+      + (stops ? `<table ${M_TABLE} width="100%">${stops}</table>` : '') + `<div style="padding-top:20px">${mBtn_(SITE + '/camps/', 'See every camp', 'line')}</div>`
+      + list.filter(x => x.credit).map(x => `<p style="margin:6px 0 0;font:500 10px/1.5 ${M_FONT};color:#8193b2">Volos photo: ${x.credit}</p>`).join('');
   } catch (err) { console.error('Reminder email: camps left out. ' + err); return ''; }
 }
 /* Page address, photo and one-line description of each camp, from the live site's data/camps.js (one camp starts on each line). */
