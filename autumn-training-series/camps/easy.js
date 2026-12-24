@@ -4,6 +4,8 @@
      remembered on this device and is the same in both places.
    - The new look soaks out from the button like ink, the same as the light / dark button (theme.js). The blot is a copy:
      once theme.js is on master the two can share one.
+   - Until someone knows it is there, the button is a white pill that says "Easy reading" (html.easy-new). It shrinks to the
+     small Aa once pressed, or after about 8 seconds in view in an open report; from the fourth visit it starts small.
    - "bts-easy" tells sailors.js to hold the film, the snow and the slideshow. The look itself is in tools/recap/report.css. */
 (() => {
   const root = document.documentElement, KEY = "bts-easy";
@@ -16,7 +18,17 @@
     const was = el.getBoundingClientRect().top;
     return () => (box || window).scrollBy({ top: el.getBoundingClientRect().top - was, behavior: "instant" });
   };
-  const apply = on => { const keep = place(); root.classList.toggle("easy", on); label(); keep(); dispatchEvent(new CustomEvent("bts-easy", { detail: on })); };
+  /* ---------- Clear at first, small later (localStorage "bts-easy-met" = visits it has been shown on; 9 = has used it) ---------- */
+  const MET = "bts-easy-met", met = () => { try { return +localStorage.getItem(MET) || 0; } catch (e) { return 0; } };
+  const settle = n => { if (!root.classList.contains("easy-new")) return; root.classList.remove("easy-new"); clearInterval(watch); try { localStorage.setItem(MET, n); } catch (e) {} };
+  root.classList.toggle("easy-new", !isOn() && met() < 3);
+  let seen = 0;
+  const watch = root.classList.contains("easy-new") && setInterval(() => {   // only time really on screen counts, and never on the locked page
+    const b = document.querySelector(".dr-oh [data-easy], .sr-links [data-easy]"); if (!b || document.hidden) return;
+    const r = b.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (b.contains(top) && (seen += .5) >= 8) settle(met() + 1);
+  }, 500);
+  const apply = on => { const keep = place(); root.classList.toggle("easy", on); settle(9); label(); keep(); dispatchEvent(new CustomEvent("bts-easy", { detail: on })); };
   // on a phone easy reading stacks the tables (report.css), so each cell carries its column's name
   window.BTSTables = box => box.querySelectorAll(".rc .tb table").forEach(t => {
     const h = [...t.querySelectorAll("th")].map(x => x.textContent.trim());
