@@ -1083,57 +1083,86 @@ function remindLabel_(k, data) {
 const remindDay_ = iso => Utilities.formatDate(new Date(iso + 'T12:00:00Z'), TZ, 'EEE d MMM yyyy');
 const remindToday_ = (plus) => Utilities.formatDate(new Date(Date.now() + (plus || 0) * 864e5), TZ, 'yyyy-MM-dd');
 
-/* ---------- How the reminder emails look (25 Dec 2026, James) ----------
- * Site look: navy, big headline, red deadline badge. Tables + inline styles only, because email apps ignore most CSS.
- * Under the deadline: the next camps with places (from Online camps) and two of our guides. If either can't be read,
- * that part is left out and the reminder still goes. Pictures live at /img/email/ and /assets/og/ on the site. */
+/* ---------- How the reminder emails look (25 Dec 2026, James: same theme as the camps page) ----------
+ * Photo hero with a two-line title, stats strip, "next camp" card with a date badge, numbered route, guide cards.
+ * Tables + inline styles, because email apps ignore most CSS; the <style> part only adds the fonts and the phone layout.
+ * If the camps can't be read, that part is left out and the reminder still goes. Pictures live at /img/email/. */
 const M_FONT = "Montserrat,'Segoe UI',Helvetica,Arial,sans-serif";
-const M_HEAD = "'Barlow Condensed','Arial Narrow',Montserrat,Helvetica,Arial,sans-serif";
+const M_HEAD = "'Barlow Condensed','Arial Narrow','Roboto Condensed',Helvetica,Arial,sans-serif";
 const M_PHOTOS = ['cliffs', 'fleet', 'fleet-dec', 'hike-dec', 'plane', 'reach', 'reach-dec', 'santa', 'smile', 'spray', 'spray-dec', 'upwind'];
-/* Published guides only. pic = the page's own preview card in /assets/og/. */
+const M_CC = '<a href="https://creativecommons.org/licenses/by-sa/3.0/" style="color:#8193b2">CC BY-SA 3.0</a>';
+/* Published guides only. Photos: /img/email/guide-<key>.jpg */
 const M_GUIDES = {
-  volos: { url: '/advice/volos-guide/', pic: 'volos-guide', title: 'Guide to Volos', text: 'Entry, travel, charter boats and what to expect.' },
-  road: { url: '/advice/road-to-volos/', pic: 'road-to-volos', title: 'The road to Volos', text: 'Our 2027 training programme, camp by camp.' },
-  start: { url: '/advice/new-to-ilca/', pic: 'new-to-ilca', title: 'New to ILCAs', text: 'Which rig, buying a boat, boatwork and racing.' },
-  weymouth: { url: '/venues/weymouth/', pic: 'weymouth', title: 'Weymouth & Portland', text: 'Wind, tide, launching and a guide for parents.' },
+  volos: { url: '/advice/volos-guide/', gold: 'Start here', k: 'Kai\'s Guide to Volos', title: 'Everything for the trip', text: 'Entry, travel, accommodation, charter boats and coaching for the 2027 Youth Worlds.', go: 'Open the guide', credit: `<a href="https://commons.wikimedia.org/wiki/File:Volos_Promenade_City@20171022.JPG" style="color:#8193b2">Hajotthu</a>, ${M_CC}` },
+  road: { url: '/advice/road-to-volos/', k: 'The road to Volos', title: 'Why each venue', text: 'How the summer camps fit together on the way to the Worlds.', go: 'Read the plan', credit: `<a href="https://commons.wikimedia.org/wiki/File:Volos_view_from_Pelion.JPG" style="color:#8193b2">Tsints</a>, ${M_CC}` },
+  start: { url: '/advice/new-to-ilca/', k: 'Kai\'s guide', title: 'New to ILCAs', text: 'Which rig, buying a boat, boatwork, towing, and UK training and racing.', go: 'Open the guide', credit: 'James Foster' },
+  weymouth: { url: '/venues/weymouth/', k: 'Venue guide', title: 'Weymouth & Portland', text: 'Which side pays in each breeze, tide, launching, and a guide for parents.', go: 'Open the guide', credit: 'Portland Port' },
 };
+const mDate_ = (iso, f) => Utilities.formatDate(new Date(iso + 'T12:00:00Z'), TZ, f);
+/* "13–14 Feb", or "29 May – 6 Jun" */
+const mSpan_ = (a, b) => !b || a === b ? mDate_(a, 'd MMM') : mDate_(a, 'MMM') === mDate_(b, 'MMM') ? `${mDate_(a, 'd')}–${mDate_(b, 'd MMM')}` : `${mDate_(a, 'd MMM')} – ${mDate_(b, 'd MMM')}`;
+const mGap_ = (a, b) => Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 864e5);
 
-function mBtn_(url, label, quiet) {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="display:inline-table;margin:0 8px 8px 0"><tr><td bgcolor="${quiet ? '#122650' : '#2463eb'}" style="border-radius:10px;border:1px solid ${quiet ? '#34508a' : '#2463eb'}"><a href="${esc_(url)}" style="display:inline-block;padding:13px 20px;font:700 14px/1.2 ${M_FONT};color:#ffffff;text-decoration:none">${esc_(label)}</a></td></tr></table>`;
+const M_CAPS = `letter-spacing:1.6px;text-transform:uppercase;font:800 11px/1.5 ${M_FONT}`;
+const mHead_ = (size, colour) => `font:800 ${size}px/1 ${M_HEAD};text-transform:uppercase;color:${colour || '#ffffff'}`;
+const M_TABLE = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
+
+function mBtn_(url, label, kind) {
+  const [bg, line, tx] = kind === 'line' ? ['#0c1d3d', '#4a6696', '#ffffff'] : kind === 'wa' ? ['#25d366', '#25d366', '#052a13'] : ['#2463eb', '#2463eb', '#ffffff'];
+  return `<table ${M_TABLE} style="display:inline-table;margin:0 10px 10px 0"><tr><td bgcolor="${bg}" style="border-radius:8px;border:1px solid ${line}"><a href="${esc_(url)}" style="display:inline-block;padding:15px 20px;font:700 13px/1 ${M_FONT};letter-spacing:.8px;text-transform:uppercase;color:${tx};text-decoration:none">${esc_(label)}</a></td></tr></table>`;
 }
-function mTitle_(small, big) {
-  return `<p style="margin:0 0 2px;font:700 12px/1.4 ${M_FONT};color:#8fb5ff">${esc_(small)}</p><h2 style="margin:0 0 14px;font:800 27px/1.1 ${M_HEAD};color:#ffffff">${esc_(big)}</h2>`;
+function mTitle_(small, big, text) {
+  return `<p style="margin:0 0 8px;${M_CAPS};color:#8fb5ff">${esc_(small)}</p><h2 class="h2" style="margin:0 0 ${text ? 10 : 18}px;${mHead_(38)}">${esc_(big)}</h2>${text ? `<p style="margin:0 0 20px;font:500 15px/1.6 ${M_FONT};color:#a3b3cb">${esc_(text)}</p>` : ''}`;
 }
-function mRow_(inner, pad) { return `<tr><td style="padding:${pad || '28px 24px 0'}">${inner}</td></tr>`; }
-/* Date tile + name, one per deadline */
-function mDates_(items) {
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${items.map(d => {
-    const day = new Date(d.start + 'T12:00:00Z');
-    return `<tr><td width="62" valign="top" style="padding:0 0 8px"><table role="presentation" width="52" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#122650" style="border-radius:8px;padding:6px 0;font:800 20px/1 ${M_FONT};color:#ffffff">${Utilities.formatDate(day, TZ, 'd')}<br><span style="font:700 11px/1.5 ${M_FONT};color:#ffc531">${Utilities.formatDate(day, TZ, 'MMM')}</span></td></tr></table></td>
-      <td valign="middle" style="padding:0 0 8px;font:600 15px/1.4 ${M_FONT}"><a href="${SITE}/calendar/#event=${encodeURIComponent(d.id)}" style="color:#e6edf7;text-decoration:none">${esc_(d.name)}</a></td></tr>`;
-  }).join('')}</table>`;
+function mGo_(label, colour) { return `<p style="margin:10px 0 0;${M_CAPS};color:${colour || '#8fb5ff'}">${esc_(label)} &rarr;</p>`; }
+function mBg_(file, extra) { const u = `${SITE}/img/email/${file}`; return `background="${u}" style="background:#0c1d3d url('${u}') center/cover no-repeat;${extra || ''}"`; }
+
+/* The strip under the title: [small label, big value, small line] */
+function mHud_(cells) {
+  return `<table ${M_TABLE} width="100%" bgcolor="#061a3a" style="border-radius:12px;border:1px solid #2b4778;border-collapse:separate"><tr>${cells.map((c, i) =>
+    `<td class="hud" width="${Math.floor(100 / cells.length)}%" valign="top" style="padding:14px 16px 15px;${i ? 'border-left:1px solid #21396a' : ''}"><p style="margin:0;${M_CAPS};font-size:10px;color:#8fb5ff">${esc_(c[0])}</p>
+      <p class="hudn" style="margin:5px 0 3px;${mHead_(26, i ? '#ffffff' : '#ffd27a')}">${esc_(c[1])}</p><p style="margin:0;font:700 11px/1.4 ${M_FONT};color:#b9c8e2">${esc_(c[2])}</p></td>`).join('')}</tr></table>`;
+}
+/* Dates still to come: one card, one row each */
+function mDates_(items, more) {
+  return `<table ${M_TABLE} width="100%" bgcolor="#0c1d3d" style="border-radius:12px;border:1px solid #233a66;border-collapse:separate">${items.map((d, i) =>
+    `<tr><td width="64" align="center" valign="middle" style="padding:12px 0 12px 8px;${i ? 'border-top:1px solid #1d3259' : ''}"><span style="${mHead_(28)}">${mDate_(d.start, 'd')}</span><br><span style="${M_CAPS};color:#8fb5ff">${mDate_(d.start, 'MMM')}</span></td>
+      <td valign="middle" style="padding:12px 16px 12px 10px;${i ? 'border-top:1px solid #1d3259' : ''}"><a href="${SITE}/calendar/#event=${encodeURIComponent(d.id)}" style="font:700 15px/1.4 ${M_FONT};color:#e6edf7;text-decoration:none">${esc_(d.name)}</a></td></tr>`).join('')}
+    ${more > 0 ? `<tr><td colspan="2" style="padding:12px 18px 14px;border-top:1px solid #1d3259;font:600 13px/1.4 ${M_FONT};color:#a3b3cb">And ${more} more after that</td></tr>` : ''}</table>`;
 }
 
-/* The next three camps with places, as on the site. Returns '' if there are none or something can't be read. */
+/* The next three camps with places, as on the camps page. Returns '' if there are none or something can't be read. */
 function mCamps_() {
   try {
     const today = remindToday_(), camps = publicCamps_().filter(c => !c.full && c.start > today).slice(0, 3);
     if (!camps.length) return '';
     const pages = mCampPages_();
-    const when = c => { const a = new Date(c.start + 'T12:00:00Z'), b = new Date(c.end + 'T12:00:00Z'), f = (d, p) => Utilities.formatDate(d, TZ, p);
-      return f(a, 'MMM yyyy') === f(b, 'MMM yyyy') ? `${f(a, 'd')}–${f(b, 'd')} ${f(b, 'MMM yyyy')}` : `${f(a, 'd')} ${f(a, 'MMM')} – ${f(b, 'd')} ${f(b, 'MMM yyyy')}`; };
-    return mTitle_('Train with James and Kai', 'Our next ILCA 4 and 6 camps') + camps.map(c => {
-      const p = pages[c.camp_id] || {}, url = SITE + (p.slug ? `/camps/${p.slug}/` : `/book/?camp=${encodeURIComponent(c.camp_id)}`);
-      const pic = M_PHOTOS.indexOf(p.photo) >= 0 ? p.photo : 'fleet';
-      return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0c1d3d" style="margin:0 0 10px;border-radius:12px;border:1px solid #233a66"><tr>
-        <td width="36%" valign="middle" style="padding:10px 0 10px 10px"><a href="${esc_(url)}"><img src="${SITE}/img/email/camp-${pic}.jpg" width="184" alt="" style="display:block;width:100%;max-width:184px;height:auto;border:0;border-radius:8px"></a></td>
-        <td valign="middle" style="padding:10px 14px"><a href="${esc_(url)}" style="font:800 16px/1.3 ${M_FONT};color:#ffffff;text-decoration:none">${esc_(c.title)}</a>
-          <p style="margin:4px 0 0;font:500 13px/1.5 ${M_FONT};color:#a3b3cb">${esc_(when(c))}<br>${esc_(c.venue)}</p>
-          <p style="margin:5px 0 0;font:700 13px/1.4 ${M_FONT};color:${c.places_left <= 2 ? '#ffc531' : '#6ee7b7'}">${esc_(c.places_label)}</p></td></tr></table>`;
-    }).join('') + `<div style="padding-top:6px">${mBtn_(SITE + '/camps/', 'See all camps')}</div>`;
+    const list = camps.map(c => {
+      const p = pages[c.camp_id] || {}, days = mGap_(c.start, c.end) + 1;
+      return { c, text: p.intro || '', url: SITE + (p.slug ? `/camps/${p.slug}/` : `/book/?camp=${encodeURIComponent(c.camp_id)}`), book: `${SITE}/book/?camp=${encodeURIComponent(c.camp_id)}`,
+        pic: `camp-${M_PHOTOS.indexOf(p.photo) >= 0 ? p.photo : 'fleet'}.jpg`, when: mSpan_(c.start, c.end), meta: `${days} ${days === 1 ? 'day' : 'days'} · ${c.venue}`,
+        left: `<span style="color:${c.places_left <= 2 ? '#ffd27a' : '#6ee7b7'}">${esc_(c.places_label)}</span>` };
+    });
+    const f = list[0], gap = mGap_(today, f.c.start);
+    const first = `<table ${M_TABLE} width="100%" bgcolor="#0c1d3d" style="border-radius:14px;border:1px solid #233a66;border-collapse:separate">
+      <tr><td class="feat" height="260" valign="bottom" ${mBg_(f.pic, 'height:260px;border-radius:13px 13px 0 0;padding:16px')}>
+        <a href="${esc_(f.url)}" style="text-decoration:none"><table ${M_TABLE}><tr><td align="center" bgcolor="#061a3a" style="padding:10px 15px 9px;border-radius:9px;border:1px solid #35517f"><span style="${mHead_(32)}">${esc_(f.when.replace(/ [A-Z][a-z]+$/, ''))}</span><br><span style="${M_CAPS};color:#8fb5ff">${mDate_(f.c.end, 'MMM')}</span></td></tr></table></a></td></tr>
+      <tr><td class="pad" style="padding:22px 24px 16px"><table ${M_TABLE}><tr><td bgcolor="#1b3563" style="padding:7px 14px;border-radius:99px;${M_CAPS};color:#a9cbff"><span style="color:#5b93ff">&#9679;</span>&nbsp; Next camp · ${gap === 1 ? 'starts tomorrow' : `starts in ${gap} days`}</td></tr></table>
+        <h3 class="h2" style="margin:14px 0 9px;${mHead_(38)}"><a href="${esc_(f.url)}" style="color:#ffffff;text-decoration:none">${esc_(f.c.title)}</a></h3>
+        <p style="margin:0 0 10px;font:700 14px/1.5 ${M_FONT};color:#a3b3cb">${esc_(f.meta)} · ${f.left}</p>
+        ${f.text ? `<p style="margin:0 0 18px;font:500 15px/1.6 ${M_FONT};color:#e6edf7">${esc_(f.text)}</p>` : ''}
+        ${mBtn_(f.book, 'Book this camp')}${mBtn_(f.url, 'See the camp', 'line')}</td></tr></table>`;
+    const stops = list.slice(1).map((x, i) => `<tr><td class="pin" width="60" align="left" valign="middle" style="background:linear-gradient(#2463eb,#2463eb) 20px 0/4px 100% no-repeat">
+        <table ${M_TABLE}><tr><td width="42" height="42" align="center" valign="middle" bgcolor="#2463eb" style="border-radius:50%;border:2px solid #ffffff;${mHead_(20)}">${i + 2}</td></tr></table></td>
+      <td style="padding:16px 0 0"><table ${M_TABLE} width="100%" bgcolor="#0c1d3d" style="border-radius:14px;border:1px solid #233a66;border-collapse:separate"><tr>
+        <td class="stk pic" width="32%" ${mBg_(x.pic, 'border-radius:13px 0 0 13px')}><a href="${esc_(x.url)}" style="display:block;height:150px;text-decoration:none">&nbsp;</a></td>
+        <td class="stk" valign="middle" style="padding:16px 18px 18px"><a href="${esc_(x.url)}" style="text-decoration:none"><p style="margin:0 0 5px;${M_CAPS};color:#8fb5ff">${esc_(x.when)}</p>
+          <p style="margin:0 0 7px;${mHead_(28)}">${esc_(x.c.title)}</p><p style="margin:0;font:700 13px/1.5 ${M_FONT};color:#a3b3cb">${esc_(x.meta)}<br>${x.left}</p>${mGo_('See the camp')}</a></td></tr></table></td></tr>`).join('');
+    return mTitle_('Train with us', 'Our next camps', 'Coached training for ILCA 4 and 6 sailors.') + first
+      + (stops ? `<table ${M_TABLE} width="100%">${stops}</table>` : '') + `<div style="padding-top:20px">${mBtn_(SITE + '/camps/', 'See every camp', 'line')}</div>`;
   } catch (err) { console.error('Reminder email: camps left out. ' + err); return ''; }
 }
-/* Page address and photo for each camp, from the live site's data/camps.js (one camp starts on each line). */
+/* Page address, photo and one-line description of each camp, from the live site's data/camps.js (one camp starts on each line). */
 function mCampPages_() {
   const cache = CacheService.getScriptCache(), hit = cache.get('remind:camps');
   if (hit) return JSON.parse(hit);
@@ -1141,7 +1170,7 @@ function mCampPages_() {
   try {
     UrlFetchApp.fetch(SITE + '/data/camps.js?t=' + Date.now(), { muteHttpExceptions: true }).getContentText().split('\n').forEach(l => {
       const id = l.match(/^\s*"([\w-]+)":\s*\{/), get = k => (l.match(new RegExp('"' + k + '":\\s*"([a-z0-9-]+)"')) || [])[1] || '';
-      if (id) out[id[1]] = { slug: get('slug'), photo: get('photo') };
+      if (id) out[id[1]] = { slug: get('slug'), photo: get('photo'), intro: (l.match(/"intro":\s*"([^"\\]*)"/) || [])[1] || '' };
     });
     cache.put('remind:camps', JSON.stringify(out), 3 * 3600);
   } catch (err) { console.error('Reminder email: camp pages not read. ' + err); }
@@ -1150,33 +1179,44 @@ function mCampPages_() {
 function mGuides_(items) {
   const has = r => items.some(d => d.rigs.indexOf(r) >= 0);
   const g = items.some(d => d.of === 'i6-youth-worlds') ? ['volos', 'road'] : has(4) || has(6) ? ['start', 'weymouth'] : ['weymouth', 'volos'];
-  return mTitle_('Free to read', 'From our guides') + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${g.map((k, i) => {
-    const x = M_GUIDES[k], url = SITE + x.url;
-    return `<td width="50%" valign="top" style="padding:0 ${i ? '0 0 6px' : '6px 0 0'}"><a href="${url}"><img src="${SITE}/assets/og/${x.pic}.jpg" width="270" alt="" style="display:block;width:100%;height:auto;border:0;border-radius:10px"></a>
-      <p style="margin:9px 0 2px;font:800 15px/1.3 ${M_FONT}"><a href="${url}" style="color:#ffffff;text-decoration:none">${esc_(x.title)}</a></p><p style="margin:0;font:500 13px/1.45 ${M_FONT};color:#a3b3cb">${esc_(x.text)}</p></td>`;
-  }).join('')}</tr></table>`;
+  return mTitle_('Free to read', 'From our guides') + `<table ${M_TABLE} width="100%"><tr>${g.map((k, i) => {
+    const x = M_GUIDES[k], url = SITE + x.url, c = x.gold ? '#ffd27a' : '#8fb5ff';
+    return `<td class="stk gd" width="50%" valign="top" style="padding:0 ${i ? '0 0 8px' : '8px 0 0'}"><table ${M_TABLE} width="100%" bgcolor="${x.gold ? '#1f2a3f' : '#0b2a59'}" style="border-radius:16px;border:${x.gold ? '2px solid #ffd27a' : '1px solid #34508a'};border-collapse:separate${x.gold ? ';box-shadow:0 0 22px rgba(255,190,80,.35)' : ''}">
+      <tr><td height="130" valign="top" ${mBg_(`guide-${k}.jpg`, 'height:130px;border-radius:14px 14px 0 0;padding:0')}><a href="${url}" style="display:block;height:118px;padding:12px 0 0 12px;text-decoration:none">${x.gold ? `<span style="display:inline-block;padding:4px 11px;border-radius:99px;background:#ffd27a;${M_CAPS};font-size:10px;color:#3a2600">${esc_(x.gold)}</span>` : '&nbsp;'}</a></td></tr>
+      <tr><td style="padding:16px 18px 18px"><a href="${url}" style="text-decoration:none"><p style="margin:0 0 6px;${M_CAPS};font-size:10px;color:${c}">${esc_(x.k)}</p><p style="margin:0 0 7px;${mHead_(27)}">${esc_(x.title)}</p>
+        <p style="margin:0;font:500 14px/1.55 ${M_FONT};color:#b9c8e2">${esc_(x.text)}</p>${mGo_(x.go, c)}</a></td></tr></table></td>`;
+  }).join('')}</tr></table><p style="margin:12px 0 0;font:500 10px/1.5 ${M_FONT};color:#8193b2">Photos: ${g.map(k => M_GUIDES[k].credit).join(' · ')}</p>`;
 }
 
-/* o: { badge, title, intro, main (html), items (all their coming deadlines, to choose camps and guides), token, preview } */
+/* o: { tag, small, big, intro (html), hud, buttons (html), main (html), items (their coming dates, to choose camps and guides), token, preview } */
 function mPage_(o) {
   const manage = SITE + '/reminders/?t=' + encodeURIComponent(o.token);
   const camps = o.items.some(d => d.rigs.indexOf(4) >= 0 || d.rigs.indexOf(6) >= 0) ? mCamps_() : '';   // our camps are for ILCA 4 and 6
+  const row = (inner, extra) => `<tr><td class="pad" style="padding:44px 28px 0" ${extra || ''}>${inner}</td></tr>`;
+  const hero = `${SITE}/img/email/hero.jpg`, grid = `${SITE}/img/email/grid.png`;
   return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark">
-<style>@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@500;600;700;800&display=swap');</style></head>
+<style>@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@500;600;700;800&display=swap');</style>
+<style>@media (min-width:521px){.h1{font-size:62px!important}}@media (max-width:520px){.pad{padding-left:18px!important;padding-right:18px!important}.stk{display:block!important;width:auto!important}.pic{border-radius:13px 13px 0 0!important}.pin{width:52px!important}.gd{padding:0 0 14px!important}.feat{height:190px!important}.h2{font-size:33px!important}.h1{font-size:50px!important}.hud{padding:12px 10px 13px!important}.hudn{font-size:22px!important}.top{height:110px!important}}</style></head>
 <body style="margin:0;padding:0;background:#050e22"><div style="display:none;max-height:0;overflow:hidden">${esc_(o.preview)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#050e22"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#050e22" style="max-width:600px;text-align:left">
-<tr><td style="padding:20px 24px 16px"><a href="${SITE}/" style="font:800 15px/1 ${M_FONT};letter-spacing:1.5px;color:#ffffff;text-decoration:none">BEYOND THE <span style="font-weight:500;color:#8fb5ff">SHIFT</span></a></td></tr>
-<tr><td><img src="${SITE}/img/email/hero.jpg" width="600" alt="ILCAs racing upwind" style="display:block;width:100%;height:auto;border:0"></td></tr>
-${mRow_(`<span style="display:inline-block;padding:6px 12px;border-radius:7px;border:1.5px solid ${o.calm ? '#22c993' : '#ff4d5e'};background:${o.calm ? '#06281f' : '#2a0a10'};font:800 12px/1.2 ${M_FONT};color:${o.calm ? '#6ee7b7' : '#ff8a95'}">${esc_(o.badge)}</span>
-  <h1 style="margin:14px 0 10px;font:800 38px/1.05 ${M_HEAD};color:#ffffff">${esc_(o.title)}</h1>
-  ${o.intro ? `<p style="margin:0 0 18px;font:500 15px/1.6 ${M_FONT};color:#c9d5e6">${o.intro}</p>` : ''}${o.main}`, '14px 24px 0')}
-${camps ? mRow_(camps, '34px 24px 0') : ''}
-${mRow_(mGuides_(o.items), '34px 24px 0')}
-${mRow_(`<div style="border-top:1px solid #233a66;padding-top:18px;font:500 12px/1.6 ${M_FONT};color:#a3b3cb">
+<table ${M_TABLE} width="100%" bgcolor="#050e22"><tr><td align="center">
+<table ${M_TABLE} width="100%" bgcolor="#050e22" style="max-width:640px;text-align:left">
+<tr><td class="pad" background="${hero}" style="padding:22px 28px 0;background:#050e22 url('${hero}') center top/cover no-repeat">
+  <a href="${SITE}/" style="font:800 16px/1 ${M_FONT};letter-spacing:1.6px;color:#ffffff;text-decoration:none">BEYOND THE <span style="font-weight:500;color:#8fb5ff">SHIFT</span></a>
+  <div class="top" style="height:130px;line-height:1px;font-size:1px">&nbsp;</div>
+  <p style="margin:0 0 12px;${M_CAPS};font-size:12px;color:#ffd27a">${esc_(o.tag)}</p>
+  <h1 style="margin:0;${mHead_(32, '#8fb5ff')}">${esc_(o.small)}<br><span class="h1" style="${mHead_(46)};line-height:.95">${esc_(o.big)}</span></h1>
+  ${o.intro ? `<p style="margin:16px 0 0;font:500 16px/1.6 ${M_FONT};color:#dbe6f6">${o.intro}</p>` : ''}
+  ${o.buttons ? `<div style="padding-top:20px">${o.buttons}</div>` : ''}
+  <div style="padding-top:16px">${mHud_(o.hud)}</div>
+  <p style="margin:10px 0 0;font:500 10px/1.4 ${M_FONT};color:#8193b2;text-align:right">Photo: James Foster</p></td></tr>
+${o.main ? row(o.main).replace('44px', '30px') : ''}
+${camps ? row(camps) : ''}
+<tr><td style="padding:44px 0 0"><table ${M_TABLE} width="100%"><tr><td class="pad" bgcolor="#082048" background="${grid}" style="padding:40px 28px 34px;background:#082048 url('${grid}')">${mGuides_(o.items)}</td></tr></table></td></tr>
+${row(`<h2 class="h2" style="margin:0 0 10px;${mHead_(34)}">Question about a camp?</h2><p style="margin:0 0 18px;font:500 15px/1.6 ${M_FONT};color:#a3b3cb">Send James a message on WhatsApp.</p>${mBtn_('https://wa.me/447503175777?text=' + encodeURIComponent('Hi James, I have a question about the camps: '), 'Message James', 'wa')}`)}
+<tr><td class="pad" style="padding:34px 28px 40px"><div style="border-top:1px solid #233a66;padding-top:20px;font:500 12px/1.65 ${M_FONT};color:#a3b3cb">
   <p style="margin:0 0 10px">Dates and deadlines are set by each event's organisers and can move. Always check the official event page before you apply or enter.</p>
   <p style="margin:0 0 10px">You're getting this because this address was put on a deadline list on our <a href="${SITE}/calendar/" style="color:#8fb5ff">season calendar</a>.</p>
-  <p style="margin:0"><a href="${manage}" style="color:#8fb5ff;font-weight:700">Change your lists or unsubscribe</a> · <a href="${SITE}/privacy/" style="color:#8fb5ff">Privacy</a></p></div>`, '34px 24px 36px')}
+  <p style="margin:0"><a href="${manage}" style="color:#8fb5ff;font-weight:700">Change your lists or unsubscribe</a> · <a href="${SITE}/privacy/" style="color:#8fb5ff">Privacy</a></p></div></td></tr>
 </table></td></tr></table></body></html>`;
 }
 /* Same as sendMail_, plus a plain-text version for apps that show no design. */
@@ -1191,31 +1231,40 @@ function mText_(lead, items, token) {
 
 function remindWelcome_(email, res, s) {
   const data = remindData_(), today = remindToday_();
-  const items = remindItems_(res.lists, data).filter(d => d.start > today), more = items.length - 6;
-  const names = res.added.map(k => remindLabel_(k, data)), subject = res.fresh || !names.length ? 'Deadline reminders: you\'re on the list' : 'Deadline reminders: added ' + names.join(', ');
-  const main = mDates_(items.slice(0, 6)) + (more > 0 ? `<p style="margin:2px 0 12px;font:600 14px/1.5 ${M_FONT};color:#a3b3cb">And ${more} more after that.</p>` : '')
-    + `<div style="padding-top:8px">${mBtn_(SITE + '/calendar/', 'Open the calendar')}${mBtn_(SITE + '/reminders/?t=' + encodeURIComponent(res.token), 'Change your lists', true)}</div>
-    ${res.news ? `<p style="margin:10px 0 0;font:500 14px/1.6 ${M_FONT};color:#c9d5e6">You also asked for camp news, so we'll email you when there is some. Reply any time to stop that.</p>` : ''}
-    <p style="margin:10px 0 0;font:500 13px/1.6 ${M_FONT};color:#a3b3cb">Not you? Use the unsubscribe link below and we won't email you again.</p>`;
-  const html = mPage_({ calm: true, badge: 'Reminders on', title: res.fresh || !names.length ? 'You\'re on the list' : 'More deadlines added',
-    intro: 'We\'ll email you at <b style="color:#ffffff">9am the day before</b> each of these.', main, items, token: res.token,
+  const items = remindItems_(res.lists, data).filter(d => d.start > today), more = items.length - 5, fresh = res.fresh || !res.added.length;
+  const names = res.added.map(k => remindLabel_(k, data)), subject = fresh ? 'Deadline reminders: you\'re on the list' : 'Deadline reminders: added ' + names.join(', ');
+  const hud = items.length ? [['First one', mDate_(items[0].start, 'd MMM'), mDate_(items[0].start, 'EEEE')], ['Your dates', String(items.length), 'this season'], ['We email', '9am', 'the day before']] : [['We email', '9am', 'the day before']];
+  const main = (items.length ? mTitle_('On your list', 'Your dates') + mDates_(items.slice(0, 5), more) : '')
+    + (res.news ? `<p style="margin:18px 0 0;font:500 14px/1.6 ${M_FONT};color:#c9d5e6">You also asked for camp news, so we'll email you when there is some. Reply any time to stop that.</p>` : '')
+    + `<p style="margin:16px 0 0;font:500 13px/1.6 ${M_FONT};color:#a3b3cb">Not you? Use the unsubscribe link at the bottom and we won't email you again.</p>`;
+  const html = mPage_({ tag: 'Deadline reminders', small: fresh ? 'You\'re on' : 'More dates', big: fresh ? 'the list' : 'added',
+    intro: 'We\'ll email you at <b style="color:#ffffff">9am the day before</b> each date on your list.', hud, main, items, token: res.token,
+    buttons: mBtn_(SITE + '/calendar/', 'Open the calendar') + mBtn_(SITE + '/reminders/?t=' + encodeURIComponent(res.token), 'Change your lists', 'line'),
     preview: items.length ? `Next: ${items[0].name}, ${remindDay_(items[0].start)}.` : 'Your deadline reminders are on.' });
   mSend_(email, subject, html, mText_('You\'re on the list. We\'ll email you at 9am the day before each of these:', items, res.token), s);
 }
 /* due = this person's deadlines tomorrow; next = what else is coming up on their lists */
 function remindEmail_(due, next, data, token) {
-  const one = due.length === 1;
-  const main = due.map(d => {
-    const ev = data.events[d.of];
-    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0c1d3d" style="margin:0 0 12px;border-radius:14px;border:1px solid #233a66"><tr><td style="padding:18px 18px 10px">
-      ${one ? '' : `<p style="margin:0 0 6px;font:800 18px/1.3 ${M_FONT};color:#ffffff">${esc_(d.name)}</p>`}
-      <p style="margin:0 0 4px;font:800 17px/1.4 ${M_FONT};color:#ffc531">${esc_(remindDay_(d.start))}</p>
-      ${ev ? `<p style="margin:0 0 10px;font:500 14px/1.6 ${M_FONT};color:#c9d5e6">${esc_(ev.name)}${ev.venue ? '<br>' + esc_(ev.venue) : ''}</p>` : ''}
-      ${d.note ? `<p style="margin:0 0 12px;font:500 14px/1.6 ${M_FONT};color:#c9d5e6">${esc_(d.note)}</p>` : ''}
-      ${d.url ? mBtn_(d.url, 'Official event page') : ''}${mBtn_(SITE + '/calendar/#event=' + encodeURIComponent(d.id), 'On our calendar', true)}</td></tr></table>`;
-  }).join('') + (next.length ? `<div style="padding-top:18px">${mTitle_('Coming up', 'Next on your list')}${mDates_(next.slice(0, 3))}</div>` : '');
-  return mPage_({ badge: one ? (/ opens?$/i.test(due[0].name) ? 'Opens tomorrow' : 'Deadline tomorrow') : due.length + ' dates tomorrow', title: one ? due[0].name : 'Tomorrow\'s dates', intro: '', main, items: due.concat(next), token,
-    preview: `${remindDay_(due[0].start)}. Check the official event page for the exact time.` });
+  const d = due[0], one = due.length === 1, opens = x => / opens?$/i.test(x.name);
+  const parts = x => { const ev = data.events[x.of], rest = ev && x.name.indexOf(ev.name + ' ') === 0 ? x.name.slice(ev.name.length + 1) : ''; return rest ? [ev.name, rest] : ['', x.name]; };
+  const links = x => (x.url ? mBtn_(x.url, 'Official event page') : '') + mBtn_(SITE + '/calendar/#event=' + encodeURIComponent(x.id), 'On our calendar', 'line');
+  const place = ev => { const v = String(ev.venue || '').split(/,\s*/), last = v.pop(); return [last, v.join(', ')]; };
+  const upcoming = next.length ? mTitle_('Coming up', 'Next on your list') + mDates_(next.slice(0, 3)) : '';
+  const common = { items: due.concat(next), token, preview: `${remindDay_(d.start)}. Check the official event page for the exact time.` };
+  if (one) {
+    const ev = data.events[d.of], [small, big] = parts(d), hud = [[opens(d) ? 'Opens' : 'Deadline', mDate_(d.start, 'd MMM'), mDate_(d.start, 'EEEE')]];
+    if (ev && ev.start) hud.push(['Event dates', mSpan_(ev.start, ev.end), mDate_(ev.start, 'yyyy')]);
+    if (ev && ev.venue) hud.push(['Where'].concat(place(ev)));
+    return mPage_(Object.assign(common, { tag: opens(d) ? 'Opens tomorrow' : 'Deadline tomorrow', small: small || 'Tomorrow', big, intro: esc_(d.note || ''), hud, buttons: links(d), main: upcoming }));
+  }
+  const cards = due.map(x => { const [small, big] = parts(x), ev = data.events[x.of];
+    return `<table ${M_TABLE} width="100%" bgcolor="#0c1d3d" style="margin:0 0 16px;border-radius:14px;border:1px solid #233a66;border-collapse:separate"><tr><td class="pad" style="padding:22px 24px 14px">
+      <p style="margin:0 0 7px;${M_CAPS};color:#ffd27a">${opens(x) ? 'Opens tomorrow' : 'Deadline tomorrow'}</p><p style="margin:0 0 10px;${mHead_(20, '#8fb5ff')}">${small ? esc_(small) + '<br>' : ''}<span class="h2" style="${mHead_(36)}">${esc_(big)}</span></p>
+      ${ev ? `<p style="margin:0 0 10px;font:700 14px/1.5 ${M_FONT};color:#a3b3cb">${esc_(mSpan_(ev.start, ev.end))}${ev.venue ? ' · ' + esc_(ev.venue) : ''}</p>` : ''}
+      ${x.note ? `<p style="margin:0 0 14px;font:500 15px/1.6 ${M_FONT};color:#e6edf7">${esc_(x.note)}</p>` : ''}<div style="padding-top:6px">${links(x)}</div></td></tr></table>`; }).join('');
+  return mPage_(Object.assign(common, { tag: remindDay_(d.start), small: 'Tomorrow', big: due.length + ' dates', intro: '', buttons: '',
+    hud: [['Tomorrow', mDate_(d.start, 'd MMM'), mDate_(d.start, 'EEEE')], ['Opening', String(due.filter(opens).length), 'tomorrow'], ['Deadlines', String(due.filter(x => !opens(x)).length), 'tomorrow']],
+    main: cards + (upcoming ? `<div style="padding-top:26px">${upcoming}</div>` : '') }));
 }
 
 /* Daily at 9am UK time (setup() adds the trigger): email everyone whose lists include a deadline TOMORROW.
