@@ -131,6 +131,7 @@ html.cal-lock.cal-intro-seen .cal-intro { animation: cal-intro-out .3s var(--eas
 .mlist .n { font-size: 14px; font-weight: 700; line-height: 1.3; color: #fff; }
 .mlist .v { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
 /* Past events: dim with colour, not opacity, so text stays AA (min 4.8:1 on --surface-2 hover) */
+.mlist .t-bts-camp .d { color: var(--blue-300); }
 .mlist .is-past .n, .mlist .is-past .d { color: var(--muted); font-weight: 600; }
 .mlist .is-past .v { color: #8293b0; }
 .mlist .is-past .sw { opacity: .45; box-shadow: none; }
@@ -159,7 +160,7 @@ html.cal-lock.cal-intro-seen .cal-intro { animation: cal-intro-out .3s var(--eas
 .sheet-facts { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0 0 18px; font-size: 14px; }
 .sheet-facts dt { color: var(--muted); font-weight: 600; }
 .sheet-facts dd { margin: 0; font-weight: 600; }
-.sheet-facts .warn { color: var(--t-champ); }
+.sheet-facts .warn { color: var(--t-champ-word, var(--t-champ)); }
 .sheet-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .sheet-actions .btn { padding: 12px 18px; font-size: 14px; }
 .btn-line { border: 1.5px solid var(--line-strong); color: #fff; background: transparent; }
@@ -358,7 +359,7 @@ html.cal-lock .cal-source { display: none; }
 /* Filter: filled, labelled, with a count */
 .tb-filter { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 14px rgba(47, 109, 246, .45); }
 .tb-filter:hover { border-color: #fff; }
-.tb-count { font-size: 11.5px; font-weight: 800; background: rgba(255, 255, 255, .22); border-radius: 99px; padding: 2px 7px; font-variant-numeric: tabular-nums; }
+.tb-count { font-size: 11.5px; font-weight: 800; background: rgba(3, 19, 46, .3); border-radius: 99px; padding: 2px 7px; font-variant-numeric: tabular-nums; }
 .tb-dots i { box-shadow: 0 0 0 1.5px rgba(5, 14, 34, .5); }
 
 /* Tips: a proper banner, not grey small print */
@@ -379,7 +380,7 @@ html.cal-lock .cal-source { display: none; }
 .tour.is-centred { background: rgba(2, 6, 16, .74); }
 .tour.is-centred .tour-spot { display: none; }
 .tour-card { position: fixed; background: var(--surface); border: 1px solid var(--line-strong); border-top: 4px solid var(--t-champ); border-radius: 16px; padding: 16px 18px 14px; box-shadow: 0 24px 60px rgba(0, 0, 0, .6); transition: top var(--dur-slow) var(--ease), left var(--dur-slow) var(--ease); }
-.tour-step { margin: 0 0 4px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--t-champ); }
+.tour-step { margin: 0 0 4px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--t-champ-word, var(--t-champ)); }
 .tour-card h2 { font-size: 20px; font-weight: 800; margin: 0 0 6px; }
 .tour-p { margin: 0 0 14px; font-size: 14.5px; line-height: 1.45; color: var(--ink); }
 .tour-btns { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -397,11 +398,11 @@ html.cal-lock .cal-source { display: none; }
 .sheet-actions .btn { flex: 1 1 auto; justify-content: center; min-width: 0; }
 .act-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 46px; padding: 0 14px; border-radius: var(--radius-sm); border: 1.5px solid var(--line-strong); background: transparent; color: #fff; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .act-btn:hover, .act-btn[aria-expanded="true"] { border-color: var(--blue-300); background: var(--surface-2); }
-.act-btn svg { color: var(--t-champ); flex: none; }
+.act-btn svg { color: var(--t-champ-word, var(--t-champ)); flex: none; }
 .act-ic { width: 46px; padding: 0; }
 .act-ic svg { color: var(--blue-300); }
 .act-btn.is-set { border-color: var(--t-no); }
-.act-btn.is-set svg { color: var(--t-no); }
+.act-btn.is-set svg { color: var(--t-no-word, var(--t-no)); }
 .sheet-pop { margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
 .sheet-pop[hidden] { display: none; }
 .sheet-pop p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.4; color: var(--ink); }

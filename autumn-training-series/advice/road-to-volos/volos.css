@@ -62,7 +62,7 @@
 .rv-stop__img .credit { position: absolute; top: 8px; right: 8px; z-index: 1; max-width: calc(100% - 16px); margin: 0; padding: 3px 9px; border-radius: 999px; background: rgba(3, 19, 46, .65); color: rgba(255, 255, 255, .85); font-size: 11px; }
 .rv-stop__img .credit a { color: inherit; }
 .rv-stop__over { position: absolute; left: 16px; right: 16px; bottom: 12px; z-index: 1; color: #fff; }
-.rv-stop__n { display: block; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255, 255, 255, .75); }
+.rv-stop__n { display: block; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255, 255, 255, .95); }
 .rv-stop__n .rv-tag { margin-left: 6px; }
 .art-page .rv-stop h3 { margin: 2px 0 0; font: 800 clamp(1.7rem, 5vw, 2.3rem)/1 var(--font-display); text-transform: uppercase; color: #fff; }
 .rv-stop__body { padding: 16px 18px 18px; }
@@ -73,7 +73,7 @@
 .rv-stop__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .rv-stop__acts .btn { padding-block: 10px; font-size: 14px; }
 .rv-tag { display: inline-block; padding: 1px 6px 0; border-radius: 4px; background: #fff; color: #0b3fb8; font-size: 10px; font-weight: 800; letter-spacing: .08em; vertical-align: 1px; box-shadow: 0 0 10px rgba(80, 190, 255, .8); }
-.rv-tag--tbc { background: transparent; color: #ffd27a; border: 1px dashed currentColor; box-shadow: none; }
+.rv-tag--tbc { background: rgba(3, 19, 46, .72); color: #ffd27a; border: 1px dashed currentColor; box-shadow: none; }
 .rv-tag--open { background: var(--t-no); color: #002a1c; box-shadow: none; }
 .rv-sub { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--bg-2); font-size: 14px !important; color: var(--muted); }
 .rv-sub b { color: var(--ink-2); }
@@ -91,7 +91,7 @@
 
 /* racing card between the stops (spring National Opens): no photo, dashed green edge */
 .rv-stop--race { border-style: dashed; border-color: color-mix(in srgb, var(--t-no) 55%, var(--line)); background: color-mix(in srgb, var(--t-no) 6%, var(--surface)); }
-.rv-stop--race .rv-stop__n { color: var(--t-no); }
+.rv-stop--race .rv-stop__n { color: var(--t-no-word, var(--t-no)); }
 .art-page .rv-stop--race h3 { margin: 4px 0 12px; font-size: clamp(1.4rem, 4vw, 1.8rem); color: var(--heading); }
 .rv-stop--race.on { border-color: var(--t-no); box-shadow: 0 0 0 1px var(--t-no), 0 12px 30px rgba(0, 0, 0, .35); }
 .rv-stop--race .rv-mile { margin-top: 12px; border-color: color-mix(in srgb, var(--t-no) 60%, transparent); }

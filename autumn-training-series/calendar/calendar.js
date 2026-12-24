@@ -194,7 +194,8 @@
   const yp = $("[data-year-view]"), mv = $("[data-month-view]"), toolbar = $("[data-toolbar]");
   function size() {
     const tb = toolbar.getBoundingClientRect();
-    document.documentElement.style.setProperty("--tb-h", `${tb.bottom}px`);
+    const tbH = `${tb.bottom}px`;   // on <html>, so writing it restyles the whole page: only when it has changed
+    if (document.documentElement.style.getPropertyValue("--tb-h") !== tbH) document.documentElement.style.setProperty("--tb-h", tbH);
     const hint = $("[data-hint]").offsetHeight;
     yp.style.setProperty("--yp-h", `${Math.max(320, window.innerHeight - tb.bottom - hint - 16)}px`);
   }
@@ -776,13 +777,19 @@
     state.view = v; store.set("view", v); syncUrl();
     yp.hidden = v !== "year"; mv.hidden = v !== "month";
     document.documentElement.classList.toggle("cal-lock", v === "year");
-    syncPressed(); renderHints(); size(); render({ intro: true });
+    syncPressed(); renderHints();
     if (v === "year") {
+      size();
+      // choose the day width while the plan is still empty (with the scrollbar it will have), so the full plan is laid out once, not three times
+      yp.replaceChildren(); yp.style.overflowY = "scroll";
+      setZoom(state.dayW || defaultZoom());
+      render({ intro: true });
+      yp.style.overflowY = "";
       window.scrollTo(0, 0);
-      if (!state.dayW) setZoom(defaultZoom());
-      else setZoom(state.dayW);
       if (monthIdx == null) scrollYearToToday(false);
     } else {
+      render({ intro: true });
+      size();   // after the month strip is filled: it makes the toolbar taller
       window.scrollTo(0, 0);
       const nowIdx = months.findIndex(isNow);
       scrollToMonth(monthIdx != null ? monthIdx : Math.max(0, nowIdx), false);

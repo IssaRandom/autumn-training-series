@@ -25,9 +25,10 @@
     if (s.getFullYear() === t.getFullYear()) return `${s.getDate()} ${MONTHS[s.getMonth()]} – ${t.getDate()} ${MONTHS[t.getMonth()]} ${t.getFullYear()}`;
     return `${s.getDate()} ${MONTHS[s.getMonth()]} ${s.getFullYear()} – ${t.getDate()} ${MONTHS[t.getMonth()]} ${t.getFullYear()}`;
   }
-  /* NEW glow: an event with isNew: "<date added>" glows for FRESH_DAYS after that date (James 19 Nov 2026: new dates should stand out) */
+  /* NEW glow: one of our camps with isNew: "<date added>" glows for FRESH_DAYS after that date (James 19 Nov 2026: new dates should
+     stand out; 24 Dec: only our training camps, never deadlines) */
   const FRESH_DAYS = 45;
-  const isFresh = e => !!e.isNew && diff(today, parse(e.isNew)) <= FRESH_DAYS;
+  const isFresh = e => e.type === "bts-camp" && !!e.isNew && diff(today, parse(e.isNew)) <= FRESH_DAYS;
   const rigText = e => (e.rigs && e.rigs.length ? e.rigs.map(r => `ILCA ${r}`).join(" · ") : "All rigs");
 
   /* Lane packing. BTS training is placed first so it always sits on the top lane,
