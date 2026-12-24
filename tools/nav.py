@@ -26,6 +26,22 @@ ITEMS = [
 CTA = '<a class="btn btn-accent nav-cta" href="/camps/">Book a camp</a>'
 
 
+# Light / dark button (24 Dec 2026): sits before the Menu button; theme.css + theme.js go in <head>, theme.css last.
+THEME = ('<button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between light and dark mode">'
+         '<svg class="tt-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5"/></svg>'
+         '<svg class="tt-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></svg></button>')
+
+
+def theme(t):
+    """Add the theme button and files to one page. Leaves a page alone if it already has them."""
+    if "data-theme-toggle" not in t:
+        t = re.sub(r'\n( *)(<button class="nav-toggle")', lambda m: f"\n{m[1]}{THEME}\n{m[1]}{m[2]}", t, count=1)
+    if "theme.js" not in t:
+        t = re.sub(r'\n( *)<script src="([^"]*)vt\.js(\?v=[^"]*)?"></script>',
+                   lambda m: f'\n{m[1]}<link rel="stylesheet" href="{m[2]}theme.css{m[3] or ""}">\n{m[1]}<script src="{m[2]}theme.js{m[3] or ""}"></script>{m[0]}', t, count=1)
+    return t
+
+
 def current(rel_dir):
     """Which item is 'you are here' for a page in rel_dir ('' = home, 'venues/weymouth/' ...)."""
     if rel_dir == "":
@@ -66,6 +82,7 @@ def run():
         t = t[:m.start()] + new_ul + t[m.end():]
         t = re.sub(r'<a class="btn btn-accent nav-cta"[^>]*>[^<]*</a>', CTA, t, count=1)
         t = re.sub(r'<a class="logo" href="[^"]*">', '<a class="logo" href="/">', t, count=1)
+        t = theme(t)
         if t != raw.replace("\r\n", "\n"):
             open(path, "w", encoding="utf-8", newline="").write(t.replace("\n", nl))
             n += 1

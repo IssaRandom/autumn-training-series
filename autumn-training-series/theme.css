@@ -1,0 +1,228 @@
+/* Light and dark themes (24 Dec 2026). Loaded last, so it can correct any page's own colours.
+   theme.js sets html[data-theme]. With no attribute nothing below the button applies: the page keeps its designed look.
+   Light = the :root light set from beta.css. Dark = the site's dark set, also on the parts that are white by design
+   (camp pages, the homepage dates, the Weymouth guide's lower half).
+   The footer, closing panels and photo cards stay navy in both. */
+
+/* ---------- The button ---------- */
+.theme-toggle { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -8px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: inherit; cursor: pointer; transition: background var(--dur), transform var(--dur-fast) var(--ease); }
+.theme-toggle:active { transform: scale(.92); }
+@media (hover: hover) { .theme-toggle:hover { background: rgba(255, 255, 255, .1); } }
+.theme-toggle svg { grid-area: 1 / 1; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+/* shows what you get: a sun on a dark page, a moon on a light one */
+.theme-toggle .tt-moon, html[data-theme="light"] .theme-toggle .tt-sun, html:not([data-theme]) .cx .theme-toggle .tt-sun { display: none; }
+html[data-theme="light"] .theme-toggle .tt-moon, html:not([data-theme]) .cx .theme-toggle .tt-moon { display: block; }
+html:not(.theme-js) .theme-toggle { display: none; }
+
+/* ---------- The ink ---------- */
+html.theme-flip *, html.theme-flip *::before, html.theme-flip *::after { transition: none !important; }   /* the new picture is finished before it spreads */
+html.theme-ink::view-transition-group(root) { animation: none; }
+html.theme-ink::view-transition-old(root), html.theme-ink::view-transition-new(root) { animation: none; mix-blend-mode: normal; -webkit-mask-image: none; mask-image: none; }
+html.theme-ink::view-transition-old(root) { z-index: 0; }
+html.theme-ink::view-transition-new(root) { z-index: 1; }
+
+/* ---------- Light ---------- (the calendar page has the dark set on <body>, so it is named too) */
+html[data-theme="light"], html[data-theme="light"] :is(body.theme-dark, .nav, .hero, .g-hero, .cx-hero, .cx-hud, .vm-hero, .vm-text) {
+  color-scheme: light;
+  --blue-300: #2463eb; --blue: #2463eb; --serif-accent: #2463eb;
+  --bg: #fff; --bg-2: #f6f8fc; --surface: #fff; --surface-2: #eef4fb;
+  --line: #d8e1ee; --line-strong: #bfd0ee;
+  --ink: #0a1830; --ink-2: #26374f; --heading: #0a1830; --muted: #52627a;
+  --overlay: rgba(255, 255, 255, .94);
+  --shadow: 0 16px 44px rgba(5, 24, 55, .12); --shadow-sm: 0 4px 14px rgba(5, 24, 55, .05);
+  --ok-tx: #0b7a55; --ok-bg: #e3f7ef; --warn-tx: #8a5a00; --warn-bg: #fff3d6;
+  --info-tx: #1f55c9; --info-bg: #e7efff; --violet-tx: #6b3fc4; --violet-bg: #f1eaff; --orange-tx: #a24a00;
+  --t-dl: #e5364a; --t-dl-fill: #fff0f2; --t-dl-tx: #b4192e;
+  --cell: #fff; --cell-we: #f2f5fa; --cell-num: #26374f; --cell-num-we: #52627a; --cell-num-past: #5f6f87;
+}
+
+/* ---------- Dark: the parts that are white by design ---------- */
+html[data-theme="dark"] :is(.cx main, .dates, .cx-home-light, .vl) {
+  color-scheme: dark; background: var(--bg); color: var(--ink);
+  --blue-300: #8fb5ff; --blue: #8fb5ff;
+  --bg: #050e22; --bg-2: #081631; --mist: #081631; --surface: #0c1d3d; --surface-2: #122650; --grey: #122650; --grey-2: #0c1d3d;
+  --line: rgba(143, 181, 255, .18); --line-strong: rgba(143, 181, 255, .34);
+  --ink: #e6edf7; --ink-2: #c9d5e6; --heading: #fff; --muted: #a3b3cb;
+  --shadow: 0 18px 40px rgba(0, 0, 0, .4); --shadow-sm: 0 4px 14px rgba(0, 0, 0, .3);
+  --ok-tx: #6ee7b7; --ok-bg: rgba(34, 201, 147, .16); --warn-tx: #ffd36b; --warn-bg: rgba(255, 197, 49, .14);
+  --info-tx: #a9cbff; --info-bg: rgba(90, 160, 255, .18);
+}
+
+/* ---------- Light: what stays navy ----------
+   Panels with a photo, a map or a navy fill of their own keep the dark colours, so their text stays readable.
+   (beta.css already does this for .footer, .coach, .takeaways ...) */
+html[data-theme="light"] :is(.band--photo, .final-cta, .ax-card, .hub-band, .feat-img, .vm-stage, .rw, .vg-map__canvas, .vg-board, .vg-cta, .vg-talk__wa, .vg-slot__b, .vg-ticket__route, .cx-road, .cx-askband, .cx-next, .cx-vlink) {
+  color-scheme: dark;
+  --blue-300: #8fb5ff; --blue: #8fb5ff; --serif-accent: #7ea8ff;
+  --bg: #050e22; --bg-2: #081631; --surface: #0c1d3d; --surface-2: #122650; --grey: #122650; --grey-2: #0c1d3d;
+  --line: rgba(143, 181, 255, .18); --line-strong: rgba(143, 181, 255, .34);
+  --ink: #e6edf7; --ink-2: #c9d5e6; --heading: #fff; --muted: #a3b3cb;
+  --overlay: rgba(3, 19, 46, .92); --shadow: 0 18px 40px rgba(0, 0, 0, .4); --shadow-sm: 0 4px 14px rgba(0, 0, 0, .3);
+  --info-tx: #a9cbff; --info-bg: rgba(90, 160, 255, .18); --warn-tx: #ffd36b; --warn-bg: rgba(255, 197, 49, .14);
+}
+html[data-theme="light"] :is(.band--photo, .vm-stage, .rw) { color: var(--ink); }
+
+/* ---------- Light: accent colours as text ----------
+   The bright accents are made for navy. Fills keep them; words written in them use a deeper shade (AA on white).
+   Page styles say: color: var(--sun-word, var(--sun)). Inside navy panels the bright one comes back. */
+html[data-theme="light"] {
+  --sun-word: #8f5200; --sea-word: #0b6a94; --hot-word: #c4281e; --hl-word: #b04a00; --gold-word: #7d5a00; --rig-7-word: #8a5a00; --ok-word: #0b7a55; --t-no-word: #0b7a55; --t-champ-word: #8a5a00;
+}
+html[data-theme="light"] :is(.on-dark, .bg-navy, .footer, .coach, .takeaways, .band--photo, .final-cta, .vm-stage, .rw, .vg-map__canvas, .vg-board, .vg-cta, .vg-talk__wa, .vg-slot__b) {
+  --sun-word: initial; --sea-word: initial; --hot-word: initial; --hl-word: initial; --gold-word: initial; --rig-7-word: initial; --ok-word: initial; --t-no-word: initial; --t-champ-word: initial;
+}
+html[data-theme="light"] .vg-road__stops .is-deadline .vg-road__date { color: #b4192e; }
+html[data-theme="light"] .vg-dots .w b { color: #b52a68; }
+html[data-theme="light"] .vg-page .g-sec .vg-drive .vg-drive__ac { color: #0b6a94; }
+html[data-theme="light"] .vg-drive__ac svg { stroke: #0b6a94; }
+html[data-theme="light"] .rv-extra__d { color: #1f55c9; }
+html[data-theme="light"] .rv-extra__go { color: #0a1830; }
+html[data-theme="light"] .rv-stop:not(.rv-stop--race) .rv-stop__body > .rv-stop__n { color: var(--muted); }
+html[data-theme="light"] :is(.credit, .band__credit) a { color: inherit !important; }
+html[data-theme="light"] .card-img--none span { color: #4d6285; }
+html[data-theme="light"] .pairs a.dl { color: #1f55c9; }
+
+html[data-theme="light"] :is(.vp-coach b, .vp-coach__go, .vp-fee__body strong) { color: var(--heading) !important; }
+html[data-theme="light"] .vp-why__who { color: #0b6a94; }
+html[data-theme="light"] .vp-duty__bar i { color: #0a1830; }
+html[data-theme="light"] .vp-link { color: #174dc4 !important; }
+html[data-theme="light"] .vg-fails__stamp i:first-child { color: #c4281e; }
+html[data-theme="light"] .vg-fails__stamp i:last-child { color: #0b7a55; }
+html[data-theme="light"] .v-events a > .d { color: #26374f; }
+html[data-theme="light"] .road__step.is-games .road__when { color: #0b7a55; }
+html[data-theme="light"] .road__step.is-now .road__when { color: #b04a00; }
+
+/* a button inside article text takes the link colour (blue on blue): keep its label white in both themes */
+html[data-theme] a.btn.btn-accent { color: #fff !important; }
+
+/* ---------- Dark: camp pages, homepage dates, Weymouth's lower half ---------- */
+html[data-theme="dark"] :is(.cx-bookcard, .cx-feature-card, .cx-card:not(.ax-card), .cx-stops.is-light .cx-stop-card, .cx-stops.is-light .cx-stop-pin, .vl .pw-step.is-on, .vl-pin) { background: var(--surface); }
+html[data-theme="dark"] .cx-stops.is-light .cx-stop-card:is(:hover, :focus-visible) { background: var(--surface-2); }
+html[data-theme="dark"] .cx-stops.is-light .cx-road-line { background: #1b3157; }
+html[data-theme="dark"] .cx-stops.is-light .cx-stop-pin { border-color: #35517f; }
+html[data-theme="dark"] .cx-stops.is-light .cx-stop.is-lit .cx-stop-pin, html[data-theme="dark"] .vl-stop.is-lit .vl-pin { background: var(--blue-600); }
+html[data-theme="dark"] .cx-stops.is-light .cx-stop.is-done .cx-stop-pin { background: #0b7a55; }
+html[data-theme="dark"] :is(.cx-pill.is-done, .cx-stops.is-light .cx-pill.is-done, .cx-page.is-done .cx-status) { background: var(--ok-bg); color: #6ee7b7; }
+html[data-theme="dark"] :is(.cx main, .cx-home-light) :is(.cx-kicker, .cx-bookcard-k, .cx-textlink, .cx-past-open, .dr-link, .cx-stops.is-light .cx-stop-go, .cx-stops.is-light .cx-stop-k) { color: #8fb5ff; }
+html[data-theme="dark"] .btn.cx-btn-line:hover { border-color: #8fb5ff; color: #8fb5ff; }
+html[data-theme="dark"] .camp-deadline { background: var(--warn-bg); color: var(--warn-tx); }
+html[data-theme="dark"] .dr-who-note { color: var(--muted); }
+html[data-theme="dark"] .cx-tag:not(.is-next) { color: #0a1830; }
+html[data-theme="dark"] :is(.vl .rec .rec-k, .vl .recs-gh-t) { color: color-mix(in srgb, var(--c) 60%, #fff); }
+html[data-theme="dark"] .vl .recs-chip[aria-pressed="true"] { background: #e6edf7; border-color: #e6edf7; color: #0a1830; }
+html[data-theme="dark"] .vl-streams .tide-wip > .eyebrow { color: #ffd36b; }
+html[data-theme="dark"] .dates .completed-strip li { background: var(--surface); color: var(--muted); }
+html[data-theme="dark"] .cx-home-light .link-more, html[data-theme="dark"] .dates .link-more { color: #8fb5ff; }
+
+/* ---------- Light: header ---------- */
+html[data-theme="light"] .nav { color: #0a1830; background: linear-gradient(to bottom, rgba(255, 255, 255, .94), rgba(255, 255, 255, .6)); }
+html[data-theme="light"] :is(.nav.is-solid, .nav.is-open.is-solid) { color: #0a1830; background: rgba(255, 255, 255, .97); box-shadow: 0 4px 20px rgba(5, 24, 55, .1); }
+@media (hover: hover) { html[data-theme="light"] .theme-toggle:hover { background: rgba(36, 99, 235, .1); } }
+/* phones: the same liquid glass, white instead of navy (menu capsule + sheet, and the guides' contents bar) */
+html[data-theme="light"] :is(.nav, .toc) {
+  --lg-tint: rgba(255, 255, 255, .78); --lg-tint-open: rgba(238, 244, 251, .92); --lg-sheet: rgba(255, 255, 255, .92);
+  --lg-shadow: inset 0 1px .5px #fff, inset 0 0 0 1px rgba(10, 24, 48, .07), 0 8px 24px rgba(5, 24, 55, .16), 0 1px 3px rgba(5, 24, 55, .14);
+}
+@media (max-width: 820px) {
+  html[data-theme="light"] .nav-links { color: #0a1830; }
+  html[data-theme="light"] .nav-links a { border-bottom-color: rgba(10, 24, 48, .1); }
+  html[data-theme="light"] .nav-toggle:hover { background: var(--lg-tint-open); }
+}
+@media (max-width: 900px) {
+  html[data-theme="light"] .toc-label { color: var(--muted); }
+  html[data-theme="light"] .toc-list a { color: var(--ink-2); border-top-color: rgba(10, 24, 48, .1); }
+  html[data-theme="light"] .toc-toggle:hover { background: var(--lg-tint-open); }
+}
+@media (max-width: 820px) and (prefers-reduced-transparency: reduce) { html[data-theme="light"] :is(.nav-toggle, .toc-toggle) { background: #fff; } }
+
+/* ---------- Light: photo heroes ----------
+   Same photos, washed white from the left (and from the foot) instead of navy, with navy words on top. */
+html[data-theme="light"] :is(.hero, .g-hero, .cx-hero, .vm-hero) { color: #0a1830; background: #f4f7fb; }
+html[data-theme="light"] .hero-overlay { background: linear-gradient(90deg, rgba(255, 255, 255, .96) 0%, rgba(255, 255, 255, .84) 36%, rgba(255, 255, 255, .12) 72%, rgba(255, 255, 255, .1) 100%), linear-gradient(0deg, rgba(255, 255, 255, .7), transparent 45%); }
+html[data-theme="light"] .g-hero-img { opacity: .85; }
+html[data-theme="light"] .g-hero::after { background: linear-gradient(90deg, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, .84) 46%, rgba(255, 255, 255, .25) 100%), linear-gradient(0deg, rgba(255, 255, 255, .75), transparent 55%); }
+html[data-theme="light"] .cx-hero::after { background: linear-gradient(to right, rgba(255, 255, 255, .95), rgba(255, 255, 255, .8) 42%, rgba(255, 255, 255, .06) 82%), linear-gradient(to top, rgba(255, 255, 255, .85), transparent 50%); }
+html[data-theme="light"] .vm-hero::after { background: linear-gradient(90deg, rgba(255, 255, 255, .8), rgba(255, 255, 255, .62) 60%, #f4f7fb 99%), linear-gradient(to top, rgba(255, 255, 255, .92), rgba(255, 255, 255, .45)); }
+@media (max-width: 760px) {
+  html[data-theme="light"] .hero-overlay { background: linear-gradient(0deg, rgba(255, 255, 255, .97) 0%, rgba(255, 255, 255, .88) 58%, rgba(255, 255, 255, .3) 100%); }
+  html[data-theme="light"] :is(.g-hero, .cx-hero)::after { background: linear-gradient(0deg, rgba(255, 255, 255, .97) 0%, rgba(255, 255, 255, .86) 70%, rgba(255, 255, 255, .5) 100%); }
+}
+html[data-theme="light"] :is(.hero h1 .hero-kicker, .hero-text, .g-lede, .cx-hero-lede, .cx-faces, .vm-lede, .vg-hero-credit) { color: #26374f; text-shadow: none; }
+html[data-theme="light"] :is(.crumbs, .crumbs a, .cx-crumbs, .cx-crumbs a, .cx-hero-lede b, .cx-faces b, .cx-hero .cx-title, .vm-title) { color: #0a1830; }
+html[data-theme="light"] :is(.cx-eyebrow, .cx-title span, .vm-title span) { color: #2463eb; }
+html[data-theme="light"] .cx-hero { --heading: #0a1830; --ink: #0a1830; }
+html[data-theme="light"] :is(.g-meta:not(.vg-pass) li, .rv-goal) { background: rgba(255, 255, 255, .8); border-color: #bfd0ee; color: #0a1830; }
+html[data-theme="light"] .g-meta:not(.vg-pass) b { opacity: 1; color: var(--muted); }
+html[data-theme="light"] .rv-goal__k { color: var(--muted); }
+html[data-theme="light"] .rv-goal__left { color: #8a5a00; }
+html[data-theme="light"] .cyg-deadline { color: #0a1830; }
+html[data-theme="light"] .cyg-deadline__k { color: #a03f00; }
+html[data-theme="light"] .btn.cx-btn-ghost { color: #0a1830; border-color: #8ea6cc; }
+html[data-theme="light"] .cx-hero .cx-back { background: rgba(255, 255, 255, .85); border-color: #bfd0ee; color: #0a1830; }
+html[data-theme="light"] .hero-badge { color: #0a1830; background: rgba(255, 255, 255, .86); border-color: #bfd0ee; box-shadow: 0 8px 24px rgba(5, 24, 55, .1); }
+html[data-theme="light"] .hero-badge b { color: #2463eb; }
+html[data-theme="light"] .next-camps { border-top-color: rgba(10, 24, 48, .14); }
+html[data-theme="light"] .next-camp { color: #0a1830; background: rgba(255, 255, 255, .88); border-color: #d8e1ee; border-left-color: #3977f6; box-shadow: 0 4px 14px rgba(5, 24, 55, .08); }
+html[data-theme="light"] .next-camp:first-child { border-left-color: #ffc531; }
+html[data-theme="light"] .next-camp:hover { background: #fff; border-color: #8fb5ff; }
+html[data-theme="light"] .next-camp-date { border-right-color: #d8e1ee; }
+html[data-theme="light"] .next-camp-date b { color: #0a1830; }
+html[data-theme="light"] .next-camp-body small { color: #52627a; }
+html[data-theme="light"] .cx-hero .cx-credit { color: #26374f; }
+/* camp stats strip + the Weymouth one */
+html[data-theme="light"] .cx-hud { color: #0a1830; background: rgba(255, 255, 255, .94); border-color: #d8e1ee; box-shadow: 0 22px 50px rgba(5, 24, 55, .14); }
+html[data-theme="light"] .cx-hud > div { border-color: #d8e1ee !important; }
+html[data-theme="light"] :is(.cx-hud dt, .cx-hud-price dd b) { color: #2463eb; }
+html[data-theme="light"] .cx-hud dd { color: #52627a; }
+html[data-theme="light"] .cx-hud dd b { color: #0a1830; }
+html[data-theme="light"] .cx-hud-price dd b { color: #2463eb; }
+/* Weymouth: words on a light column, the 3D map keeps its own dark glass controls */
+html[data-theme="light"] .vm { background: #f4f7fb; color: #0a1830; }
+html[data-theme="light"] .vm-box:not(:fullscreen)::before { background: linear-gradient(90deg, #f4f7fb, rgba(244, 247, 251, 0)); }
+
+html[data-theme="light"] .vm-text :is(p:not(.note *), li, .vf-now, .vf-notes) { color: #26374f; }
+html[data-theme="light"] .vm-text :is(.vm-small, .vm-credits, .vm-note h3 span, .bias span) { color: #52627a !important; }
+html[data-theme="light"] .vm-text .vf-now b { color: #0a1830; }
+html[data-theme="light"] :is(.vm-note h3 small, .vm-text .vf-notes button) { color: #2463eb; }
+html[data-theme="light"] .vm-title { text-shadow: none; }
+html[data-theme="light"] .vm-hero .vm-hero-credit { color: #26374f; }
+html[data-theme="light"] .vm-go button:not(:first-child) { background: #e6eefc; color: #0a1830; }
+html[data-theme="light"] .vm-go button:not(:first-child) small { color: #26374f; }
+html[data-theme="light"] .vm-go button:not(:first-child) svg { stroke: #b07a00; }
+html[data-theme="light"] .vm-note .bias-bar { background: #b9cbe8; }
+html[data-theme="light"] .vm-text .cx-hud { box-shadow: none; }
+@media (min-width: 901px) {
+  html[data-theme="light"] .vm-text :is(.g-sec, .vm-credits) { background: rgba(255, 255, 255, .88) !important; --lg-shadow: 0 12px 34px rgba(5, 24, 55, .14), inset 0 0 0 1px rgba(10, 24, 48, .06); }
+  html[data-theme="light"] .vm-text :is(.table-wrap, .callout) { background: rgba(238, 244, 251, .8); }
+}
+html[data-theme="light"] .vp-hero-act .btn-ghost { color: #0a1830; }
+html[data-theme="light"] .vm-ask .btn.cx-btn-ghost { color: #fff; border-color: rgba(255, 255, 255, .55); }
+html[data-theme="light"] .rv-hero-credit { background: rgba(3, 19, 46, .74); }
+
+/* ---------- Light: calendar ---------- (its own whites, made for navy) */
+html[data-theme="light"] :is(.tb-btn, .tb-icon, .chip, .mlist .n, .frow-t b, .cal-hint, .doc-chip, .btn-line, .vg-head, .vg-tile, .seg-view button:not([aria-pressed="true"]), .yp-label) { color: #0a1830; }
+html[data-theme="light"] .mlist .d { color: #26374f; }
+html[data-theme="light"] .mlist .t-deadline .d { color: #b4192e; }
+html[data-theme="light"] .mlist .is-past .v { color: #5c6b82; }
+html[data-theme="light"] .hint-k { color: #2a1d00; }
+html[data-theme="light"] .chip .count { color: #52627a; }
+html[data-theme="light"] :is(.seg button[aria-pressed="true"], .month-jump a.is-current, .f-presets button[aria-pressed="true"]) { background: #0a1830; border-color: #0a1830; color: #fff; }
+html[data-theme="light"] :is(.chip:hover, .tb-filter:hover, .tb-filter[aria-expanded="true"]) { border-color: #2463eb; }
+html[data-theme="light"] :is(.tip, .cal-delta) { background: #0a1830; color: #fff; }
+html[data-theme="light"] .cal-delta .plus { color: #6ee7b7; }
+html[data-theme="light"] .cal-delta .minus { color: #ff9aa5; }
+html[data-theme="light"] .vg-go { color: #1f55c9; background: rgba(36, 99, 235, .1); }
+html[data-theme="light"] .cal-page .nav { background: transparent; }
+@media (min-width: 701px) { html[data-theme="light"] .cal-page .nav { background: #fff; box-shadow: 0 1px 0 #d8e1ee; } }
+
+/* ---------- Phones: room for the button ---------- */
+@media (max-width: 820px) { .theme-toggle { margin: 0 -14px 0 -22px; } }   /* the row has two 14px gaps here (the empty nav sits between) */
+@media (max-width: 409px) { .nav-inner:has(.theme-toggle) .logo { font-size: .9rem; } }
+@media (max-width: 374px) { .nav-inner:has(.theme-toggle) .logo { font-size: .82rem; letter-spacing: .09em; } }
+@media (max-width: 700px) {   /* the calendar's one-row toolbar: the button sits left of Menu */
+  .cal-page .nav:has(.theme-toggle) { width: 92px !important; }
+  .cal-page .theme-toggle { margin: 0 -4px 0 0; }
+  .cal-page .cal-toolbar { padding-right: 94px; }
+}
+@media (max-width: 420px) { .cal-page:has(.theme-toggle) .tb-count { display: none; } }   /* or "Filter" runs under the button */
+html[data-theme="light"] .vm-pick .vm-seg { background: #0b2a59; }

@@ -91,7 +91,7 @@
 
 /* racing card between the stops (spring National Opens): no photo, dashed green edge */
 .rv-stop--race { border-style: dashed; border-color: color-mix(in srgb, var(--t-no) 55%, var(--line)); background: color-mix(in srgb, var(--t-no) 6%, var(--surface)); }
-.rv-stop--race .rv-stop__n { color: var(--t-no); }
+.rv-stop--race .rv-stop__n { color: var(--t-no-word, var(--t-no)); }
 .art-page .rv-stop--race h3 { margin: 4px 0 12px; font-size: clamp(1.4rem, 4vw, 1.8rem); color: var(--heading); }
 .rv-stop--race.on { border-color: var(--t-no); box-shadow: 0 0 0 1px var(--t-no), 0 12px 30px rgba(0, 0, 0, .35); }
 .rv-stop--race .rv-mile { margin-top: 12px; border-color: color-mix(in srgb, var(--t-no) 60%, transparent); }

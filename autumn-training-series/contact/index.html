@@ -112,14 +112,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@400;500;600;700;800&family=Caveat:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../beta.css?v=20261224a">
-  <link rel="stylesheet" href="../fx.css?v=20261224a">
-  <script src="../vt.js?v=20261224a"></script>
+  <link rel="stylesheet" href="../beta.css?v=20261224t">
+  <link rel="stylesheet" href="../fx.css?v=20261224t">
+  <link rel="stylesheet" href="../theme.css?v=20261224t">
+  <script src="../theme.js?v=20261224t"></script>
+  <script src="../vt.js?v=20261224t"></script>
   <!-- Contact page (James, 3 Dec): no inbox needed. Everything goes through WhatsApp to James (07503 175777); the form writes the message out for them. -->
   <style>
     .ct { --wa: #25d366; padding: calc(var(--nav-h, 64px) + clamp(28px, 6vw, 64px)) 0 clamp(56px, 8vw, 96px); background: radial-gradient(90% 60% at 100% 0%, color-mix(in srgb, var(--wa) 10%, transparent), transparent 60%), var(--bg); }
     .ct-head { max-width: 760px; margin-bottom: 28px; }
-    .ct-head .eyebrow { color: var(--sun, #ffb547); }
+    .ct-head .eyebrow { color: var(--sun-word, var(--sun, #ffb547)); }
     .ct-head h1 { margin: 6px 0 12px; font-family: var(--font-display); font-weight: 800; font-size: clamp(2.6rem, 8vw, 4.6rem); line-height: .95; text-transform: uppercase; color: var(--heading); }
     .ct-head p { margin: 0; font-size: 1.05rem; line-height: 1.6; color: var(--ink-2); }
     .ct-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; align-items: start; }
@@ -136,9 +138,9 @@
     .ct-group { margin-top: 18px; background: linear-gradient(150deg, color-mix(in srgb, var(--sun, #ffb547) 16%, var(--surface)), var(--surface)); border-color: color-mix(in srgb, var(--sun, #ffb547) 45%, transparent); }
     .ct-group ul { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; }
     .ct-group li { padding-left: 26px; position: relative; color: var(--ink-2); }
-    .ct-group li::before { content: "✓"; position: absolute; left: 0; color: var(--ok, #3ccf8e); font-weight: 800; }
+    .ct-group li::before { content: "✓"; position: absolute; left: 0; color: var(--ok-word, var(--ok, #3ccf8e)); font-weight: 800; }
     .ct-group .ct-btn { background: var(--sun, #ffb547); color: #2a1a00; box-shadow: 0 10px 24px rgba(255, 181, 71, .25); }
-    .ct-note { font-family: "Caveat", cursive; font-size: 1.4rem; color: var(--sun, #ffb547); transform: rotate(-2deg); display: inline-block; margin-left: 8px; }
+    .ct-note { font-family: "Caveat", cursive; font-size: 1.4rem; color: var(--sun-word, var(--sun, #ffb547)); transform: rotate(-2deg); display: inline-block; margin-left: 8px; }
     .ct-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .ct-form label { display: grid; gap: 6px; font-size: .78rem; font-weight: 700; color: var(--muted); }
     .ct-form .full { grid-column: 1 / -1; }
@@ -172,6 +174,7 @@
         </ul>
       </nav>
       <a class="btn btn-accent nav-cta" href="/camps/">Book a camp</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between light and dark mode"><svg class="tt-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5"/></svg><svg class="tt-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></svg></button>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" data-nav-toggle><span class="nt-word" aria-hidden="true"><span>Menu</span><span>Close</span></span><span class="nt-sail" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr-only">Menu</span></button>
     </div>
   </header>
@@ -264,6 +267,6 @@
       });
     })();
   </script>
-  <script src="../fx.js?v=20261224a" defer></script>
+  <script src="../fx.js?v=20261224t" defer></script>
 </body>
 </html>
