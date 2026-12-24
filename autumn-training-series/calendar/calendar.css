@@ -53,6 +53,14 @@ html.cal-lock.cal-intro-seen .cal-intro { animation: cal-intro-out .3s var(--eas
 @keyframes cal-intro-out { to { opacity: 0; transform: translateY(8px); visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { html.cal-lock .cal-intro { animation-duration: .01s; } }
 .cal-source { font-size: 12px; color: var(--muted); padding: 18px 0 40px; }
+/* Plain list of dates under the month view (tools/daily-pages.py) */
+.cal-dates { padding-top: 14px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.cal-dates summary { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.cal-dates h2 { margin: 22px 0 6px; font-size: 1.25rem; }
+.cal-dates ul { list-style: none; margin: 0; padding: 0; }
+.cal-dates li { display: grid; grid-template-columns: 11.5em minmax(0, 1fr); gap: 0 14px; padding: 7px 0; border-top: 1px solid var(--line); }
+.cal-dates time { font-weight: 600; color: var(--muted); }
+@media (max-width: 560px) { .cal-dates li { grid-template-columns: 1fr; } }
 .sheet-disc { font-size: 12px; line-height: 1.45; color: var(--muted); margin: -4px 0 14px; }
 .sheet-disc[hidden] { display: none; }
 
@@ -198,7 +206,7 @@ html.cal-lock.cal-intro-seen .cal-intro { animation: cal-intro-out .3s var(--eas
 
 /* ---------- One scroll area in the year plan ---------- */
 html.cal-lock, html.cal-lock body { overflow: hidden; height: 100%; }
-html.cal-lock .cal-source { display: none; }
+html.cal-lock :is(.cal-source, .cal-dates) { display: none; }
 .yp { cursor: grab; }
 .yp.is-dragging { cursor: grabbing; user-select: none; }
 .yp.is-dragging .cal-bar { pointer-events: none; }

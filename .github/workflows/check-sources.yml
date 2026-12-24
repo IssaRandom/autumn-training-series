@@ -1,6 +1,7 @@
 # Daily calendar source check (James, 14 Dec 2026).
 # Checks every upcoming date (deadlines, events, our camps against the booking sheet; all events since 24 Dec 2026) and writes
 # autumn-training-series/data/checks.js, so the calendar can say "checked daily, last <date>".
+# It also rewrites the plain list of dates on the calendar page and drops passed deadlines from page titles (tools/daily-pages.py).
 # It never changes a date: if a source moved, the calendar warns visitors and an issue is opened for James.
 # A push to master redeploys the site on Cloudflare.
 name: Calendar source check
@@ -32,11 +33,15 @@ jobs:
       - name: Check sources
         run: python3 tools/check-sources.py --report problems.md
 
+      - name: Calendar date list and deadline titles
+        continue-on-error: true
+        run: python3 tools/daily-pages.py
+
       - name: Commit the result
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add autumn-training-series/data/checks.js
+          git add autumn-training-series/data/checks.js autumn-training-series/calendar/index.html autumn-training-series/advice/commonwealth-youth-games/index.html
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git commit -m "Calendar: daily source check"
           git pull --rebase origin master

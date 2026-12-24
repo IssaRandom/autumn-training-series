@@ -153,7 +153,7 @@ def head(title, desc, up, extra=""):
   <script>document.documentElement.classList.add("js");</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap"></noscript>
   <link rel="stylesheet" href="{up}beta.css?v={STAMP}">
   <link rel="stylesheet" href="{up}fx.css?v={STAMP}">
   <link rel="stylesheet" href="{up}camps/camps.css?v={STAMP}">{extra}
@@ -282,6 +282,41 @@ DONE_JS = ('<script>(function(b){var a=/[?&]asof=(\\d{4}-\\d\\d-\\d\\d)/.exec(lo
            'if(b.dataset.end<(a?a[1]:d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())))b.classList.add("is-done")})(document.body)</script>')
 
 
+# "Good to know" on every camp page still to come. Facts confirmed by James, 24 Dec 2026; what to bring, safety cover and
+# weather come from /terms/ and /cancellation/, so change those pages too. James's rule: no mention of insurance,
+# a safeguarding contact or boat charter here.
+STAY = {
+    "Poole Yacht Club": "Poole Yacht Club has campervan spaces with electric hook-up.",
+    "WPNSA": 'We recommend this <a href="https://www.airbnb.co.uk/rooms/953515090064901854" target="_blank" rel="noopener">fisherman’s cottage on Chesil Beach</a> in Portland, on Airbnb. It sleeps four, and James knows the host personally.',
+}
+
+
+def facts_html(f, d):
+    names = [n.split()[0] for n in d.get("coaches") or ["James Foster", "Kai Wolgram"]]
+    both = len(names) > 1
+    quals = (f"{' and '.join(names)} {'both hold' if both else 'holds'} RYA coaching qualifications, the RYA Powerboat Level 2 certificate and "
+             f"{'valid first aid certificates' if both else 'a valid first aid certificate'}. {'Both are' if both else 'James is' if names == ['James'] else 'Kai is'} DBS checked and {'have' if both else 'has'} completed the RYA Safe and Fun course.")
+    rows = [
+        ("The day", "We usually meet at 9:30am and finish by around 4pm. Times change with the weather and the daylight."),
+        ("Group size", "No more than 8 sailors to each coach."),
+        ("What to bring", "Your own ILCA in race-ready condition, clothing for the conditions, a buoyancy aid that fits, and food and water for the day."),
+        ("Your coaches" if both else "Your coach", quals),
+        ("On the water", "Coaching runs from coach boats with safety cover. A parent or guardian fills in our medical form before the sailor goes afloat."),
+        ("If we can’t sail", 'We work ashore instead: video review, rigging, tactics and fitness. See the <a href="../../cancellation/">cancellation policy</a>.'),
+    ]
+    if f["venue"] in STAY:
+        rows.append(("Where to stay", STAY[f["venue"]]))
+    items = "".join(f"\n          <div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in rows)
+    return f"""
+    <section class="cx-facts cx-live" aria-labelledby="cx-facts-h">
+      <div class="wrap">
+        <h2 id="cx-facts-h" class="cx-h">Good to know</h2>
+        <dl>{items}
+        </dl>
+      </div>
+    </section>"""
+
+
 def page(f, d, later=()):
     """One camp page, built as an advert for the camp (design pass 12 Dec)."""
     rigs = " and ".join(f"ILCA {r}" for r in f["rigs"]) or "ILCA"
@@ -373,7 +408,8 @@ def page(f, d, later=()):
         <div class="cx-body-main">
           <p class="cx-kicker">Main focus</p>
           <h2 class="cx-h">{e(NUM_WORDS.get(n, str(n)))} days at {e(town)}</h2>
-          <p class="cx-lede">{e(d['detailFocus'])}</p>
+          <p class="cx-lede">{e(d['detailFocus'])}</p>{f"""
+          <p>{e(d['about'])}</p>""" if d.get("about") else ""}
           <h3 class="cx-h3">What to expect</h3>
           <ul class="cx-tiles">{tiles}</ul>
           <p class="cx-suit"><strong>Suitable for:</strong> ILCA 4 and 6 sailors, primarily those racing nationally with international aspirations.</p>
@@ -394,7 +430,7 @@ def page(f, d, later=()):
           </div>
         </aside>
       </div>
-    </section>
+    </section>{"" if done else facts_html(f, d)}
 {coaches_html("../../", only=d.get("coaches"))}
 {venue_block}
 {nxt_html}
