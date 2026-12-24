@@ -24,7 +24,7 @@ One file: `autumn-training-series/beta/data/events.js` → `window.BTS_EVENTS` (
 - `short` is shown when a bar is narrow, so always give one. `rigs: []` = all rigs or allocated by ranking. `optional` = masters/women's events (hidden by default).
 - BTS camps are duplicated from the live `camps` array in `script.js`, so keep them in sync.
 Types (chips = legend; fill `--t-*` and text `--t-*-tx` in `beta.css`, all AA on the dark calendar page; the homepage teaser uses the light cell tokens). James (11 Nov 2026): the muted palette was too bland, "we can afford to use colour here":
-`bts-camp` electric blue #2f6df6 + white text, gradient and glow, always on the top lane (cal-core `PRIORITY`) · `national-open` green #22c993 · `championship` gold #ffc531 · `ilca-uk-training` orange #ff8a3d · `international` violet #b98cff (dark text on these four) · `deadline` dark red fill, red outline, "!" · Masters & women's chip pink #ff7ac6. Red means deadlines/warnings only.
+`bts-camp` electric blue #2f6df6 + white text, gradient and glow, always on the top lane (cal-core `PRIORITY`) · `national-open` green #22c993 · `championship` gold #ffc531 · `ilca-uk-training` orange #ff8a3d · `international` violet #b98cff (dark text on these four) · `club` sky blue #7fd0ff (club-run opens and coaching, off by default; never file these as `national-open`) · `deadline` dark red fill, red outline, "!" · Masters & women's chip pink #ff7ac6. Red means deadlines/warnings only.
 - Add to calendar = Google Calendar link (`BTSCal.gcal`) + Apple/Outlook `.ics` (`BTSCal.ics`). Never offer only one.
 
 ## UI (built — see STATUS.md for the full list)

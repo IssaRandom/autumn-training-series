@@ -93,8 +93,8 @@ window.BTS_EVENTS = [
   { id: "warnemunde-2027", name: "Warnemünder Woche · Europa Cup Germany", short: "Warnemünde", start: "2027-07-08", end: "2027-07-11", venue: "Warnemünde, Germany", rigs: [4, 6, 7], type: "international", url: "https://eurilca.eu/event/426", note: "Europa Cup inside Warnemünder Woche (about 3–11 Jul)." },
 
   /* ---- Other UK training (not ILCA UK) ---- */
-  { id: "rlymyc-winter", name: "Royal Lymington YC winter ILCA coaching", short: "RLymYC winter", start: "2026-12-05", end: "2026-12-06", venue: "Lymington", rigs: [4, 6], type: "ilca-uk-training", status: "provisional", url: "https://rlymyc.org.uk/Racing", note: "Run by RLymYC. Nothing published for 2026/27 (last listing ended 7 Dec 2025). Dates inferred from past programmes (Dec, Feb and Mar weekends). Confirm with the club." },
-  { id: "rlymyc-open-2027", name: "Royal Lymington YC ILCA Open", short: "RLymYC Open", start: "2027-10-02", end: "2027-10-02", venue: "Royal Lymington YC", rigs: [4, 6, 7], type: "national-open", status: "provisional", url: "https://rlymyc.org.uk/racing/", note: "Club open meeting. 2026 was 3 Oct, run with Rooster Youth Series R4. 2027 date not published." },
+  { id: "rlymyc-winter", name: "Royal Lymington YC winter ILCA coaching", short: "RLymYC winter", start: "2026-12-05", end: "2026-12-06", venue: "Lymington", rigs: [4, 6], type: "club", status: "provisional", url: "https://rlymyc.org.uk/Racing", note: "Run by RLymYC. Nothing published for 2026/27 (last listing ended 7 Dec 2025). Dates inferred from past programmes (Dec, Feb and Mar weekends). Confirm with the club." },
+  { id: "rlymyc-open-2027", name: "Royal Lymington YC ILCA Open", short: "RLymYC Open", start: "2027-10-02", end: "2027-10-02", venue: "Royal Lymington YC", rigs: [4, 6, 7], type: "club", status: "provisional", url: "https://rlymyc.org.uk/racing/", note: "Club open meeting. 2026 was 3 Oct, run with Rooster Youth Series R4. 2027 date not published." },
 
   /* ---- Deadlines & milestones (Worlds: each Notice of Race; Euros: EurILCA event pages. Checked 14 Dec 2026).
      src: [label, url] = where the date is published, shown as "Source" in the sheet. ---- */
@@ -139,6 +139,7 @@ window.BTS_TYPES = {
   "championship":     { label: "Championships",     short: "Champs" },
   "ilca-uk-training": { label: "ILCA UK training",  short: "Training" },
   "international":    { label: "International",     short: "Intl" },
+  "club":             { label: "Club events",       short: "Club" },   // run by a club, not ILCA UK: never a National Open (James, 24 Dec)
   "deadline":         { label: "Deadlines",         short: "Deadline" }
 };
 
