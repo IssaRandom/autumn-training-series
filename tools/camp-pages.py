@@ -202,7 +202,7 @@ def coaches_html(up, heading_tag="h2", only=None):
     """only = the camp's own "coaches" list in data/camps.js, for a camp one of us can't make."""
     crew = [c for c in COACHES if not only or c[0] in only]
     solo = len(crew) == 1
-    kicker = "Your coach" if solo else "Your coaches, every camp"
+    kicker = "Your coach" if solo else "Your coaches"
     names = " &amp; ".join(e(c[0]) for c in crew)
     line = ("A current British Sailing Squad sailor. A clear, modern and technically detailed approach to coaching." if solo
             else "Two current British Sailing Squad sailors. One shared approach to clear, modern and technically detailed coaching.")
@@ -648,7 +648,7 @@ def hub(camps):
         <nav class="cx-crumbs" aria-label="Breadcrumb"><a href="../">Home</a> <span aria-hidden="true">/</span> Training camps</nav>
         <p class="cx-eyebrow">ILCA 4 &amp; 6 · Poole · Weymouth · the road to Volos</p>
         <h1 id="cx-title" class="cx-title"><span>ILCA 4 &amp; 6</span> Training camps</h1>
-        <p class="cx-hero-lede"><b>The same two British Sailing Squad coaches, every camp.</b> For ILCA (Laser) 4 and 6 sailors with national and international ambition.</p>
+        <p class="cx-hero-lede"><b>Two British Sailing Squad coaches.</b> For ILCA (Laser) 4 and 6 sailors with national and international ambition.</p>
         <div class="cx-faces">
           <span class="cx-faces-pics" aria-hidden="true"><img src="../{COACHES[0][2]}" alt="" style="object-position:{COACHES[0][5]}"><img src="../{COACHES[1][2]}" alt="" style="object-position:{COACHES[1][5]}"></span>
           <span>Coached by <b>Kai Wolgram</b> &amp; <b>James Foster</b></span>
@@ -665,7 +665,7 @@ def hub(camps):
       <dl class="cx-hud" aria-label="The programme at a glance">
         <div><dt>Camps</dt><dd><b>{len(items)}</b></dd></div>
         <div><dt>Venues</dt><dd><b>{venues}</b></dd></div>
-        <div><dt>Coaches</dt><dd><b>2</b> every camp</dd></div>
+        <div><dt>Coaches</dt><dd><b>2</b> James &amp; Kai</dd></div>
         <div class="cx-hud-price"><dt>Next camp</dt><dd data-hud-next data-start="{nxt['start'] if nxt else ''}"><b>{e(when(nxt)[0] + ' ' + when(nxt)[1]) if nxt else '—'}</b></dd></div>
       </dl>
     </div>
