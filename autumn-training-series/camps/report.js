@@ -660,8 +660,8 @@
   (async () => {
     who();
     if (!sec) return;
-    try { data = await (await fetch(base + "data.json", { cache: "no-cache" })).json(); } catch (e) { sec.hidden = true; return; }
-    if (!data.days || !data.days.length) { sec.hidden = true; return; }
+    try { data = await (await fetch(base + "data.json", { cache: "no-cache" })).json(); } catch (e) { sec.hidden = true; sec.classList.add("is-off"); cta?.classList.add("is-off"); return; }
+    if (!data.days || !data.days.length) { sec.hidden = true; sec.classList.add("is-off"); cta?.classList.add("is-off"); return; }
     sec.hidden = false;
     const last = data.days[data.days.length - 1];
     if (cta) {

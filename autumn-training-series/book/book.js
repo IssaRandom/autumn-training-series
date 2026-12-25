@@ -11,7 +11,8 @@
   const CFG = B.cfg;
   let camp = null, me = null, mePending = null;
 
-  $("[data-banner]").appendChild(U.banner());
+  /* Added once the camp has loaded: under the tall loader it would be pulled up the screen. */
+  const showBanner = () => { const b = $("[data-banner]"); if (!b.firstChild) b.appendChild(U.banner()); };
 
   function campHeader(c, fromEvents) {
     const p = placesText(c);
@@ -32,6 +33,7 @@
   async function start() {
     const ev = (window.BTS_EVENTS || []).find(e => e.id === campId);
     if (B.mode === "off") {
+      showBanner();
       if (ev) campHeader({ title: ev.name, start: ev.start, end: ev.end, venue: ev.venue, places_left: null }, true);
       else campHost.innerHTML = `<h1 class="bk-title">Book a training camp</h1>`;
       U.offNotice(step);
@@ -44,6 +46,7 @@
     try {
       camps = await B.camps(true);
       camp = camps.find(c => c.camp_id === campId) || null;
+      showBanner();
     } catch (e) {
       campHost.innerHTML = `<div class="bk-card"><h1 class="bk-h">Booking</h1><p class="bk-error" role="alert">${esc(e.message)}</p>
         <div class="bk-actions"><button class="btn btn-line" type="button" data-retry>Try again</button>
