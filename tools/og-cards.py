@@ -18,7 +18,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "autumn-training-series")
 OUT = os.path.join(ROOT, "assets", "og")
-LINE = "Same two British Sailing Squad coaches, every camp."
+LINE = "Coached by two British Sailing Squad sailors."
 SOLO_LINE = "British Sailing Squad coaching."  # a camp with one coach ("coaches" in data/camps.js)
 
 # page -> (card name, photo under ROOT, kicker, title, one line, photo credit or "")

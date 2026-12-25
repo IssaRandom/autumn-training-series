@@ -157,6 +157,10 @@
 /* hero button: the first thing to press while a camp is on */
 .cx-ctas .dr-cta { gap: 10px; color: #03132e; background: #fff; border-color: #fff; position: relative; overflow: hidden; }
 .cx-ctas .dr-cta[hidden] { display: none; }
+/* Hold the button's place while the reports load, so the page below doesn't jump. */
+@media (scripting: enabled) { .cx-ctas .dr-cta[hidden]:not(.is-off) { display: inline-flex; visibility: hidden; width: 335px; max-width: 100%; height: 70px; }
+  #camp-reports[hidden]:not(.is-off) { display: block; visibility: hidden; min-height: 100svh; } }
+@media (scripting: enabled) and (min-width: 700px) { .cx-ctas .dr-cta[hidden]:not(.is-off) { width: 346px; } }
 .cx-ctas .dr-cta { padding-left: 14px; }
 .dr-cta-t { display: grid; gap: 2px; text-align: left; line-height: 1.1; }
 .cx-ctas .dr-cta small { font: 700 11.5px/1.2 var(--font); letter-spacing: .02em; text-transform: none; color: var(--blue-600); }

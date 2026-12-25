@@ -11,7 +11,8 @@
   const CFG = B.cfg;
   let camp = null, me = null, mePending = null;
 
-  $("[data-banner]").appendChild(U.banner());
+  /* Added once the camp has loaded: under the tall loader it would be pulled up the screen. */
+  const showBanner = () => { const b = $("[data-banner]"); if (!b.firstChild) b.appendChild(U.banner()); };
 
   function campHeader(c, fromEvents) {
     const p = placesText(c);
@@ -32,6 +33,7 @@
   async function start() {
     const ev = (window.BTS_EVENTS || []).find(e => e.id === campId);
     if (B.mode === "off") {
+      showBanner();
       if (ev) campHeader({ title: ev.name, start: ev.start, end: ev.end, venue: ev.venue, places_left: null }, true);
       else campHost.innerHTML = `<h1 class="bk-title">Book a training camp</h1>`;
       U.offNotice(step);
@@ -44,6 +46,7 @@
     try {
       camps = await B.camps(true);
       camp = camps.find(c => c.camp_id === campId) || null;
+      showBanner();
     } catch (e) {
       campHost.innerHTML = `<div class="bk-card"><h1 class="bk-h">Booking</h1><p class="bk-error" role="alert">${esc(e.message)}</p>
         <div class="bk-actions"><button class="btn btn-line" type="button" data-retry>Try again</button>
@@ -84,11 +87,20 @@
     next();
   }
 
+  /* "Step 2 of 4", so parents know how much is left. A returning parent skips the steps already saved. */
+  const stepNo = n => `<p class="bk-stepno">Step ${n} of 4</p>`;
+  /* Each new step starts at its heading: without this the page stays where the last button was, halfway down the next form. */
+  function toTop() {
+    const h = step.querySelector(".bk-h"), y = step.getBoundingClientRect().top;
+    if (y < 72 || y > innerHeight * .75) step.scrollIntoView({ block: "start", behavior: "auto" });
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  }
+
   /* Decide which step to show. */
   async function next() {
     if (!B.signedIn) {
       whoBox.hidden = true;
-      U.signIn(step, { title: "Sign in to book", onDone: next });
+      U.signIn(step, { title: "Sign in to book", top: stepNo(1), onDone: next });
       return;
     }
     if (!me) {
@@ -109,16 +121,19 @@
 
     const p = me.profile;
     if (!p.name || !p.phone || !p.emergency_phone) {
-      step.innerHTML = `<section class="bk-card"><h2 class="bk-h">Your details</h2><div data-f></div></section>`;
+      step.innerHTML = `<section class="bk-card">${stepNo(2)}<h2 class="bk-h">Your details</h2><div data-f></div></section>`;
       U.profileForm($("[data-f]", step), p, { intro: "Just once: how we reach you, and who to call in an emergency.", submit: "Continue", onSaved: m => { me = m; next(); } });
+      toTop();
       return;
     }
     if (!me.sailors.length) {
-      step.innerHTML = `<section class="bk-card"><h2 class="bk-h">Add your sailor</h2><p class="bk-muted">Saved to your account, so next time it's one tap.</p><div data-f></div></section>`;
+      step.innerHTML = `<section class="bk-card">${stepNo(3)}<h2 class="bk-h">Add your sailor</h2><p class="bk-muted">Saved to your account, so next time it's one tap.</p><div data-f></div></section>`;
       U.sailorForm($("[data-f]", step), null, { submit: "Add sailor and continue", onSaved: m => { me = m; next(); } });
+      toTop();
       return;
     }
     pick();
+    toTop();
   }
 
   function pick() {
@@ -127,7 +142,7 @@
     const rigs = (window.BTS_EVENTS || []).find(e => e.id === camp.camp_id)?.rigs || [];
 
     step.innerHTML = `<section class="bk-card">
-      <h2 class="bk-h">Who's coming?</h2>
+      ${stepNo(4)}<h2 class="bk-h">Who's coming?</h2>
       <form class="bk-form" novalidate>
         <div class="bk-pick">
           ${me.sailors.map(s => {

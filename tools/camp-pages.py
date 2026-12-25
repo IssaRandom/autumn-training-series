@@ -202,7 +202,7 @@ def coaches_html(up, heading_tag="h2", only=None):
     """only = the camp's own "coaches" list in data/camps.js, for a camp one of us can't make."""
     crew = [c for c in COACHES if not only or c[0] in only]
     solo = len(crew) == 1
-    kicker = "Your coach" if solo else "Your coaches, every camp"
+    kicker = "Your coach" if solo else "Your coaches"
     names = " &amp; ".join(e(c[0]) for c in crew)
     line = ("A current British Sailing Squad sailor. A clear, modern and technically detailed approach to coaching." if solo
             else "Two current British Sailing Squad sailors. One shared approach to clear, modern and technically detailed coaching.")
@@ -372,6 +372,11 @@ def page(f, d, later=()):
     <script type="application/json" data-later-camps>{json.dumps(list(later), ensure_ascii=False).replace("<", "\\u003c")}</script>"""
     nx_href, nx_text = (nx["href"], f"Next camp: {nx['dd']} {nx['mon']}") if nx else ("../", "See all camps")
     nx_btn = f'<a class="btn btn-accent cx-btn-book cx-done" href="{nx_href}" data-next-btn><span data-next-text>{e(nx_text)}</span> <span aria-hidden="true">→</span></a>'
+    # Only on a finished camp: Google reads hidden text, and quoted "Completed" for a camp still to come (24 Dec 2026).
+    # Until the page is rebuilt after the camp, camps.js adds these lines on the day.
+    done_btn = f"          {nx_btn}\n" if done else ""
+    done_price = '          <p class="cx-bookcard-price cx-done">Completed</p>\n' if done else ""
+    done_over = f'          <p class="cx-bookcard-over cx-done">This camp has finished.</p>\n{done_btn}' if done else ""
     return report(has_report, f, d, head(title, desc, "../../", REPORT_HEAD.format(stamp=STAMP)) + f"""<body class="cx cx-page{' is-done' if done else ''}" data-start="{f['start']}" data-end="{f['end']}">
 {DONE_JS}
 {nav_html("../../")}
@@ -386,8 +391,7 @@ def page(f, d, later=()):
         <p class="cx-hero-lede">{e(d['intro'])}</p>
         <div class="cx-ctas">
           {REPORT_CTA if has_report else ""}<a class="btn btn-accent cx-btn-book cx-live" href="/book/?camp={e(f['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
-          {nx_btn}
-          <a class="btn cx-btn-wa cx-live" href="{WHATSAPP}?text={ask_q}" target="_blank" rel="noopener">Ask James a question</a>
+{done_btn}          <a class="btn cx-btn-wa cx-live" href="{WHATSAPP}?text={ask_q}" target="_blank" rel="noopener">Ask James a question</a>
         </div>
       </div>
       <p class="cx-credit cx-hero-credit">{e(d.get("credit") or PHOTO_CREDIT_JF)}</p>
@@ -416,13 +420,10 @@ def page(f, d, later=()):
         </div>
         <aside class="cx-bookcard" aria-label="Booking">
           <p class="cx-bookcard-k">{e(d['date'])}</p>
-          <p class="cx-bookcard-price cx-done">Completed</p>
-          <p class="cx-bookcard-price cx-live">{e(d['price'])} <small>per sailor</small></p>
+{done_price}          <p class="cx-bookcard-price cx-live">{e(d['price'])} <small>per sailor</small></p>
           <p class="cx-bookcard-meta">{n} coached days · {e(town)} · {e(rigs)}</p>
           {deadline_html(f, d)}
-          <p class="cx-bookcard-over cx-done">This camp has finished.</p>
-          {nx_btn}
-          <a class="btn btn-accent cx-btn-book cx-live" href="/book/?camp={e(f['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
+{done_over}          <a class="btn btn-accent cx-btn-book cx-live" href="/book/?camp={e(f['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
           <p class="cx-bookcard-or">Questions first? Both open WhatsApp:</p>
           <div class="cx-wa-pair">
             <a class="btn cx-btn-wa" href="{INFO_GROUP}" target="_blank" rel="noopener">{GROUP_ICON}Join the info group</a>
@@ -647,7 +648,7 @@ def hub(camps):
         <nav class="cx-crumbs" aria-label="Breadcrumb"><a href="../">Home</a> <span aria-hidden="true">/</span> Training camps</nav>
         <p class="cx-eyebrow">ILCA 4 &amp; 6 · Poole · Weymouth · the road to Volos</p>
         <h1 id="cx-title" class="cx-title"><span>ILCA 4 &amp; 6</span> Training camps</h1>
-        <p class="cx-hero-lede"><b>The same two British Sailing Squad coaches, every camp.</b> For ILCA (Laser) 4 and 6 sailors with national and international ambition.</p>
+        <p class="cx-hero-lede"><b>Two British Sailing Squad coaches.</b> For ILCA (Laser) 4 and 6 sailors with national and international ambition.</p>
         <div class="cx-faces">
           <span class="cx-faces-pics" aria-hidden="true"><img src="../{COACHES[0][2]}" alt="" style="object-position:{COACHES[0][5]}"><img src="../{COACHES[1][2]}" alt="" style="object-position:{COACHES[1][5]}"></span>
           <span>Coached by <b>Kai Wolgram</b> &amp; <b>James Foster</b></span>
@@ -664,7 +665,7 @@ def hub(camps):
       <dl class="cx-hud" aria-label="The programme at a glance">
         <div><dt>Camps</dt><dd><b>{len(items)}</b></dd></div>
         <div><dt>Venues</dt><dd><b>{venues}</b></dd></div>
-        <div><dt>Coaches</dt><dd><b>2</b> every camp</dd></div>
+        <div><dt>Coaches</dt><dd><b>2</b> James &amp; Kai</dd></div>
         <div class="cx-hud-price"><dt>Next camp</dt><dd data-hud-next data-start="{nxt['start'] if nxt else ''}"><b>{e(when(nxt)[0] + ' ' + when(nxt)[1]) if nxt else '—'}</b></dd></div>
       </dl>
     </div>

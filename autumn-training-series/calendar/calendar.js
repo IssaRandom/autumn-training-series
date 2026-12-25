@@ -52,6 +52,8 @@
     if (state.optional) p.set("extra", "1");
     history.replaceState(null, "", `${location.pathname}?${p.toString().replace(/%2C/g, ",")}${location.hash}`);
   }
+  let acted = false;  // the viewer has touched, scrolled or typed: our own scroll to today must not count as a swipe
+  ["wheel", "touchmove", "pointerdown", "keydown"].forEach(t => window.addEventListener(t, () => { acted = true; }, { passive: true, once: true }));
   let booted = false; // true once the first paint and scroll-to-today are done (so those don't count as "the viewer scrolled")
   const rigOk = e => state.rig === "all" || !e.rigs.length || e.rigs.includes(Number(state.rig));
 
@@ -288,7 +290,7 @@
 
   /* No touch pinch (James, 11 Nov: it only stretched sideways and juddered). Phones use the − / + / Fit
      buttons; touch-action on .yp stops the browser zooming the whole page instead. */
-  yp.addEventListener("scroll", () => { if (booted) hintDone("swipe"); updateToday(); }, { passive: true });
+  yp.addEventListener("scroll", () => { if (booted && acted && !touring) hintDone("swipe"); updateToday(); }, { passive: true });
 
   // Keyboard: + / - zoom, 0 fit
   yp.addEventListener("keydown", ev => {
@@ -368,7 +370,7 @@
   function observeMonths() { lastIdx = null; requestAnimationFrame(trackMonth); }
   window.addEventListener("scroll", () => {
     if (!ticking) { ticking = true; requestAnimationFrame(() => { trackMonth(); updateToday(); }); }
-    if (state.view === "month" && booted) hintDone("swipe");
+    if (state.view === "month" && booted && acted && !touring) hintDone("swipe");
   }, { passive: true });
 
   /* ============================================================
@@ -817,7 +819,7 @@
     ? [["tap", "Tap any event for the juicy details"], ["swipe", "Swipe around: it's a big year"], ["filter", "More events are hiding under Filter"]]
     : [["tap", "Click any event for the juicy details"], ["swipe", "Drag or scroll to move around"], ["zoom", "Ctrl + scroll to zoom"], ["filter", "More events are hiding under Filter"]];
   const done = new Set(store.get("hints", []));
-  let touring = false;
+  let touring = !store.get("tour", 0) && !/event=/.test(location.hash);   // first visit: the tour is about to start, so no tips flash up under it (they pushed the plan down and back)
   function renderHints() {
     const left = touring ? [] : HINTS.filter(([k]) => !done.has(k) && !(k === "zoom" && state.view !== "year"));
     hintEl.hidden = !left.length;

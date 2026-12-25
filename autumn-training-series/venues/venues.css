@@ -275,6 +275,7 @@
 .rm-pin.is-off { opacity: 0; pointer-events: none; }
 @keyframes rm-pop { 40% { opacity: .5; } }
 .recs-rail { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 8px; max-height: 640px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+@media (scripting: enabled) { .recs-rail { max-height: none; overflow: visible; } }   /* the script opens the list out: start that way, or browsers count it as a jump */
 .rec { padding: 12px 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--c); cursor: pointer; transition: background var(--dur), transform var(--dur) var(--ease); }
 .rec[hidden] { display: none; }
 .rec h3 { margin: 2px 0 4px; font-size: 17px; }

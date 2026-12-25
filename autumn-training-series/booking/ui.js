@@ -61,11 +61,11 @@
   const quiet = p => p.catch(() => {});
   const errorBox = `<p class="bk-error" data-error role="alert" tabindex="-1" hidden></p>`;
 
-  function signIn(host, { title = "Sign in to book", onDone } = {}) {
+  function signIn(host, { title = "Sign in to book", top = "", onDone } = {}) {
     let email = B.email;
     function step1() {
       host.innerHTML = `<form class="bk-card bk-form" novalidate>
-        <h2 class="bk-h">${esc(title)}</h2>
+        ${top}<h2 class="bk-h">${esc(title)}</h2>
         <p class="bk-muted">No password. We'll email you a 6-digit code.</p>
         <label class="bk-field"><span>Email address</span>
           <input type="email" name="email" autocomplete="email" inputmode="email" required value="${esc(email)}"></label>
@@ -82,7 +82,7 @@
     }
     function step2() {
       host.innerHTML = `<form class="bk-card bk-form" novalidate>
-        <h2 class="bk-h">Check your email</h2>
+        ${top}<h2 class="bk-h">Check your email</h2>
         ${B.mode === "mock"
           ? `<p class="bk-mock">Test mode: no email is sent. Use the code <b>123456</b>. To test real emails, add <b>?live=1</b> to the address.</p>`
           : `<p class="bk-muted">We sent a code to <b>${esc(email)}</b>. It works for 15 minutes. Check spam if it hasn't arrived in a minute.</p>`}
