@@ -45,6 +45,14 @@ def theme(t):
     return t
 
 
+def count(t):
+    """Page counting (count.js, 26 Dec 2026) goes after fx.js. Not on the private sailor reports, which have no theme."""
+    if "count.js" in t or "vt.js" not in t:
+        return t
+    return re.sub(r'\n( *)<script src="([^"]*)fx\.js(\?v=[^"]*)?" defer></script>',
+                  lambda m: f'{m[0]}\n{m[1]}<script src="{m[2]}count.js{m[3] or ""}" defer></script>', t, count=1)
+
+
 def current(rel_dir):
     """Which item is 'you are here' for a page in rel_dir ('' = home, 'venues/weymouth/' ...)."""
     if rel_dir == "":
@@ -85,7 +93,7 @@ def run():
         t = t[:m.start()] + new_ul + t[m.end():]
         t = re.sub(r'<a class="btn btn-accent nav-cta"[^>]*>[^<]*</a>', CTA, t, count=1)
         t = re.sub(r'<a class="logo" href="[^"]*">', '<a class="logo" href="/">', t, count=1)
-        t = theme(t)
+        t = count(theme(t))
         if t != raw.replace("\r\n", "\n"):
             open(path, "w", encoding="utf-8", newline="").write(t.replace("\n", nl))
             n += 1

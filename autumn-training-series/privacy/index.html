@@ -125,11 +125,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap"></noscript>
-  <link rel="stylesheet" href="../beta.css?v=20261225e">
-  <link rel="stylesheet" href="../fx.css?v=20261225e">
-  <link rel="stylesheet" href="../theme.css?v=20261225e">
-  <script src="../theme.js?v=20261225e"></script>
-  <script src="../vt.js?v=20261225e"></script>
+  <link rel="stylesheet" href="../beta.css?v=20261226a">
+  <link rel="stylesheet" href="../fx.css?v=20261226a">
+  <link rel="stylesheet" href="../theme.css?v=20261226a">
+  <script src="../theme.js?v=20261226a"></script>
+  <script src="../vt.js?v=20261226a"></script>
 </head>
 <body class="legal-page">
   <a class="sr-only" href="#main">Skip to content</a>
@@ -160,7 +160,7 @@
       <article class="legal-card">
         <p class="eyebrow">Beyond the Shift</p>
         <h1>Privacy notice</h1>
-        <p class="legal-updated">Last updated: 15 November 2026 </p>
+        <p class="legal-updated">Last updated: 26 December 2026 </p>
         
 
         <p>This notice explains how Beyond the Shift collects, uses and protects personal information when you visit this website or book a place on our ILCA 4 and 6 training camps, including the Autumn and Winter Training Series. We take particular care because many of our sailors are under 18.</p>
@@ -184,7 +184,11 @@
         <h3>During training</h3>
         <p>We film and photograph sessions and may record GPS tracking data so that we can provide video analysis and personalised post-camp coaching summaries. We also keep notes on each sailor's progress to write those summaries.</p>
         <h3>When you visit this website</h3>
-        <p>This website does not use analytics, advertising or tracking tools and does not set cookies of its own. Our hosting provider, Cloudflare, processes basic technical information (such as IP address and browser type) to deliver the site securely and protect it from abuse. The site uses your browser’s own storage to remember things like your calendar filters and, if you book online, your sign-in token. This stays on your device.</p>
+        <p>This website does not use advertising tools and does not set cookies of its own. Our hosting provider, Cloudflare, processes basic technical information (such as IP address and browser type) to deliver the site securely and protect it from abuse. The site uses your browser’s own storage to remember things like your calendar filters and, if you book online, your sign-in token. This stays on your device.</p>
+        <h3 id="counting">Counting visits</h3>
+        <p>We count visits so we can see which pages are useful. We use Cloudflare Web Analytics, which gives us totals: the pages viewed, the site a visitor came from, their country, their type of device and browser, and how quickly pages load. It does not use cookies or store anything on your device, and we cannot see who you are. We do not count visits to your bookings, your reminder settings or the private sailor reports. Lawful basis: legitimate interests (improving this website).</p>
+        <p>You can choose not to be counted. Your choice is remembered in this browser.</p>
+        <p class="count-choice"><button class="btn btn-ghost" type="button" data-count-toggle>Don’t count my visits</button> <span data-count-state role="status"></span></p>
 
         <h2>How and why we use it</h2>
         <ul>
@@ -202,7 +206,7 @@
         <ul>
           <li><strong>Google</strong> — stores our booking and medical forms and responses, and the private spreadsheet and Gmail account our online booking system uses to store bookings and send booking emails.</li>
           <li><strong>WhatsApp (Meta)</strong> — hosts the optional information group. Other members can see your name and phone number.</li>
-          <li><strong>Cloudflare</strong> — hosts this website.</li>
+          <li><strong>Cloudflare</strong> — hosts this website and counts visits to it.</li>
           <li><strong>Host venues</strong> (WPNSA and Poole Yacht Club) — attendee names and, where needed for safety, emergency details.</li>
           <li><strong>Emergency services or medical professionals</strong> — if a sailor needs help.</li>
         </ul>
@@ -226,7 +230,7 @@
         <p>If you are unhappy with how we have handled your information, you can complain to the Information Commissioner's Office at <a href="https://ico.org.uk/make-a-complaint/" target="_blank" rel="noopener noreferrer">ico.org.uk/make-a-complaint</a> or on 0303 123 1113. We would appreciate the chance to resolve your concern first.</p>
 
         <h2>Cookies</h2>
-        <p>This website does not set cookies and does not use analytics or advertising tools, so there is no cookie banner. Cloudflare may set a strictly necessary security cookie to protect the site from automated abuse. Links to Google Forms, WhatsApp and Google Maps take you to those services, which have their own privacy and cookie policies.</p>
+        <p>This website does not set cookies or use advertising tools, so there is no cookie banner. We <a href="#counting">count visits</a> without cookies. Cloudflare may set a strictly necessary security cookie to protect the site from automated abuse. Links to Google Forms, WhatsApp and Google Maps take you to those services, which have their own privacy and cookie policies.</p>
 
         <h2>Changes to this notice</h2>
         <p>We may update this notice from time to time. The date at the top shows when it was last changed.</p>
@@ -258,6 +262,7 @@
       document.querySelectorAll("[data-year]").forEach(el => { el.textContent = new Date().getFullYear(); });
     })();
   </script>
-  <script src="../fx.js?v=20261225e" defer></script>
+  <script src="../fx.js?v=20261226a" defer></script>
+  <script src="../count.js?v=20261226a" defer></script>
 </body>
 </html>
