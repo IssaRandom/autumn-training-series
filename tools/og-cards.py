@@ -76,6 +76,7 @@ p{font-weight:500;font-size:27px;line-height:1.3;color:#d5e0f5;max-width:700px;m
 .foot{margin-top:34px;height:74px;display:flex;align-items:center;justify-content:space-between;
   border-top:3px solid #2463eb;font-size:20px;font-weight:700;color:#fff}
 .foot span{color:#8fb5ff}
+.card:has(.rp) h1{max-width:690px}   /* the report cards sit on the right: keep the title clear of them */
 .rp{position:absolute;right:58px;top:118px;width:400px;height:400px;perspective:900px}
 .rp .d{position:absolute;width:196px;height:248px;padding:16px;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;
   background:linear-gradient(160deg,#2463eb,#0b2a59 58%,#03132e);border:1px solid rgba(143,181,255,.4);
