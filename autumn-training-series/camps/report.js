@@ -100,7 +100,7 @@
     return { msg: lockMsg };
   }
   // every photo of the camp, one tap from the reports section
-  const allBtn = () => { const n = data.days.reduce((t, d) => t + (d.photos || 0), 0); return n ? `<p class="dr-hint dr-allp"><button type="button" class="dr-all" data-all>See all ${n} photos</button></p>` : ""; };
+  const allBtn = () => { const n = data.days.reduce((t, d) => t + (d.photos || 0), 0); return n ? `<p class="dr-hint dr-allp"><button type="button" class="dr-all" data-all>${n === 1 ? "See the photo" : `See all ${n} photos`}</button></p>` : ""; };
   const lastPics = () => [...data.days].reverse().find(x => x.photos);
   const wireAll = () => body.querySelector("[data-all]")?.addEventListener("click", e => gallery(lastPics().date, e.currentTarget));
   function allPhotosLink() {   // #all-photos: the gallery button on the individual reports; closing it goes back there
@@ -217,7 +217,7 @@
   /* ---------- cards ---------- */
   function dayCard(d, i) {
     const p = priv(d.date), [wd, dd, mon] = d.short.split(" ");
-    const meta = [d.cards ? `${d.cards} key points` : "", d.photos ? `${d.photos} photos` : ""].filter(Boolean).join(" · ");
+    const meta = [d.cards ? `${d.cards} key points` : "", d.photos ? `${d.photos} photo${d.photos === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
     return `<button class="dr-day" type="button" data-day="${d.date}" style="--n:${i}" aria-label="${esc(d.long)}${notes ? "" : p ? ": photos" : ": locked, enter the camp password"}">
       <span class="dr-cover"${p && p.hero ? ` data-cover="${p.hero}"` : ""}></span><span class="dr-holo"></span><span class="dr-glare"></span>
       <span class="dr-num"><small>${esc(wd)}</small>${esc(dd)}<em>${esc(mon)}</em></span>
@@ -242,7 +242,7 @@
       <span class="dr-cover"${notes.lead ? ` data-cover="${notes.lead}"` : ""}></span>
       <span class="dr-num">Individual<br>reports</span>
       <span class="dr-txt"><small>Open yours with your own passcode</small></span><span class="dr-go" aria-hidden="true">Open →</span></a></div>` : "";
-    body.innerHTML = `<div class="dr-days">${own}${data.days.slice().reverse().map(dayCard).join("")}</div>${data.open ? allBtn() : ""}`;
+    body.innerHTML = `<div class="dr-days">${own}${data.days.slice().reverse().map(dayCard).join("")}</div>${allBtn()}`;  // unlocked: every photo can be shown (James, 29 Dec)
     wireAll();
     body.querySelectorAll("[data-cover]").forEach(el => paint(el, el.dataset.cover));
     body.querySelectorAll("[data-day]").forEach(c => { tilt(c); c.addEventListener("click", () => openDay(c.dataset.day, c)); });
@@ -668,7 +668,7 @@
       const n = data.days.length, pics = data.days.reduce((t, d) => t + (d.photos || 0), 0);
       const mini = data.days.slice(-3).map((d, i, a) => `<i style="--m:${i - (a.length - 1)}"><b>${d.date.slice(8).replace(/^0/, "")}</b></i>`).join("");
       cta.innerHTML = `<span class="dr-mini" aria-hidden="true">${mini}</span><span class="dr-cta-t">Camp Reports
-        <small>${n === 1 ? "1 day" : `${n} days`}${pics ? ` · ${pics} photos` : ""} · latest ${esc(last.short)}</small></span>`;
+        <small>${n === 1 ? "1 day" : `${n} days`}${pics ? ` · ${pics} photo${pics === 1 ? "" : "s"}` : ""} · latest ${esc(last.short)}</small></span>`;
       cta.hidden = false;
     }
     const saved = (() => { try { return localStorage.getItem(KEY); } catch (e) { return ""; } })();
