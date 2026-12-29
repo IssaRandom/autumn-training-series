@@ -68,7 +68,7 @@ def wall(title=None, lede=None, light=False):
       <div class="wrap ph-top">
         <div><h2 class="h2" id="ph-h">{e(title or "Photos from the last camp")}</h2>
         <p class="lede">{e(lede or f"{c['name']} at Poole, {c['when']}. Swipe along, or open one to save or share it.")}</p></div>
-        <a class="btn btn-accent" href="/gallery/">See all {c["n"]} photos <span aria-hidden="true">→</span></a>
+        <a class="btn btn-accent" href="/gallery/">See all {sum(x["n"] for x in camps())} photos <span aria-hidden="true">→</span></a>
       </div>
       <div class="ph-rows" data-ph-set>{rows}
       </div>
