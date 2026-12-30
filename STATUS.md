@@ -1,4 +1,4 @@
-# 2026-12-30 (late) - Calendar round (branch calendar-1230, v=20261230p, NOT pushed: waits for James)
+# 2026-12-30 (late) - Calendar round (LIVE, v=20261230p)
 - "Rigs vary, check the NoR" removed: every National Open runs ILCA 4, 6 and 7 (James). RYA Youth Nationals: Notice of Race 4.1 lists ILCA 6 and 7 only, now said plainly.
 - NEW on the calendar: Commonwealth Youth Games (29 Oct to 4 Nov 2027) and its application deadline, 09:00 Mon 4 Jan, with a link to our guide.
 - Usual wind at Poole: airport readings scaled to the harbour with the Met Office 2 km model (SCALE in tools/wind-history.py, checked at Portland and Thorney). "Over 20 kn" now always shown.
