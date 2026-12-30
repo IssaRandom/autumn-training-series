@@ -95,6 +95,10 @@ const ACTIONS = {
   whoIsGoing: req => whoIsGoing_(auth_(req), req.camp_id),
   campNotes: req => campNotes_(auth_(req), req.camp_id),
   signOut: req => signOut_(req.token),
+
+  /* Coaches only (Booking settings, master_emails). Both only read: nothing can be changed for another family. */
+  families: req => { master_(req); return families_(); },
+  viewAs: req => { master_(req); return viewAs_(req.email); },
 };
 
 /* ---------------- Sign-in (emailed 6-digit code) ---------------- */
@@ -201,6 +205,7 @@ function me_(email) {
       };
     });
   return {
+    master: isMaster_(email, s),
     profile: pick_(parent, ['email', 'name', 'phone', 'emergency_name', 'emergency_phone']),
     sailors: sailors.map(x => Object.assign(sailorOut_(x, s), { medical_link: medicalLink_(x, email, s) })),
     bookings,
@@ -258,6 +263,59 @@ function deleteSailor_(email, id) {
     deleteRow_('Sailors', row._row);
   });
   return me_(email);
+}
+
+/* ---------------- Coach view (30 Dec 2026) ----------------
+ * An account listed in Booking settings, master_emails, sees every family on My bookings and can open any of them as the
+ * parent sees it. Checked here on every request, so the page alone can't unlock it. Blank or missing = nobody.
+ * Kept apart from notify_emails: getting booking alerts must not by itself open every family's details. */
+function isMaster_(email, s) {
+  return String(s.master_emails || '').toLowerCase().split(/[,;\s]+/).filter(Boolean).indexOf(String(email).toLowerCase()) > -1;
+}
+function master_(req) {
+  const email = auth_(req);
+  if (!isMaster_(email, settings_())) fail_('Only the coaches can see this.', 'NOT_MASTER');
+  return email;
+}
+
+function lastSignIns_() {
+  const last = {};
+  rows_('Sessions').forEach(r => { const t = new Date(r.created).getTime(); if (t && !(last[r.email] > t)) last[r.email] = t; });
+  return last;
+}
+
+function families_() {
+  const s = settings_();
+  const camps = byId_(rows_('Camps'), 'camp_id');
+  const last = lastSignIns_();
+  const map = {};
+  const fam = email => map[email] || (map[email] = { email, name: '', phone: '', details_done: false, last_sign_in: last[email] ? iso_(new Date(last[email])) : '', sailors: [], bookings: [] });
+  rows_('Parents').filter(p => p.email).forEach(p => Object.assign(fam(p.email), {
+    name: String(p.name || ''), phone: String(p.phone || ''), details_done: !!(p.name && p.phone && p.emergency_phone) }));
+  rows_('Sailors').filter(x => x.parent_email).forEach(x => fam(x.parent_email).sailors.push({
+    sailor_id: x.sailor_id, name: `${x.first_name} ${x.surname}`, rig: String(x.rig), medical_done: medicalDone_(x, s) }));
+  rows_('Bookings').filter(b => b.parent_email).forEach(b => {
+    const c = camps[b.camp_id] || {};
+    fam(b.parent_email).bookings.push({ sailor_id: b.sailor_id, sailor_name: b.sailor_name, camp_title: b.camp_title,
+      start: iso_(c.start), end: iso_(c.end), amount: Number(b.amount), payment_due: iso_(b.payment_due), status: b.status });
+  });
+  return { families: Object.keys(map).map(k => map[k]) };
+}
+
+/* me = exactly what that parent's own page gets. coach = the extra lines only James and Kai see. */
+function viewAs_(email) {
+  email = cleanEmail_(email);
+  const parent = rows_('Parents').find(p => p.email === email);
+  const bookings = rows_('Bookings').filter(b => b.parent_email === email);
+  if (!parent && !bookings.length && !rows_('Sailors').some(x => x.parent_email === email)) fail_('No family with that email.');
+  const me = me_(email);
+  me.master = false;
+  const last = lastSignIns_()[email];
+  return { me, coach: {
+    joined: parent ? iso_(parent.created) : '',
+    last_sign_in: last ? iso_(new Date(last)) : '',
+    bookings: bookings.map(b => ({ sailor_name: b.sailor_name, camp_title: b.camp_title, created: iso_(b.created), status: b.status, admin_notes: String(b.admin_notes || '') })),
+  } };
 }
 
 /* ---------------- Camps and booking ---------------- */
@@ -844,6 +902,7 @@ function seedSettings_() {
     ['sender_name', 'Beyond the Shift', 'Name shown as the sender'],
     ['reply_to', '', 'A beyondtheshift.co.uk address, so replies land in the normal inbox'],
     ['notify_emails', '', 'Who gets a copy of each booking (comma-separated), e.g. James and Kai'],
+    ['master_emails', '', 'Coach accounts: these sign-in emails see EVERY family on My bookings (comma-separated). Blank = nobody'],
     ['bank_account_name', '', 'Shown ONLY to signed-in parents and in booking emails'],
     ['bank_sort_code', '', 'e.g. 12-34-56'],
     ['bank_account_number', '', '8 digits'],
