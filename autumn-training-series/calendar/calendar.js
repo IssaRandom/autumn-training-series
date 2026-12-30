@@ -986,7 +986,7 @@
       else if (chk.s === "changed") facts.push(["Dates", `<span class="warn">These dates are no longer on the organisers’ page. Go by the official page while we update them.</span>`]);
       else if (chk.s === "unreachable") facts.push(["Dates", `<span class="muted">Couldn’t reach the official page on our last check${chk.ok ? `; last confirmed ${C.esc(longDay(chk.ok))}` : ""}</span>`]);
     }
-    if (e.checkNor) facts.push(["Check", `<span class="warn">Rigs vary by event, so check the NoR</span>`]);
+    if (e.guide) facts.push(["Our guide", `<a href="${C.esc(e.guide[1])}">${C.esc(e.guide[0])}: who can apply and how →</a>`]);
     if (e.prog) facts.push(["Programme", `<a href="../advice/road-to-volos/${C.esc(e.prog)}">Part of the road to Volos: see the whole summer →</a>`]);
     if (e.placeholder) facts.push(["Status", `<span class="warn">Dates still being cooked up. Not bookable yet.</span>`]);
     else if (e.interest && !online) facts.push(["Booking", `<span class="warn">Dates set. Online booking opens soon: register interest to hear first.</span>`]);
@@ -1006,7 +1006,7 @@
     if (w) {
       const D8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"], gap = Math.abs(D8.indexOf(w.dir) - D8.indexOf(w.dir2)), next = gap === 1 || gap === 7;
       const from = w.share >= 45 ? `mostly ${w.dir}` : next && w.share + w.share2 >= 45 ? `mostly ${w.dir} or ${w.dir2}` : `from all round, ${w.dir} most often`;
-      more.push(["Usual wind", `${w.lo}–${w.hi} kn, ${from}<br><span class="muted">${w.light >= 20 ? `Under 6 kn ${w.light}% of the time. ` : ""}${w.strong >= 10 ? `Over 20 kn ${w.strong}% of the time. ` : ""}${C.esc(w.at)}, 10:00–17:00, ${window.BTS_WIND_YEARS}.${w.note ? " " + C.esc(w.note) : ""}</span>`]);
+      more.push(["Usual wind", `${w.lo}–${w.hi} kn, ${from}<br><span class="muted">${w.light >= 20 ? `Under 6 kn ${w.light}% of the time. ` : ""}${w.strong ? `Over 20 kn ${w.strong}% of the time. ` : "Rarely over 20 kn. "}${C.esc(w.at)}, 10:00–17:00, ${window.BTS_WIND_YEARS}.${w.note ? " " + C.esc(w.note) : ""}</span>`]);
       const away = Math.round((C.parse(e.start) - C.today) / 864e5);
       if (away <= 7) more.push(["Forecast", `<a class="doc-chip" href="https://www.windy.com/${w.ll.replace(",", "/")}?${w.ll},11" target="_blank" rel="noopener">Windy ↗</a>`]);
     }
@@ -1206,12 +1206,36 @@
     host.hidden = !v;
     if (!v) { host.innerHTML = ""; return; }
     const base = "../" + v.url;
-    host.innerHTML = `<a class="vg-head" href="${base}"><span><small>Venue guide</small><b>${C.esc(v.name)}</b><em>${C.esc(v.tagline || v.place)}</em></span><span class="vg-go" aria-hidden="true">Open →</span></a>
+    host.innerHTML = `<a class="vg-head${v.clip ? " has-clip" : ""}" href="${base}">${v.clip ? `<img class="vg-clip" src="${base}${v.clip}.webp" alt="" width="640" height="360" decoding="async">` : ""}<span><small>Venue guide</small><b>${C.esc(v.name)}</b><em>${C.esc(v.tagline || v.place)}</em></span><span class="vg-go" aria-hidden="true">Open →</span></a>
       <ul class="vg-tiles">${v.parts.map(([id, t, d, ic]) => `<li><a class="vg-tile vg-${ic || "pays"}" href="${base}#${id}"><svg viewBox="0 0 24 24" aria-hidden="true">${VG_IC[ic] || VG_IC.pays}</svg><b>${C.esc(t)}</b><small>${C.esc(d)}</small></a></li>`).join("")}</ul>`;
+    if (v.clip) playClip($(".vg-head", host), `${base}${v.clip}.mp4`);
+  }
+  /* The 3D map as a short silent loop. The picture shows first; the clip is fetched only once the card is on screen and stops when it
+     leaves or the sheet closes. Reduced motion, data saver and slow connections keep the picture. */
+  let clipIO = null;
+  function playClip(card, src) {
+    if (clipIO) clipIO.disconnect();
+    const net = navigator.connection || {};
+    if (reduce || net.saveData || /2g|3g/.test(net.effectiveType || "") || !window.IntersectionObserver) return;
+    let vid = null;
+    clipIO = new IntersectionObserver(([x]) => {
+      if (!x.isIntersecting) { if (vid) vid.pause(); return; }
+      if (!vid) {
+        vid = document.createElement("video");
+        vid.className = "vg-clip"; vid.muted = vid.loop = vid.playsInline = true; vid.tabIndex = -1;
+        vid.setAttribute("muted", ""); vid.setAttribute("playsinline", ""); vid.setAttribute("aria-hidden", "true");
+        vid.addEventListener("playing", () => vid.classList.add("is-on"), { once: true });
+        vid.src = src;
+        $(".vg-clip", card).after(vid);
+      }
+      vid.play().catch(() => {});
+    }, { threshold: .25 });
+    clipIO.observe(card);
   }
   function closeSheet() { sheet.close(); }
   sheet.addEventListener("close", () => {
     if (sheet.open) return; // reopened before the close event ran
+    if (clipIO) { clipIO.disconnect(); clipIO = null; } $$("video", sheet).forEach(v => v.pause());
     current = null; history.replaceState(null, "", location.pathname + location.search);
   });
   sheet.addEventListener("click", ev => {

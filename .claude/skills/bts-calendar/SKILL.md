@@ -11,7 +11,7 @@ Data snapshot (with sources + caveats): `events-2026-27.md` in this folder. Re-v
 One file: `autumn-training-series/beta/data/events.js` → `window.BTS_EVENTS` (JS, not JSON: no fetch, shared by homepage + calendar) and `window.BTS_TYPES`.
 ```js
 { id: "no1", name: "National Open 1 (Rooster)", short: "NO1", start: "2027-03-13", end: "2027-03-14",
-  venue: "WPNSA", rigs: [4,6,7], type: "national-open", url: "...", status: "provisional"?, checkNor: true?, optional: true?, note: "" }
+  venue: "WPNSA", rigs: [4,6,7], type: "national-open", url: "...", status: "provisional"?, optional: true?, note: "" }
 ```
 - `isNew: "YYYY-MM-DD"` = date added: the bar glows with a NEW tag (and the Months list shows a New tag) for 45 days (`FRESH_DAYS`, `BTSCal.isFresh`). Use it whenever James adds a batch of new dates ("make them glow").
 - `interest: true` (BTS only) = dates set but no booking-sheet row yet: sheet says "Online booking opens soon" + "Register interest" (WhatsApp) instead of Book. Drop it once the sheet row exists.
@@ -45,3 +45,8 @@ Every local .js/.css tag in beta HTML carries `?v=<version>`. After changing any
 - Set `history.scrollRestoration = "manual"`, and re-anchor after `document.fonts.ready`, or the initial scroll lands on the wrong month.
 - No touch pinch (removed 11 Nov: horizontal-only and juddery). Phones zoom with − / + / Fit; desktop Ctrl+wheel / trackpad pinch still works. Lane height follows `--day-w` in CSS, and under 22px/day only Mondays are numbered (`z-thin`).
 - Round 5 (11 Nov): Filter sheet with presets and default types (not all on), one-at-a-time tips that vanish once done, floating Today pill, entry-close reminder (`entryClose` field, else NO estimate start−3), Who's going for signed-in parents, venue guide block from `window.BTS_VENUES`. Don't put sponsor names in event titles (`sponsor:` field).
+
+## 30 Dec 2026
+- `guide: ["Name", "../advice/.../"]` on an event or deadline shows an "Our guide" line.
+- Venue card: `clip` on a BTS_VENUES entry = short map loop (`tools/venue3d/clip.py`); keep to 3 tiles.
+- No public wind record exists for Poole Harbour; `SCALE` in tools/wind-history.py explains the method. Replace it if the club shares its own readings.
