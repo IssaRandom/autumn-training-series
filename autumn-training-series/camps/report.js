@@ -234,11 +234,103 @@
     card.addEventListener("pointerleave", () => ["--rx", "--ry"].forEach(v => card.style.setProperty(v, "0deg")));
   }
 
+  /* Sparkler round the individual reports card (James, 30 Dec 2026). A burning tip sits on the card's edge, throws sparks and leaves the
+     edge glowing behind it. Mouse over the card: it burns brighter and chases the mouse round the rim. Otherwise (and on phones) it walks
+     slowly round by itself. Stops when off screen; reduced motion gets a still gold edge (report.css). */
+  function sparkler(lit) {
+    if (calm) return;
+    const PAD = 70, MAX = 320, card = lit.firstElementChild, cv = document.createElement("canvas"), g = cv.getContext("2d");
+    cv.className = "dr-spark"; cv.setAttribute("aria-hidden", "true"); lit.appendChild(cv);
+    let w = 0, h = 0, pts = [], L = 1, heat, at = 0, v = 0, dir = 1, power = 0, over = false, mouse = null, seen = false, raf = 0, last = 0, due = 0;
+    const sparks = [], rnd = (a, b) => a + Math.random() * (b - a);
+    const wrap = d => ((d % L) + L) % L, near = d => { d = wrap(d); return d > L / 2 ? d - L : d; };   // near: the short way round
+    const spot = d => pts[Math.floor(wrap(d) / L * pts.length) % pts.length];
+    function size() {
+      w = card.offsetWidth; h = card.offsetHeight; if (!w || !h) return;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      cv.width = (w + PAD * 2) * dpr; cv.height = (h + PAD * 2) * dpr; g.setTransform(dpr, 0, 0, dpr, PAD * dpr, PAD * dpr);
+      const r = parseFloat(getComputedStyle(card).borderRadius) || 0, p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", `M${r} 0H${w - r}A${r} ${r} 0 0 1 ${w} ${r}V${h - r}A${r} ${r} 0 0 1 ${w - r} ${h}H${r}A${r} ${r} 0 0 1 0 ${h - r}V${r}A${r} ${r} 0 0 1 ${r} 0Z`);
+      const was = at / L; L = p.getTotalLength(); at = was * L;
+      const n = Math.round(L / 4);
+      pts = Array.from({ length: n }, (_, i) => { const q = p.getPointAtLength(i * L / n); return { x: q.x, y: q.y, a: Math.atan2(q.y - h / 2, q.x - w / 2) }; });
+      heat = new Float32Array(n);
+    }
+    // the point of the edge the mouse is pointing at, seen from the middle of the card (no jumps when it crosses a diagonal)
+    function aim() {
+      const x = mouse.x - w / 2, y = mouse.y - h / 2; if (Math.hypot(x, y) < 14) return at;
+      const a = Math.atan2(y, x); let best = 0, gap = 9;
+      pts.forEach((p, i) => { const d = Math.abs(Math.atan2(Math.sin(p.a - a), Math.cos(p.a - a))); if (d < gap) { gap = d; best = i; } });
+      return best * L / pts.length;
+    }
+    function spark(x, y, a, speed, life, fork) { if (sparks.length < MAX) sparks.push({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, t: 0, life, fork }); }
+    function frame(now) {
+      raf = 0; if (!cv.isConnected || !seen) { last = 0; return; }
+      const dt = Math.min(.04, (now - (last || now - 16)) / 1000), from = at; last = now;
+      power += ((over ? 1 : .3) - power) * (1 - Math.exp(-dt * (over ? 9 : 2.5)));
+      if (over && mouse) { v += (near(aim() - at) * 120 - v * 17) * dt; if (Math.abs(v) > 30) dir = Math.sign(v); }
+      else v += (dir * 80 - v) * (1 - Math.exp(-dt * 3));
+      at = wrap(at + v * dt);
+      const moved = near(at - from), n = pts.length, steps = Math.max(1, Math.ceil(Math.abs(moved) / L * n));
+      for (let i = 0; i < n; i++) heat[i] *= Math.exp(-dt * 1.5);
+      for (let i = 0; i <= steps; i++) heat[Math.floor(wrap(from + moved * i / steps) / L * n) % n] = 1;
+      // new sparks: every direction like a real sparkler, thrown a little outwards and off the back of the movement
+      due += dt * (35 + 300 * power);
+      for (; due >= 1; due--) {
+        const p = spot(from + moved * Math.random());
+        spark(p.x, p.y, Math.random() < .6 ? p.a + rnd(-1.5, 1.5) : rnd(0, 6.283), rnd(60, 190 + 190 * power), rnd(.14, .3 + .22 * power), Math.random() < .16 + .16 * power);
+      }
+      for (let i = sparks.length; i--;) {
+        const s = sparks[i], k = Math.exp(-dt * 3.2);
+        s.t += dt; s.vx *= k; s.vy = s.vy * k + 190 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+        if (s.t < s.life) continue;
+        sparks[i] = sparks[sparks.length - 1]; sparks.pop();
+        if (s.fork) { const a = rnd(0, 6.283); for (let j = 0; j < 5; j++) spark(s.x, s.y, a + j * 1.257, rnd(60, 120), rnd(.09, .17), false); }   // the little stars at the ends
+      }
+      draw(); raf = requestAnimationFrame(frame);
+    }
+    function draw() {
+      const n = pts.length, tip = spot(at);
+      g.clearRect(-PAD, -PAD, w + PAD * 2, h + PAD * 2); g.globalCompositeOperation = "lighter"; g.lineCap = "butt";   // butt: round ends overlap and show as dots
+      // the hot edge, cooling from gold to deep orange
+      for (const [wide, a] of [[7, .16], [2.2, .95]]) {
+        g.lineWidth = wide;
+        for (let i = 0; i < n; i++) {
+          const q = heat[i]; if (q < .03) continue;
+          const b = pts[(i + 1) % n]; g.strokeStyle = `rgba(255,${Math.round(90 + 130 * q)},${Math.round(20 + 130 * q * q)},${(q * a).toFixed(3)})`;
+          g.beginPath(); g.moveTo(pts[i].x, pts[i].y); g.lineTo(b.x, b.y); g.stroke();
+        }
+      }
+      g.lineCap = "round";
+      // sparks, drawn in three batches: white hot, gold, orange
+      [["#fffbe8", 1.7], ["#ffcf5c", 1.35], ["#ff8f2e", 1]].forEach(([c, wide], b) => {
+        g.strokeStyle = c; g.lineWidth = wide; g.beginPath();
+        sparks.forEach(s => { if (Math.min(2, Math.floor(s.t / s.life * 3)) === b) { g.moveTo(s.x, s.y); g.lineTo(s.x - s.vx * .045, s.y - s.vy * .045); } });
+        g.stroke();
+      });
+      // the burning tip, flickering, and the light it throws on the card
+      const R = (34 + 34 * power) * rnd(.9, 1.08), glow = g.createRadialGradient(tip.x, tip.y, 0, tip.x, tip.y, R);
+      glow.addColorStop(0, "rgba(255,250,230,.95)"); glow.addColorStop(.09, "rgba(255,226,150,.75)"); glow.addColorStop(.3, "rgba(255,170,60,.22)"); glow.addColorStop(1, "rgba(255,130,30,0)");
+      g.fillStyle = glow; g.beginPath(); g.arc(tip.x, tip.y, R, 0, 6.283); g.fill();
+    }
+    const run = () => { if (!raf && seen && w) raf = requestAnimationFrame(frame); };
+    const place = e => { const r = lit.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    lit.addEventListener("pointerenter", e => {
+      place(e); over = true; const p = spot(at); if (p) for (let i = 0; i < 40; i++) spark(p.x, p.y, rnd(0, 6.283), rnd(120, 420), rnd(.2, .5), i % 3 === 0);   // it catches
+    });
+    lit.addEventListener("pointermove", place);
+    ["pointerleave", "pointercancel"].forEach(t => lit.addEventListener(t, () => { over = false; mouse = null; }));
+    card.addEventListener("focus", () => { if (card.matches(":focus-visible")) over = true; });
+    card.addEventListener("blur", () => { over = !!mouse; });
+    size(); new ResizeObserver(() => { size(); run(); }).observe(card);
+    new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; run(); }).observe(lit);
+  }
+
   /* ---------- unlocked ---------- */
   function unlocked(fresh, at) {
     highlights();
     // Private report per sailor (24 Dec): the link carries the key, the page asks for the sailor's own password
-    const own = notes.sailors ? `<div class="dr-lit"${/christmas/.test(slug) ? ' data-lights="card"' : ""}><a class="dr-day dr-mine" href="sailors/#k=${esc(notes.sailors)}">
+    const own = notes.sailors ? `<div class="dr-lit"${/christmas/.test(slug) ? ' data-lights="card"' : " data-sparkler"}><a class="dr-day dr-mine" href="sailors/#k=${esc(notes.sailors)}">
       <span class="dr-cover"${notes.lead ? ` data-cover="${notes.lead}"` : ""}></span>
       <span class="dr-num">Individual<br>reports</span>
       <span class="dr-txt"><small>Open yours with your own passcode</small></span><span class="dr-go" aria-hidden="true">Open →</span></a></div>` : "";
@@ -246,6 +338,8 @@
     wireAll();
     body.querySelectorAll("[data-cover]").forEach(el => paint(el, el.dataset.cover));
     body.querySelectorAll("[data-day]").forEach(c => { tilt(c); c.addEventListener("click", () => openDay(c.dataset.day, c)); });
+    const fizz = body.querySelector("[data-sparkler]");
+    if (fizz) sparkler(fizz);   // every camp but Christmas, which has its lights
     const lit = body.querySelector("[data-lights]");
     if (lit) {
       window.BTSLights?.(lit);   // camps.js; if it isn't here yet it lights this up itself when it starts

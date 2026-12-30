@@ -520,6 +520,10 @@ main:has(> .dr:not([hidden])) > .wrap:has(> .cx-hud) { background: #03132e; box-
 .dr-day.dr-mine { animation: none; text-decoration: none; }
 .dr-mine .dr-num { font-size: 46px; line-height: .88; }
 @media (max-width: 760px) { .dr-mine .dr-num { font-size: clamp(27px, 8.4vw, 40px); } }
+/* other camps: a sparkler burns round its edge and follows the mouse (James, 30 Dec); drawn by sparkler() in camps/report.js */
+.dr-lit[data-sparkler] { z-index: 1; }
+.dr-spark { position: absolute; left: -70px; top: -70px; width: calc(100% + 140px); height: calc(100% + 140px); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .dr-lit[data-sparkler] .dr-mine { border-color: #ffc531; box-shadow: 0 0 22px rgba(255, 197, 49, .35); } }
 
 /* ---------- easy reading (James, 24 Dec 2026), for dyslexic sailors: camps/easy.js puts .easy on <html> ----------
    Shared by the Camp Reports and the private sailor reports: OpenDyslexic letters, a bit bigger, more space between lines and
