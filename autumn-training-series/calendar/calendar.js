@@ -974,7 +974,7 @@
     const chk = ((window.BTS_CHECKS || {}).items || {})[e.id];
     const longDay = iso => { const d = C.parse(iso); return `${d.getDate()} ${C.MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
     if (e.src) {
-      let state = `<span class="muted">· checked 14 Dec 2026</span>`;
+      let state = `<span class="muted">· checked ${C.esc(longDay(e.isNew && e.isNew > "2026-12-14" ? e.isNew : "2026-12-14"))}</span>`;
       if (chk && chk.s === "ok") state = `<span class="muted">· checked daily, last ${C.esc(longDay(chk.ok))}</span>`;
       else if (chk && chk.s === "changed") state = `<br><span class="warn">This date is no longer on the organisers’ page (checked ${C.esc(longDay(window.BTS_CHECKS.checked))}). Go by the official page while we update it.</span>`;
       else if (chk && chk.s === "unreachable") state = `<span class="muted">· couldn’t reach it on our last check${chk.ok ? `; last confirmed ${C.esc(longDay(chk.ok))}` : ""}</span>`;
@@ -998,7 +998,21 @@
     if (docs.length) facts.push(["Docs", docs.map(([k, label]) => `<a class="doc-chip" href="${C.esc(e[k])}" target="_blank" rel="noopener">${label} ↗</a>`).join(" ")
       + (chk && chk.nor ? ` <a class="doc-chip" href="${C.esc(chk.nor)}" target="_blank" rel="noopener">Newer Notice of Race ↗</a> <span class="warn">The organisers have posted a newer version: dates may have changed.</span>` : "")]);
     else if (e.type !== "bts-camp" && e.type !== "deadline" && !finished) facts.push(["NoR", `<span class="muted">They haven't published it yet. We'll pop it here when they do.</span>`]);
+    const more = [];   // below the buttons, so "Event page" and "Remind me" stay in reach
+    // Key info read by hand from the Notice of Race (roadmap item 3, 29 Dec 2026). A newer NoR hides it: the check above links that one instead.
+    if (e.key && !finished && !(chk && (chk.nor || chk.s === "changed"))) more.push(...e.key.map(([k, v]) => [C.esc(k), C.esc(v)]), ["", `<span class="muted">From the Notice of Race. Check it before you travel.</span>`]);
+    // Usual wind on these dates (tools/wind-history.py): ten years of readings at the nearest weather station. Forecast link in the last 7 days.
+    const w = !finished && (window.BTS_WIND || {})[e.id];
+    if (w) {
+      const D8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"], gap = Math.abs(D8.indexOf(w.dir) - D8.indexOf(w.dir2)), next = gap === 1 || gap === 7;
+      const from = w.share >= 45 ? `mostly ${w.dir}` : next && w.share + w.share2 >= 45 ? `mostly ${w.dir} or ${w.dir2}` : `from all round, ${w.dir} most often`;
+      more.push(["Usual wind", `${w.lo}–${w.hi} kn, ${from}<br><span class="muted">${w.light >= 20 ? `Under 6 kn ${w.light}% of the time. ` : ""}${w.strong >= 10 ? `Over 20 kn ${w.strong}% of the time. ` : ""}${C.esc(w.at)}, 10:00–17:00, ${window.BTS_WIND_YEARS}.${w.note ? " " + C.esc(w.note) : ""}</span>`]);
+      const away = Math.round((C.parse(e.start) - C.today) / 864e5);
+      if (away <= 7) more.push(["Forecast", `<a class="doc-chip" href="https://www.windy.com/${w.ll.replace(",", "/")}?${w.ll},11" target="_blank" rel="noopener">Windy ↗</a>`]);
+    }
     $("[data-sheet-facts]").innerHTML = facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+    const mh = $("[data-sheet-more]"); mh.hidden = !more.length;
+    mh.innerHTML = more.length ? `<h3>Good to know</h3><dl class="sheet-facts">${more.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>` : "";
     // Other people's events: their dates, not ours (James, 14 Dec)
     const disc = $("[data-sheet-disc]");
     if (disc) disc.hidden = e.type === "bts-camp";

@@ -697,24 +697,5 @@
     $("[data-slots-all]", slots).addEventListener("click", () => { slots.classList.add("is-tried"); all.forEach((b, i) => setTimeout(() => reveal(b), reduce ? 0 : i * 70)); });
   }
 
-  /* ---------- Contact forms (3 Dec): no inbox needed — sending opens WhatsApp to James with the message written out.
-     Ticking "phone call" makes the phone number required. Also nudges people into the information group. ---------- */
-  const WA = "447503175777", GROUP = "https://chat.whatsapp.com/Ela5XJPNzAq9mNSzR45p3q";
-  $$("[data-contact]").forEach(form => {
-    const call = $('input[name="call"]', form), phone = $('input[name="phone"]', form), out = $("[data-contact-msg]", form);
-    if (call && phone) call.addEventListener("change", () => { phone.required = call.checked; if (call.checked) phone.focus(); });
-    form.addEventListener("submit", e => {
-      e.preventDefault();
-      const v = n => { const el = form.elements[n]; return el && el.value ? el.value.trim() : ""; };
-      if (!v("name")) { form.elements.name.reportValidity(); form.elements.name.focus(); return; }
-      if (call && call.checked && !v("phone")) { phone.required = true; phone.reportValidity(); phone.focus(); return; }
-      const wants = $$('fieldset input[type="checkbox"]:checked', form).map(x => x.parentElement.textContent.trim());
-      const lines = [`Hi James, it's ${v("name")}.`, form.dataset.contact ? `(${form.dataset.contact})` : "",
-        wants.length ? `Interested in: ${wants.join(", ")}.` : "", v("msg"), v("email") ? `Email: ${v("email")}` : "",
-        call && call.checked ? `Please call me on ${v("phone")}.` : ""].filter(Boolean);
-      const url = `https://wa.me/${WA}?text=${encodeURIComponent(lines.join("\n"))}`;
-      window.open(url, "_blank", "noopener");
-      out.innerHTML = `WhatsApp should now be open with your message ready: just press send. Didn’t open? <a href="${url}" target="_blank" rel="noopener">Message James on WhatsApp</a>.<br>For updates before anyone else, <a href="${GROUP}" target="_blank" rel="noopener noreferrer">join our WhatsApp information group</a>.`;
-    });
-  });
+  /* Contact forms: contact/contact-form.js (they email us, not WhatsApp). */
 })();

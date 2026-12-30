@@ -1065,3 +1065,17 @@
 .vg-page .g-sec .vg-slots .vg-slots__head { font-size: 1.7rem !important; line-height: 1.05 !important; margin-bottom: 14px !important; }
 .vg-page .g-sec .vg-slots .vg-slots__dare { font-size: 1.45rem !important; }
 @media (max-width: 700px) { .vg-page .g-sec .vg-slots .vg-slots__head { font-size: 1.4rem !important; } }
+
+/* Phones: nothing to read under 12px (photo credits 11px), nothing to tap under 44px (29 Dec 2026) */
+@media (max-width: 640px) {
+  .vg-remind__btn { width: 44px; height: 44px; }
+  .vg-chipbtn { min-height: 44px; font-size: 13px; }
+  .vg-talk__tel, .vg-talk__group a, .vg-contact__wa { display: inline-flex; align-items: center; min-height: 44px; }
+  .vg-remind__lab, .vg-slots__col, .vg-cta__kick, .vg-hero-credit { font-size: 12px; }
+  .vg-page .g-sec .vg-talk__wa .vg-talk__kick { font-size: 12px !important; }
+}
+
+/* Question forms email us: spam trap people never see; error state. */
+.vg-hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.vg-contact__msg.is-err { color: #ff9b9b; }
+html[data-theme="light"] .vg-contact__msg.is-err { color: #b3261e; }

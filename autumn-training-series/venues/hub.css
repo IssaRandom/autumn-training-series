@@ -73,3 +73,10 @@
 
 .feature-img { grid-area: 1 / 1; }
 .feature-credit { position: relative; grid-area: 1 / 1; align-self: end; justify-self: end; right: auto; bottom: auto; margin: 8px; }
+
+/* Phones: nothing to read under 12px (photo credits 11px), nothing to tap under 44px (29 Dec 2026) */
+@media (max-width: 640px) {
+  .feature-next a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
+  .half-k, .feature-place { font-size: 12px; }
+  .feature-credit { font-size: 11px; }
+}

@@ -161,3 +161,9 @@
 .vp-sec.g-sec { counter-increment: vps; }
 .vp-sec.g-sec .vp-h2::before { content: counter(vps, decimal-leading-zero); font-family: var(--font); font-size: .9rem; font-weight: 800; letter-spacing: .1em; color: var(--sun-word, var(--sun)); }
 .vp-sec.g-sec:first-of-type { padding-top: 8px; }
+
+/* Phones: nothing to read under 12px (photo credits 11px), nothing to tap under 44px (29 Dec 2026) */
+@media (max-width: 640px) {
+  .vp-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .vp-coach__go, .vp-why__who { font-size: 12px; }
+}

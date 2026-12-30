@@ -594,3 +594,7 @@ html.easy-ink::view-transition-new(root) { z-index: 1; }
 .easy .pdf-o { background: #fdf6d3; border-color: #e6d99a; }
 @media (prefers-reduced-motion: reduce) { .pdf-o, .pdf-o > svg { animation: none !important; transition: none; } }
 @media print { .pdf-pop { display: none; } }
+/* Phones: nothing to read under 12px (photo credits 11px), nothing to tap under 44px (29 Dec 2026) */
+@media (max-width: 640px) {
+  .dr-link { padding: 11px 4px; margin: -11px -4px; }
+}

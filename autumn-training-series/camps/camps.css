@@ -474,3 +474,17 @@
 /* One coach on this camp */
 .cx-coach-pair.is-solo { grid-template-columns: minmax(0, 340px); justify-content: end; }
 @media (max-width: 860px) { .cx-coach-pair.is-solo { justify-content: start; } }
+
+/* Phones: nothing to read under 12px (photo credits 11px), nothing to tap under 44px (29 Dec 2026) */
+@media (max-width: 640px) {
+  .cx-textlink, .cx-more a { display: inline-flex; align-items: center; min-height: 44px; }
+  .cx-textlink { margin-top: 0; }
+  .cx-more { gap: 0 22px; }
+  .cx-back { min-height: 44px; }
+  .cx-crumbs a { display: inline-block; padding-block: 15px; margin-block: -15px; min-width: 44px; }
+  .cx-kicker, .cx-bookcard-k, .cx-stop-k, .cx-stop-go, .cx-next-k, .cx-vlink-k, .ax-go, .dx-next, .cx-hud dt, .cx-coach small { font-size: 12px; }
+  .cx-kicker, .cx-bookcard-k, .cx-stop-k, .cx-next-k, .cx-vlink-k, .cx-hud dt { letter-spacing: .12em; }
+  .cx-pill, .cx-vlink-badge, .ax-tag, .ax-badge { font-size: 12px; letter-spacing: .06em; }
+  .btn.cx-btn-wa { font-size: max(12px, .76rem); }
+  .cx-credit, .cx-stop-img .cx-credit, .cx-vlink-credit, .ax-credit { font-size: 11px; }
+}

@@ -131,3 +131,15 @@ html:not(.js) .dr-aa { display: none; }
   .sr-ny.sr-own main { padding-top: calc(78px + 52vw); }   /* the whole picture shows above the report */
   .sr-ny .sr-photo.is-own::after { background: linear-gradient(to bottom, rgba(2, 13, 32, .35), transparent 90px, transparent 35%, rgba(2, 13, 32, .55)); }
 }
+
+/* ---------- the bar on an open report (James, 30 Dec 2026): the Camp Reports' own (.dr-oh in report.css), with the cross back to the camp page ---------- */
+.sr-oh { position: fixed; inset: 0 0 auto; z-index: 1000; }
+.sr-oh .dr-oh-in { box-sizing: border-box; width: min(100% - 2 * var(--gutter), var(--max)); max-width: none; padding-inline: 0; }   /* the page's own edges */
+.sr-read main { padding-top: 132px; }
+@media (max-width: 760px) { .sr-read main { padding-top: 106px; }
+  .sr-ny.sr-own.sr-read main { padding-top: calc(98px + 52vw); } .sr-ny.sr-read .sr-photo.is-own { background-position: 50% 88px; } }   /* a sailor's own picture starts under the bar */
+.sr main > .sr-x { position: absolute; z-index: 2; top: 92px; right: 0; background: rgba(2, 13, 32, .5); color: #fff; }
+.sr main > .dr-aa { right: 56px; }
+@media (max-width: 480px) { .sr-oh .dr-oh-in { gap: 8px; } .sr-oh span { letter-spacing: .6px; white-space: nowrap; } .sr-oh h3 { font-size: 25px; white-space: nowrap; } }
+@media (max-width: 359px) { .sr-oh h3 { font-size: 21px; } .sr-oh .dr-oh-in > div:first-child > span { font-size: 11px; letter-spacing: 0; } .sr-oh .dr-oh-b { gap: 4px; } }
+@media print { .sr-oh, .sr-x { display: none; } }

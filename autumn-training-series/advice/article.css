@@ -604,3 +604,8 @@
 @media (max-width: 900px) and (prefers-reduced-motion: reduce) {
   .js-walk .art-page .rigwalk.walk-on .rigwalk__stage { transition: none; }
 }
+
+/* Phones: nothing to read under 12px (photo credits 11px), nothing to tap under 44px (29 Dec 2026) */
+@media (max-width: 640px) {
+  .box__n { font-size: 12px; letter-spacing: .1em; }
+}

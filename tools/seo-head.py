@@ -30,6 +30,10 @@ KEEP_PREVIEW = {"book/", "camps/christmas-camp-2026/sailors/", "camps/new-year-c
 SKIP = {"loader-test/", "navigator/", "coaching/"}  # coaching/ = forwarding stub to /#dates, never the old site; others noindex for now
 EVENT_PAGES = {""}
 ARTICLES = {"advice/new-to-ilca/": "kai", "advice/commonwealth-youth-games/": "james", "advice/road-to-volos/": "james", "advice/volos-guide/": "kai", "venues/weymouth/": "james"}      # finished guides -> author key
+# When each guide went live, and when its words last changed (not styling). Update the second date when you edit a guide.
+ARTICLE_DATES = {"advice/new-to-ilca/": ("2026-11-16", "2026-12-11"), "advice/commonwealth-youth-games/": ("2026-11-18", "2026-12-11"),
+                 "advice/road-to-volos/": ("2026-11-20", "2026-12-25"), "advice/volos-guide/": ("2026-12-03", "2026-12-03"),
+                 "venues/weymouth/": ("2026-11-17", "2026-12-24")}
 ARTICLE_ABOUT = {"venues/weymouth/": "WPNSA"}   # venue guides -> the place they are about (VENUES key)
 
 ORG_ID, SITE_ID = SITE + "/#organisation", SITE + "/#website"
@@ -182,6 +186,8 @@ def block_for(rel, h, camps):
                           "description": desc, "url": url, "inLanguage": "en-GB",
                           "author": {"@id": PEOPLE[ARTICLES[rel]]["@id"]}, "publisher": {"@id": ORG_ID},
                           "isPartOf": {"@id": SITE_ID}, "image": og_image(rel)[0]})
+            if rel in ARTICLE_DATES:
+                graph[-1]["datePublished"], graph[-1]["dateModified"] = ARTICLE_DATES[rel]
             if rel in ARTICLE_ABOUT:
                 graph[-1]["about"] = VENUES[ARTICLE_ABOUT[rel]]
         js = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False, indent=1)

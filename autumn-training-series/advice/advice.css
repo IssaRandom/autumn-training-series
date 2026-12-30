@@ -258,3 +258,10 @@ html:not(.review) .draft::before { content: none; }
 .des-frame i:nth-child(1) { left: -5px; top: -5px; } .des-frame i:nth-child(2) { right: -5px; top: -5px; }
 .des-frame i:nth-child(3) { left: -5px; bottom: -5px; } .des-frame i:nth-child(4) { right: -5px; bottom: -5px; }
 @media (max-width: 640px) { .card-soon .card-img--none { display: none; } }
+
+/* Phones: nothing to read under 12px (photo credits 11px), nothing to tap under 44px (29 Dec 2026) */
+@media (max-width: 640px) {
+  .crumbs a { min-width: 44px; }
+  .toc-label, .cr-lab { font-size: 12px; letter-spacing: .1em; }
+  .hub-hero-credit, .feat-img .credit, .hub-band > .hub-band-credit { font-size: 11px; }
+}

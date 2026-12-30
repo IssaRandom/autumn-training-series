@@ -168,3 +168,9 @@
 @media (prefers-reduced-motion: reduce) {
   .rv-stage, .rv-bar, .rv-stop { transition: none; }
 }
+
+/* Phones: nothing to read under 12px (photo credits 11px), nothing to tap under 44px (29 Dec 2026) */
+@media (max-width: 640px) {
+  .rv-new, .rv-goal__k, .rv-m, .rv-stop__n, .rv-opps__k { font-size: 12px; }
+  .rv-tag { font-size: 11px; }
+}
