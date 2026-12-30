@@ -2,6 +2,7 @@
    WhatsApp message or the button inside the unlocked Camp Reports) plus the sailor's own 4-digit passcode. Built by tools/recap/sailor_reports.py. */
 (() => {
   const $ = s => document.querySelector(s), root = $("[data-sailors]"); if (!root) return;
+  const NY = root.classList.contains("sr-ny"), CAMP = NY ? "New Year's Camp" : "Christmas Camp";   // the page's look: Christmas (24 Dec) or New Year (30 Dec)
 
   /* the Menu button: this page has its own look, so it doesn't load vt.js or camps.js, which run the menu elsewhere */
   const nav = $("[data-nav]"), menu = $("[data-nav-toggle]"), links = $("#nav-links"), phone = matchMedia("(max-width: 820px)");
@@ -57,7 +58,7 @@
     const small = navigator.connection?.saveData ? "s" : "", btn = fig.querySelector(".sr-pause");
     const make = async id => {
       const buf = await again(() => fetch(`../report/p/${id}${small}.${d.open ? "jpg" : "bin"}`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }));
-      const im = new Image(); im.alt = "Photo from the Christmas Camp"; im.src = URL.createObjectURL(new Blob([d.open ? buf : await unseal(raw, new Uint8Array(buf))], { type: "image/jpeg" }));
+      const im = new Image(); im.alt = "Photo from the " + CAMP; im.src = URL.createObjectURL(new Blob([d.open ? buf : await unseal(raw, new Uint8Array(buf))], { type: "image/jpeg" }));
       await im.decode(); return im;
     };
     let at = -1, on = !calm && !easy(), seen = true, timer = 0, busy = false, ready = null, now = null;
@@ -90,11 +91,12 @@
 
   async function show(rep) {
     lock.hidden = true; view.hidden = false;
-    view.innerHTML = `<div class="sr-col"><section class="sr-hero">${lights()}<figure><button class="sr-pause" type="button" hidden></button>
+    view.innerHTML = `<div class="sr-col"><section class="sr-hero">${NY ? "" : lights()}<figure><button class="sr-pause" type="button" hidden></button>
         <figcaption><h1 tabindex="-1"></h1><p></p></figcaption></figure></section>
-      <div class="sr-links"><a href="${BACK}" aria-label="Back to the Christmas Camp">← Camp page</a><a href="${PHOTOS}" data-count>All photos</a></div><div class="rc">${rep.html}</div>
-      <section class="sr-end"><h2>Merry Christmas</h2><p>Thanks for a brilliant week on the water. Have a great break, and we'll see you out there next year.<b>James and Kai</b></p>
-        <div><a class="btn btn-accent" href="${BACK}">Back to the Christmas Camp</a><a class="btn btn-line" href="${PHOTOS}" data-count>See all the photos</a><a class="btn btn-line" href="/camps/">See the next camps</a></div></section></div>`;
+      <div class="sr-links"><a href="${BACK}" aria-label="Back to the ${CAMP}">← Camp page</a><a href="${PHOTOS}" data-count>All photos</a></div><div class="rc">${rep.html}</div>
+      <section class="sr-end"><h2>${NY ? "Happy New Year" : "Merry Christmas"}</h2><p>${NY ? "Thanks for a brilliant camp. See you on the water in 2027." : "Thanks for a brilliant week on the water. Have a great break, and we'll see you out there next year."}<b>James and Kai</b></p>
+        <div><a class="btn btn-accent" href="${BACK}">Back to the ${CAMP}</a><a class="btn btn-line" href="${PHOTOS}" data-count>See all the photos</a><a class="btn btn-line" href="/camps/">See the next camps</a></div></section></div>`;
+    if (rep.bg) { const b = $(".sr-photo"); b.style.backgroundImage = `url("${rep.bg}")`; b.classList.add("is-own"); root.classList.add("sr-own"); }   // a sailor's own background, sealed inside the report (30 Dec)
     view.querySelector("h1").textContent = rep.name; view.querySelector("figcaption p").textContent = rep.sub;
     window.BTSTables?.(view);   // easy.js
     const aa = $("[data-easy]"); if (aa) view.querySelector(".sr-links").append(aa);   // from the corner of the locked screen
@@ -129,7 +131,7 @@
   } else { const pw = store(sessionStorage, LINK); if (pw) openWith(pw).then(r => r && show(r)).catch(() => {}); }
 
   /* film: still picture if motion is off or the phone won't autoplay; it rests while the tab is hidden */
-  const film = $(".sr-tree video");
+  const film = $(".sr-tree video"); if (!film) return;   // New Year: a still photo, no film or snow
   if (calm || easy()) film.removeAttribute("autoplay"), film.pause(); else film.play()?.catch(() => {});
 
   /* a little snow, behind the report */
