@@ -101,3 +101,8 @@
 @media (min-width: 700px) { .cyg-logo { float: right; width: 190px; margin: 6px 0 14px 24px; } .cyg-facts { clear: both; } }
 /* Group photo band (What is it?): keep the whole MALTA 2027 line in shot on phones */
 @media (max-width: 760px) { .band.cyg-group-band { min-height: 0; aspect-ratio: 4 / 3; } }
+
+/* Phones: nothing to read under 12px (photo credits 11px), nothing to tap under 44px (29 Dec 2026) */
+@media (max-width: 640px) {
+  .cyg-facts__k, .cyg-deadline__k { font-size: 12px; letter-spacing: .12em; }
+}

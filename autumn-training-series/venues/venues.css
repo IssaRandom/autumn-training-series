@@ -359,3 +359,10 @@
 /* bands sit at the top of their section; the section's own top padding is enough */
 .venue-page .g-sec > .band:first-child { margin-top: 0; }
 .band__credit .todo { display: inline; margin: 0 0 0 4px; padding: 0 6px; font-size: 11px; color: #ffd66b; }   /* review mode only (hidden publicly by advice.css) */
+
+/* Phones: nothing to read under 12px (photo credits 11px), nothing to tap under 44px (29 Dec 2026) */
+@media (max-width: 640px) {
+  .recs-filter .recs-chip { min-height: 44px; }
+  .vl .rec h3 a { display: inline-flex; align-items: center; min-height: 44px; }
+  .pw-k, .vl .rec .rec-k { font-size: 12px; }
+}

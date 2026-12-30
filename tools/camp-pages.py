@@ -79,13 +79,13 @@ MON3 = [m[:3] for m in MONTHS]
 
 
 def when(f):
-    """Big days + small month for a row's date block: ("19–23", "Dec") or ("29–6", "May–Jun")."""
+    """Big days + small month for a row's date block: ("19–23", "Dec") or ("29 May–6", "Jun")."""
     a, b = datetime.date.fromisoformat(f["start"]), datetime.date.fromisoformat(f["end"])
     if a == b:
         return str(a.day), MON3[a.month - 1]
     if a.month == b.month:
         return f"{a.day}–{b.day}", MON3[a.month - 1]
-    return f"{a.day}–{b.day}", f"{MON3[a.month - 1]}–{MON3[b.month - 1]}"
+    return f"{a.day} {MON3[a.month - 1]}–{b.day}", MON3[b.month - 1]
 
 
 def all_events(include_past=False):
@@ -291,6 +291,12 @@ STAY = {
 }
 
 
+# Poole Bridge works (BCP Council, checked 30 Dec 2026). If the council changes the end date, change it here.
+BRIDGE_SHUT = ("2027-01-11", "2027-10-31")
+BRIDGE_TEXT = ('Poole Bridge is closed from 11 January to October 2027, so traffic from the town side uses Twin Sails Bridge. It lifts for boats at 9:30am, so aim to be '
+               'across before then. <a href="https://www.bcpcouncil.gov.uk/bridge-upgrades" target="_blank" rel="noopener">Bridge details</a>.')
+
+
 def facts_html(f, d):
     names = [n.split()[0] for n in d.get("coaches") or ["James Foster", "Kai Wolgram"]]
     both = len(names) > 1
@@ -304,6 +310,8 @@ def facts_html(f, d):
         ("On the water", "Coaching runs from coach boats with safety cover. A parent or guardian fills in our medical form before the sailor goes afloat."),
         ("If we can’t sail", 'We work ashore instead: video review, rigging, tactics and fitness. See the <a href="../../cancellation/">cancellation policy</a>.'),
     ]
+    if f["venue"] == "Poole Yacht Club" and f["start"] <= BRIDGE_SHUT[1] and f["end"] >= BRIDGE_SHUT[0]:
+        rows.append(("Getting there", BRIDGE_TEXT))
     if f["venue"] in STAY:
         rows.append(("Where to stay", STAY[f["venue"]]))
     items = "".join(f"\n          <div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in rows)
@@ -387,7 +395,7 @@ def page(f, d, later=()):
         <a class="cx-back" href="../#{d['slug']}"><span aria-hidden="true">←</span> Back to all camps</a>
         <p class="cx-eyebrow">{e(series)}</p>
         <h1 id="cx-title" class="cx-title">{e(name).replace("Half-Term", '<span class="cx-nb">Half-Term</span>')}</h1>
-        <p class="cx-status" data-countdown><span class="cx-dot" aria-hidden="true"></span><span data-countdown-text>{'Completed' if done else 'Booking open'}</span>{' · <b>Venue TBC</b>' if provisional else ''}</p>
+        <p class="cx-status" data-countdown data-nosnippet><span class="cx-dot" aria-hidden="true"></span><span data-countdown-text>{'Completed' if done else 'Booking open'}</span>{' · <b>Venue TBC</b>' if provisional else ''}</p>
         <p class="cx-hero-lede">{e(d['intro'])}</p>
         <div class="cx-ctas">
           {REPORT_CTA if has_report else ""}<a class="btn btn-accent cx-btn-book cx-live" href="/book/?camp={e(f['id'])}" data-splash>Book this camp <span aria-hidden="true">→</span></a>
@@ -610,7 +618,7 @@ def hub(camps):
         <div class="cx-feature-card">
           <a class="cx-feature-img" href="{d['slug']}/" tabindex="-1" aria-hidden="true"><img src="../img/camps/{ph}-1200.webp" alt="" width="1200" height="672" loading="lazy" decoding="async"><span class="cx-card-date is-big"><b>{e(dd)}</b>{e(mon)}</span></a>
           <div class="cx-feature-body">
-            <p class="cx-status is-dark" data-countdown><span class="cx-dot" aria-hidden="true"></span><span data-countdown-text>Next up</span></p>
+            <p class="cx-status is-dark" data-countdown data-nosnippet><span class="cx-dot" aria-hidden="true"></span><span data-countdown-text>Next up</span></p>
             <h2 id="cx-feature-h" class="cx-h">{e(name)}</h2>
             <p class="cx-feature-meta">{e(d['date'])} · {days_n(nxt)} coached days · {e(TOWNS.get(nxt['venue'], nxt['venue']))} · {e(d['price'])}</p>
             <p>{e(d['intro'])}</p>
