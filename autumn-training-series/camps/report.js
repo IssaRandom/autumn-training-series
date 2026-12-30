@@ -445,13 +445,15 @@
     const k = picks.length, mid = (k - 1) / 2;
     const tilt1 = Math.min(.2, .5 / (mid || 1)).toFixed(3);  // nearly in line: the end photos lean about 5 degrees (James, 22 Dec)
     panel.innerHTML = `<header class="dr-oh"><div class="dr-oh-in"><div><span>${d.html ? "Camp Report" : "Photos"}</span><h3>${esc(pub.long)}</h3></div>
-        <div class="dr-oh-b">${d.html ? AA() : ""}<button class="dr-x" type="button" aria-label="Close" data-close>${X_SVG}</button></div></div></header>
+        <div class="dr-oh-b">${d.html ? AA() : ""}${d.pdf && window.BTSPdf ? BTSPdf.small() : ""}<button class="dr-x" type="button" aria-label="Close" data-close>${X_SVG}</button></div></div></header>
       ${k || d.hero ? `<div class="dr-fanwrap">${d.hero ? `<i class="dr-herobg" data-ph="${d.hero}"></i>${dlBtn("Download the main photo")}` : ""}<div class="dr-fan" style="--k:${k};--t:${tilt1}">${picks.map((n, i) => { const p = d.photos[n]; return `<button class="dr-fc" type="button" data-i="${i}" style="--o:${(i - mid).toFixed(2)};--z:${k - Math.round(Math.abs(i - mid) * 2)};aspect-ratio:${p.w}/${p.h}" aria-label="${big ? `See all ${all} photos` : `Photo ${i + 1} of ${k}`}"><i data-ph="${p.id}"></i></button>`; }).join("")}</div></div>
         ${big ? `<p class="dr-hint"><button type="button" class="dr-all">See all ${all} photos</button></p>` : k ? `<p class="dr-hint"><span data-at></span>${k > 1 ? ` · ${fine ? "Hover to spread" : "Swipe for more"}` : ""} · ${fine ? "click" : "tap"} to open</p>` : ""}` : ""}
-      <div class="dr-sheet">${d.html ? `<div class="rc">${d.html}</div>` : d.locked ? `<div class="dr-none dr-ask"><p>The written report for this day is for the camp's sailors and parents.</p><button type="button" class="btn btn-accent" data-ask>Enter the camp password</button></div>`
+      <div class="dr-sheet">${d.html ? `<div class="rc">${d.html}</div>${d.pdf && window.BTSPdf ? `<p class="dr-end">${BTSPdf.button("dr-pdf-go")}</p>` : ""}` : d.locked ? `<div class="dr-none dr-ask"><p>The written report for this day is for the camp's sailors and parents.</p><button type="button" class="btn btn-accent" data-ask>Enter the camp password</button></div>`
         : `<p class="dr-none">No written report for this day, just photos.</p>`}</div>`;
     panel.querySelector("[data-ask]")?.addEventListener("click", e => { reopen = iso; askPassword(e.currentTarget); });
     window.BTSTables?.(panel);   // easy.js
+    if (d.pdf) window.BTSPdf?.wire(panel, { name: `${document.querySelector("h1")?.textContent.trim() || "Camp"} report ${pub.short}`, ids: d.pdf,   // Save as PDF (30 Dec): pdf.js
+      load: async id => { const r = await fetch(`${base}pdf/${id}.bin`); if (!r.ok) throw new Error(r.status); return open(key, new Uint8Array(await r.arrayBuffer())); } });
     document.body.appendChild(panel);
     document.documentElement.classList.add("dr-lockscroll");
     const bg = panel.querySelector(".dr-herobg"); if (bg) paint(bg, bg.dataset.ph);

@@ -44,6 +44,13 @@ Never hand-write HTML. The job is: **notes → `recaps/<camp-slug>/YYYY-MM-DD.md
 - Take a photo down: delete it from recaps/<slug>/<date>/ (and picks.txt), run the same set. It stays in the public repo's git history, so say so.
 - Drive folders shared by link: embeddedfolderview?id=<folder> lists the files, drive.usercontent.google.com/download?id=<file> fetches originals.
 
+## Save as PDF (James, 30 Dec 2026)
+Every Camp Report and private sailor report has a "Save as PDF" button (small PDF circle beside Aa, named button at the end) with three versions: printer friendly, dyslexia mode, as on the website.
+- Made on this PC by `tools/recap/report_pdfs.py <slug>`, look in `tools/recap/report-pdf.css`. `camp_notes.py` and `sailor_reports.py` run it themselves, so nothing extra to do; only changed reports are made again (`--all` forces every one).
+- Commit `camps/<slug>/report/pdf/` and `camps/<slug>/sailors/pdf/` with their data.json: the ids inside must match. The files are sealed; each sailor's has its own random key (`recaps/<slug>/sailors/pdf-keys.json`, private, keep it).
+- Readable copies to send by hand: `recaps/<slug>/pdf/` (never commit).
+- Browser side: `camps/pdf.js`. iPhone opens the share sheet, everything else downloads. Changing buttons doesn't remake PDFs; changing `.rc` card styles does.
+
 ## Standalone share image
 `python tools/recap/recap.py recaps/<slug>/YYYY-MM-DD.md` → `.html` + `.png` (1080 wide, for WhatsApp). `--nopng` skips the image.
 
