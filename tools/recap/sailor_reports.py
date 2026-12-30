@@ -49,6 +49,8 @@ def main(slug):
         title, meta, cards = parse(open(os.path.join(src, p["id"] + ".md"), encoding="utf-8").read(), src)
         doc = {"name": p.get("first") or p["name"].split()[0], "sub": " · ".join(html.unescape(x.strip()) for x in meta.get("sub", "").split("|")),
                "camp": camp, "html": render_cards(cards)}
+        if p.get("bg"):   # the sailor's own background picture, sealed with the report so it is never a public file
+            doc["bg"] = "data:image/jpeg;base64," + base64.b64encode(open(os.path.join(src, p["bg"]), "rb").read()).decode()
         for pw in p["pw"]:
             key = hashlib.pbkdf2_hmac("sha256", f"{token}:{clean(pw)}".encode(), salt, ROUNDS, 32)
             blobs.append(base64.b64encode(seal(key, json.dumps(doc).encode())).decode())

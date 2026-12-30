@@ -238,7 +238,7 @@
   function unlocked(fresh, at) {
     highlights();
     // Private report per sailor (24 Dec): the link carries the key, the page asks for the sailor's own password
-    const own = notes.sailors ? `<div class="dr-lit" data-lights="card"><a class="dr-day dr-mine" href="sailors/#k=${esc(notes.sailors)}">
+    const own = notes.sailors ? `<div class="dr-lit"${/christmas/.test(slug) ? ' data-lights="card"' : ""}><a class="dr-day dr-mine" href="sailors/#k=${esc(notes.sailors)}">
       <span class="dr-cover"${notes.lead ? ` data-cover="${notes.lead}"` : ""}></span>
       <span class="dr-num">Individual<br>reports</span>
       <span class="dr-txt"><small>Open yours with your own passcode</small></span><span class="dr-go" aria-hidden="true">Open →</span></a></div>` : "";
