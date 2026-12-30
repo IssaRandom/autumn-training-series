@@ -1,5 +1,6 @@
 /* /beta/account/: code sign-in, My bookings, sailors and contact details. Tabs use the URL hash
-   (#bookings, #sailors, #details). ?next=<path> returns to the booking page after sign-in. */
+   (#bookings, #sailors, #details; #families for a coach).
+   Coach view: an account the script marks as master sees every family and can open one as that parent sees it, read only. ?next=<path> returns to the booking page after sign-in. */
 (function () {
   "use strict";
   const B = window.BTSBook, U = window.BTSUI;
@@ -11,8 +12,10 @@
   $("[data-banner]").appendChild(U.banner());
 
   let me = null;
+  let own = null, viewing = null, families = null;   // coach view: own = the coach's account while me is a family's
   const TABS = [["bookings", "Bookings"], ["sailors", "Sailors"], ["details", "Your details"]];
-  const tab = () => { const h = location.hash.slice(1); return TABS.some(t => t[0] === h) ? h : "bookings"; };
+  const tabs = () => (me.master && !viewing ? [["families", "Families"]] : []).concat(TABS);
+  const tab = () => { const h = location.hash.slice(1), all = tabs(); return all.some(t => t[0] === h) ? h : all[0][0]; };
 
   /* Only follow ?next= to our own booking page. */
   function nextUrl() {
@@ -49,12 +52,12 @@
   function render() {
     const t = tab();
     const needsProfile = !me.profile.name || !me.profile.phone || !me.profile.emergency_phone;
-    view.innerHTML = `
-      <nav class="bk-tabs" aria-label="Account sections">${TABS.map(([k, l]) => `<a href="#${k}" aria-current="${k === t}">${l}${k === "sailors" ? ` (${me.sailors.length})` : ""}</a>`).join("")}</nav>
-      ${needsProfile && t !== "details" ? `<p class="bk-warn">Please <a href="#details">add your contact and emergency details</a> before booking.</p>` : ""}
+    view.innerHTML = `${viewing ? coachCard() : ""}
+      <nav class="bk-tabs" aria-label="Account sections">${tabs().map(([k, l]) => `<a href="#${k}" aria-current="${k === t}">${l}${k === "sailors" ? ` (${me.sailors.length})` : ""}</a>`).join("")}</nav>
+      ${needsProfile && t !== "details" && t !== "families" ? `<p class="bk-warn">Please <a href="#details">add your contact and emergency details</a> before booking.</p>` : ""}
       <div data-panel></div>`;
     const panel = $("[data-panel]", view);
-    ({ bookings, sailors, details })[t](panel);
+    ({ bookings, sailors, details, families: familyList })[t](panel);
   }
   /* The medical form opens in a new tab. When the parent comes back, re-check so "done" shows without a reload. */
   let formOpened = false, checking = false;
@@ -65,7 +68,7 @@
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && formOpened) recheck(false); });
   async function recheck(manual) {
-    if (checking || !me || !me.sailors.some(s => !s.medical_done)) return;
+    if (viewing || checking || !me || !me.sailors.some(s => !s.medical_done)) return;
     checking = true;
     const before = me.sailors.filter(s => s.medical_done).length;
     try { me = await B.call("me"); } catch (e) { checking = false; return; }
@@ -85,7 +88,135 @@
     $("[data-panel]").prepend(msg);
     if (manual || after > before) msg.scrollIntoView({ block: "nearest" });
   }
-  window.addEventListener("hashchange", () => { if (me) { render(); window.scrollTo({ top: 0 }); } });
+  window.addEventListener("hashchange", () => {
+    if (!me) return;
+    if (viewing && !TABS.some(t => t[0] === location.hash.slice(1))) { closeFamily(); return; }   // the browser's Back button
+    render(); window.scrollTo({ top: 0 });
+  });
+
+  /* ---------- Coach view ---------- */
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const isUpcoming = b => b.status !== "Cancelled" && (!b.end || parse(b.end) >= today());
+  let find = "", only = "all";
+
+  /* What needs chasing for one family, from its upcoming bookings. */
+  function chase(f) {
+    const up = f.bookings.filter(isUpcoming), going = new Set(up.map(b => b.sailor_id));
+    const owed = up.filter(b => b.status === "Awaiting payment");
+    return { up, owed, overdue: owed.some(b => b.payment_due && parse(b.payment_due) < today()),
+      forms: f.sailors.filter(s => going.has(s.sailor_id) && !s.medical_done) };
+  }
+
+  async function familyList(panel) {
+    panel.innerHTML = `<p class="bk-muted bk-loading">Loading the families…</p>`;
+    if (!families) {
+      try { families = (await B.call("families")).families.filter(f => f.email !== me.profile.email); }
+      catch (e) {
+        if (e.code === "AUTH") { start(); return; }
+        panel.innerHTML = `<div class="bk-card"><p class="bk-error" role="alert">${U.errorHtml(e)}</p><button class="btn btn-line" type="button" data-retry>Try again</button></div>`;
+        $("[data-retry]", panel).addEventListener("click", () => familyList(panel));
+        return;
+      }
+      families.forEach(f => { f.chase = chase(f); });
+      const next = f => f.chase.up.map(b => b.start || "9").sort()[0] || "99";
+      families.sort((a, b) => next(a).localeCompare(next(b)) || (a.name || a.email).localeCompare(b.name || b.email));
+      if (!panel.isConnected) return;
+    }
+    const FILTERS = [["all", "All", () => true], ["owed", "Payment owed", f => f.chase.owed.length], ["forms", "Form missing", f => f.chase.forms.length]];
+    panel.innerHTML = `<section class="bk-card">
+      <div><h2 class="bk-h">Families</h2><p class="bk-muted">Open one to see My bookings as they see it.</p></div>
+      <label class="bk-field"><span>Find a parent, sailor or camp</span><input type="search" data-find autocomplete="off" value="${esc(find)}"></label>
+      <div class="bk-rigs" role="group" aria-label="Show">${FILTERS.map(([k, l, fn]) => `<label class="bk-chip"><input type="radio" name="fam-only" value="${k}" ${only === k ? "checked" : ""}><span>${l} (${families.filter(fn).length})</span></label>`).join("")}</div>
+      <p class="sr-only" role="status" data-count></p>
+      <div class="bk-pick" data-list></div></section>`;
+    const list = $("[data-list]", panel);
+    const draw = () => {
+      const words = find.toLowerCase().split(/\s+/).filter(Boolean), keep = FILTERS.find(x => x[0] === only)[2];
+      const show = families.filter(f => {
+        const text = [f.name, f.email, f.phone, ...f.sailors.map(s => s.name), ...f.bookings.map(b => b.camp_title)].join(" ").toLowerCase();
+        return keep(f) && words.every(w => text.includes(w));
+      });
+      list.innerHTML = show.map(familyRow).join("") || `<p class="bk-muted">No families match.</p>`;
+      $("[data-count]", panel).textContent = `${show.length} shown`;
+    };
+    $("[data-find]", panel).addEventListener("input", e => { find = e.target.value; draw(); });
+    panel.querySelectorAll("[name=fam-only]").forEach(r => r.addEventListener("change", () => { only = r.value; draw(); }));
+    list.addEventListener("click", e => { const b = e.target.closest("[data-family]"); if (b) openFamily(b); });
+    draw();
+  }
+
+  function familyRow(f) {
+    const c = f.chase, due = c.owed.reduce((t, b) => t + b.amount, 0);
+    const camps = [...new Set(c.up.map(b => b.camp_title))];
+    return `<button type="button" class="bk-pick-item bk-family" data-family="${esc(f.email)}">
+      <span class="bk-grow"><span class="bk-pick-name">${esc(f.name || f.email)}</span>
+        <span class="bk-pick-sub">${f.sailors.map(s => `${esc(s.name)} (ILCA ${esc(s.rig)})`).join(", ") || "No sailors added"}</span>
+        <span class="bk-pick-sub">${camps.map(esc).join(" · ") || "Nothing coming up"}</span>
+        ${due || c.forms.length ? `<span class="bk-flags">${due ? `<span class="bk-pill bk-pill-${c.overdue ? "late" : "due"}">${money(due)} ${c.overdue ? "overdue" : "owed"}</span>` : ""}${c.forms.length ? `<span class="bk-pill bk-pill-due">${plural(c.forms.length, "form")} missing</span>` : ""}</span>` : ""}</span>
+      <span class="bk-family-go">View</span></button>`;
+  }
+
+  async function openFamily(btn) {
+    btn.disabled = true; btn.classList.add("is-busy");
+    let r;
+    try { r = await B.call("viewAs", { email: btn.dataset.family }); }
+    catch (e) { btn.disabled = false; btn.classList.remove("is-busy"); if (e.code === "AUTH") start(); else alert(e.message); return; }
+    if (!me || !btn.isConnected) return;   // moved on while it loaded
+    own = me; me = r.me; viewing = r.coach; B.viewOnly = true;
+    whoAmI.innerHTML = `Signed in as <b>${esc(me.profile.email)}</b>`;
+    signOutBtn.hidden = true;
+    const bar = document.createElement("div");
+    bar.className = "bk-viewbar";
+    bar.innerHTML = `<p role="status" data-viewnote>Viewing as <b>${esc(me.profile.name || me.profile.email)}</b>. View only.</p><button type="button" class="btn btn-accent" data-leave>Back to families</button>`;
+    $("[data-leave]", bar).addEventListener("click", () => { closeFamily(); history.replaceState(null, "", "#families"); });
+    document.body.appendChild(bar);
+    document.body.classList.add("is-viewing");
+    if (location.hash === "#bookings") render(); else location.hash = "bookings";
+    window.scrollTo({ top: 0 });
+  }
+
+  function leaveView() {
+    if (!viewing) return;
+    me = own; own = viewing = null; B.viewOnly = false;
+    $(".bk-viewbar").remove();
+    document.body.classList.remove("is-viewing");
+    signOutBtn.hidden = false;
+  }
+  function closeFamily() {
+    const email = me.profile.email;
+    leaveView();
+    whoAmI.innerHTML = `Signed in as <b>${esc(me.profile.email)}</b>`;
+    history.replaceState(null, "", "#families");
+    render();
+    const row = $(`[data-family="${CSS.escape(email)}"]`, view);
+    if (row) { row.scrollIntoView({ block: "center" }); row.focus({ preventScroll: true }); }
+  }
+
+  /* The extra lines only a coach sees, above the parent's page. */
+  function coachCard() {
+    const p = me.profile, when = d => (d ? B.fmt.dayYear(d) : "not known");
+    const notes = viewing.bookings.filter(b => b.admin_notes);
+    return `<aside class="bk-card bk-coach" aria-label="Coach notes">
+      <div><h2 class="bk-h3">Only you see this box</h2><p class="bk-muted">Everything below it is the parent's own page.</p></div>
+      <ul class="bk-facts">
+        <li>Phone <b>${p.phone ? `<a href="tel:${esc(p.phone.replace(/[^\d+]/g, ""))}">${esc(p.phone)}</a>` : "not given"}</b></li>
+        <li>Account opened <b>${esc(when(viewing.joined))}</b></li>
+        <li>Last signed in <b>${esc(viewing.last_sign_in ? when(viewing.last_sign_in) : "not in the last 90 days")}</b></li>
+      </ul>
+      ${viewing.bookings.length ? `<details class="bk-details" ${notes.length ? "open" : ""}><summary>Booking dates and sheet notes</summary><div class="bk-wrap" style="width:100%;gap:8px">${viewing.bookings.map(b =>
+        `<p class="bk-hint"><b>${esc(b.sailor_name)}, ${esc(b.camp_title)}</b>: booked ${esc(when(b.created))}, ${esc(b.status.toLowerCase())}${b.admin_notes ? `. Note: ${esc(b.admin_notes)}` : ""}</p>`).join("")}</div></details>` : ""}
+    </aside>`;
+  }
+
+  /* While viewing, forms open so the coach sees them, but anything that saves, removes, books or leaves the page is stopped
+     here. api.js refuses the save as well. */
+  view.addEventListener("click", e => {
+    if (!viewing) return;
+    const el = e.target.closest("a, button");
+    if (!el || el.matches('[data-copy], [data-edit], [data-add-btn], [data-cancel], [data-retry], a[href^="tel:"], a[href="#bookings"], a[href="#sailors"], a[href="#details"]')) return;
+    e.preventDefault(); e.stopPropagation();
+    $("[data-viewnote]").innerHTML = `<b>View only.</b> That button works for the parent, not from here.`;
+  }, true);
 
   /* ---------- Bookings ---------- */
   function bookings(panel) {
@@ -217,7 +348,7 @@
   signOutBtn.addEventListener("click", async () => {
     signOutBtn.disabled = true;
     await B.signOut();
-    me = null;
+    me = families = null; find = ""; only = "all";
     location.hash = "";
     signOutBtn.disabled = false;
     start();

@@ -239,3 +239,18 @@
   .bk-veil, .bk-who.is-revealing li, .bk-who.is-revealing li > *, .bk-who-empty { animation: none; }
   .bk-who.is-revealing li::after { display: none; }
 }
+
+/* Coach view (account.js): family list, the coach-only box and the bar shown while looking at a family's page */
+[data-app] > [data-view] { min-width: 0; } /* four tabs scroll inside their bar instead of widening the page */
+@media (max-width: 520px) { .bk-tabs a { padding-inline: 9px; } }
+.bk-family { width: 100%; font: inherit; color: var(--ink); text-align: left; }
+.bk-family:hover { border-color: var(--blue-300); }
+.bk-family[disabled] { opacity: .6; cursor: progress; }
+.bk-family .bk-pick-sub { display: block; overflow-wrap: anywhere; }
+.bk-family .bk-pick-name { overflow-wrap: anywhere; }
+.bk-family-go { flex: none; font-weight: 700; color: var(--blue); }
+.bk-flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.bk-coach { border: 1.5px dashed var(--line-strong); box-shadow: none; margin-bottom: 18px; }
+.bk-viewbar { position: fixed; inset: auto 0 0; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 20px; padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 2px solid var(--accent); color: var(--ink); }
+.bk-viewbar p { margin: 0; font-size: 15px; }
+.bk-page.is-viewing { padding-bottom: 116px; }
