@@ -109,6 +109,20 @@ To switch it off, delete the `TURNSTILE_SECRET` property.
 
 Anyone on that list can see every family's contact details, so keep it to the two coaches. Take an email out of the cell and it stops at once.
 
+## 5g. Both medical forms, and the email before each camp (30 Dec 2026)
+The script now reads **two** medical forms: the original (`medical_form_id`) and **Medical and Image Release Form #2**,
+with the same questions (`medical_form_id_2`; worded for over 18s until 30 Dec 2026). Every morning about 7:30 it also ticks off sailors whose form came in before
+they had an account (no emails go to parents for that).
+
+**7 days before a camp and again the day before**, `camp_email` (blank = `master_emails`) gets an email with:
+- the sailors on it, from **Online bookings** and Kai's **Bookings** tab. Kai's heading needs the camp's dates, e.g. `Poole YC 15-19 Feb (£450)`;
+- **Needs your attention**: any medical or "anything else" answer that isn't a plain "none", and anyone who didn't answer "Yes I confirm";
+- **Forms to sort**: no form this season, a name that only nearly matches, no emergency contact, or an under 18 on form #2's old over 18s wording.
+
+The answers go in that email only, never in the sheet, the website or the logs.
+**Install:** paste the new `Code.gs`, save, put form #2's editor URL in `medical_form_id_2`, run **setupMedical** once, then
+Deploy ▸ Manage deployments ▸ ✏ ▸ New version. Check with **checkMedical** (changes nothing) and **testCampEmail** (sends the next camp's email now).
+
 ## 6. Share with Kai
 Use the **Share** button on the sheet and give Kai **Editor** access. Don't share it with anyone else.
 
