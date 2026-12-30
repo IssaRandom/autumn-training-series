@@ -101,6 +101,14 @@ parents out). Most parents never see it; occasionally Cloudflare shows a single 
    Never paste the secret into `Code.gs` or the website: the repo is public.
 To switch it off, delete the `TURNSTILE_SECRET` property.
 
+## 5f. Coach view: see any family's My bookings page (30 Dec 2026)
+1. Open the booking sheet ▸ **Extensions ▸ Apps Script** (the project whose `Code.gs` starts "Beyond the Shift: online booking backend"). Replace all of `Code.gs` with this repo's copy and save.
+2. **Deploy ▸ Manage deployments ▸ pencil ▸ Version: New version ▸ Deploy.** The web address stays the same. No need to run `setup`.
+3. In the **Booking settings** tab, add a row: `master_emails` in the key column and the email you sign in with in the value column. Add Kai's after a comma if he should have it too. No redeploy needed after changing it.
+4. Sign in at /account/: a **Families** tab appears. It is read only: nothing can be booked, saved or removed for a family from there.
+
+Anyone on that list can see every family's contact details, so keep it to the two coaches. Take an email out of the cell and it stops at once.
+
 ## 6. Share with Kai
 Use the **Share** button on the sheet and give Kai **Editor** access. Don't share it with anyone else.
 

@@ -44,7 +44,13 @@
     constructor(message, code) { super(message); this.code = code || ""; }
   }
 
+  /* Coach view (account.js): while a coach looks at a family's page, only requests that read are allowed. Without this,
+     Save on the parent's details form would write the parent's details over the coach's own account. */
+  let viewOnly = false;
+  const READS = ["me", "camps", "whoIsGoing", "families", "viewAs", "signOut"];
+
   async function call(action, data, opt) {
+    if (viewOnly && !READS.includes(action)) throw new BookingError("View only: nothing was changed.", "VIEW");
     if (mode === "off") throw new BookingError("Online booking isn't open yet. Please use the booking form.", "OFF");
     const body = Object.assign({ action, token: store.get(TOKEN) }, data || {});
     let out;
@@ -142,6 +148,8 @@
     BookingError,
     get token() { return store.get(TOKEN); },
     get email() { return store.get(EMAIL); },
+    get viewOnly() { return viewOnly; },
+    set viewOnly(v) { viewOnly = !!v; },
     get signedIn() { return !!store.get(TOKEN); },
     async requestCode(email, host) {
       store.set(EMAIL, email.trim().toLowerCase());

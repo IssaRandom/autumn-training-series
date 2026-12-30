@@ -1,10 +1,12 @@
 /* DEV ONLY: a fake booking backend in localStorage, so /beta/account/ and /beta/book/ can be tried on localhost
    without the real Google Sheet. api.js loads it on localhost unless ?live=1 is in the URL.
-   Sign-in code is always 123456. Reset with: localStorage.removeItem("bts-mock-db-v2").
+   Sign-in code is always 123456. Reset with: localStorage.removeItem("bts-mock-db-v4").
+   Sign in as coach@example.com for the coach view (Families tab), other@example.com for a parent.
    Mirrors apps-script/Code.gs, including the payment rule (terms). */
 (function () {
   "use strict";
-  const KEY = "bts-mock-db-v3"; // v3 (24 Dec): Winter Series #9 capped at 8
+  const KEY = "bts-mock-db-v4"; // v4 (30 Dec): made-up families for the coach view
+  const MASTER = "coach@example.com"; // sign in with this to see the coach view
   const DAY = 864e5;
   const t0 = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -20,11 +22,15 @@
         { camp_id: "winterNY1", title: "New Year’s Camp #1", start: "2026-12-27", end: "2026-12-30", venue: "Poole Yacht Club", price: 360, ref_code: "NY1-26", late_fee: 20, signups_offline: 1, open: "Y" },
         { camp_id: "winter9", title: "Winter Series #9", start: "2027-02-13", end: "2027-02-14", venue: "Poole Yacht Club", price: 180, ref_code: "WTS9-27", late_fee: 20, signups_offline: 7, capacity: 8, open: "Y" },
       ],
-      parents: {},
+      parents: {
+        "other@example.com": { email: "other@example.com", name: "Alex Taylor", phone: "07700 900111", emergency_name: "Chris Taylor", emergency_phone: "07700 900112", created: "2026-11-14" },
+        "other2@example.com": { email: "other2@example.com", name: "Jo Morgan", phone: "07700 900221", emergency_name: "Lee Morgan", emergency_phone: "07700 900222", created: "2026-11-20" },
+        "other3@example.com": { email: "other3@example.com", created: "2026-12-02" },
+      },
       sailors: [
-        { sailor_id: "SX1", parent_email: "other@example.com", first_name: "Sam", surname: "Taylor", rig: "6", club: "Poole YC", show_on_list: true },
-        { sailor_id: "SX2", parent_email: "other2@example.com", first_name: "Ella", surname: "Morgan", rig: "4", club: "WPNSA", show_on_list: true },
-        { sailor_id: "SX3", parent_email: "other3@example.com", first_name: "Jack", surname: "Reid", rig: "6", club: "Hayling Island SC", show_on_list: false },
+        { sailor_id: "SX1", parent_email: "other@example.com", first_name: "Sam", surname: "Taylor", dob: "2010-05-04", sail_number: "219001", rig: "6", club: "Poole YC", show_on_list: true, medical_done: true, image_consent: true },
+        { sailor_id: "SX2", parent_email: "other2@example.com", first_name: "Ella", surname: "Morgan", dob: "2012-02-11", rig: "4", club: "WPNSA", show_on_list: true, medical_done: false },
+        { sailor_id: "SX3", parent_email: "other3@example.com", first_name: "Jack", surname: "Reid", dob: "2011-09-23", rig: "6", club: "Hayling Island SC", show_on_list: false, medical_done: false },
       ],
       bookings: [
         { booking_id: "BX1", camp_id: "winterChristmas", sailor_id: "SX1", status: "Paid" },
@@ -36,7 +42,19 @@
       sessions: {},
     };
   }
-  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || seed(); } catch (e) { return seed(); } };
+  /* Fill in the made-up bookings the way book() would have. */
+  function filled(db) {
+    db.bookings.forEach(b => {
+      const s = db.sailors.find(x => x.sailor_id === b.sailor_id), c = db.camps.find(x => x.camp_id === b.camp_id);
+      Object.assign(b, { parent_email: s.parent_email, sailor_name: `${s.first_name} ${s.surname}`, camp_title: c.title, amount: c.price, late_fee_applied: false,
+        reference: `BTS ${c.ref_code} ${s.surname.toUpperCase()}`, created: "2026-12-03", payment_due: "2026-12-10" });
+    });
+    db.bookings[1].admin_notes = "Paying in two halves, agreed by phone.";
+    db.bookings.push({ booking_id: "BX6", camp_id: "winter9", sailor_id: "SX2", status: "Awaiting payment", parent_email: "other2@example.com", sailor_name: "Ella Morgan",
+      camp_title: "Winter Series #9", amount: 180, late_fee_applied: false, reference: "BTS WTS9-27 MORGAN", created: iso(plus(t0(), -9)), payment_due: iso(plus(t0(), -2)) });
+    return db;
+  }
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || filled(seed()); } catch (e) { return filled(seed()); } };
   const save = db => localStorage.setItem(KEY, JSON.stringify(db));
   const fail = (m, code) => { const e = new Error(m); e.user = true; e.code = code; throw e; };
   const active = s => s !== "Cancelled";
@@ -76,6 +94,7 @@
     const p = db.parents[email] || { email };
     const camps = Object.fromEntries(db.camps.map(c => [c.camp_id, c]));
     return {
+      master: email === MASTER,
       profile: { email, name: p.name || "", phone: p.phone || "", emergency_name: p.emergency_name || "", emergency_phone: p.emergency_phone || "" },
       sailors: db.sailors.filter(x => x.parent_email === email).map(x => Object.assign({}, x, { medical_link: MED })),
       bookings: db.bookings.filter(b => b.parent_email === email).slice().reverse().map(b => {
@@ -89,7 +108,24 @@
   }
   function txt(v, max, label) { const t = String(v == null ? "" : v).trim().slice(0, max); if (label && !t) fail(`Please fill in: ${label}.`); return t; }
 
+  const master = (db, token) => { if (auth(db, token) !== MASTER) fail("Only the coaches can see this.", "NOT_MASTER"); };
+
   const A = {
+    families: (db, r) => {
+      master(db, r.token);
+      const emails = [...new Set([...Object.keys(db.parents), ...db.sailors.map(s => s.parent_email)])];
+      return { families: emails.map(email => {
+        const p = db.parents[email] || {}, m = me(db, email);
+        return { email, name: p.name || "", phone: p.phone || "", details_done: !!(p.name && p.phone && p.emergency_phone), last_sign_in: "2026-12-28",
+          sailors: m.sailors.map(s => ({ sailor_id: s.sailor_id, name: `${s.first_name} ${s.surname}`, rig: s.rig, medical_done: !!s.medical_done })), bookings: m.bookings };
+      }) };
+    },
+    viewAs: (db, r) => {
+      master(db, r.token);
+      if (!db.parents[r.email]) fail("No family with that email.");
+      return { me: Object.assign(me(db, r.email), { master: false }), coach: { joined: db.parents[r.email].created || "", last_sign_in: "2026-12-28",
+        bookings: db.bookings.filter(b => b.parent_email === r.email).map(b => ({ sailor_name: b.sailor_name, camp_title: b.camp_title, created: b.created, status: b.status, admin_notes: b.admin_notes || "" })) } };
+    },
     camps: db => db.camps.filter(c => c.open === "Y" && parse(c.end) >= t0()).map(c => campOut(db, c)),
     requestCode: (db, r) => { if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email || "")) fail("Please enter a valid email address."); console.info("[mock] sign-in code: 123456"); return { sent: true }; },
     verifyCode: (db, r) => {
