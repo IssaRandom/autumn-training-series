@@ -169,6 +169,8 @@ def main(slug):
     if is_open or os.path.exists(os.path.join(SITE, "gallery", "index.html")):
         import subprocess
         subprocess.run([sys.executable, os.path.join(REPO, "tools", "gallery.py")], check=True)
+    from report_pdfs import attach   # the Save as PDF files, for the sailor reports too (30 Dec)
+    attach(slug)
     refresh_cards(slug, srcdir, dates)
 
 

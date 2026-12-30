@@ -95,11 +95,15 @@
         <figcaption><h1 tabindex="-1"></h1><p></p></figcaption></figure></section>
       <div class="sr-links"><a href="${BACK}" aria-label="Back to the ${CAMP}">← Camp page</a><a href="${PHOTOS}" data-count>All photos</a></div><div class="rc">${rep.html}</div>
       <section class="sr-end"><h2>${NY ? "Happy New Year" : "Merry Christmas"}</h2><p>${NY ? "Thanks for a brilliant camp. See you on the water in 2027." : "Thanks for a brilliant week on the water. Have a great break, and we'll see you out there next year."}<b>James and Kai</b></p>
-        <div><a class="btn btn-accent" href="${BACK}">Back to the ${CAMP}</a><a class="btn btn-line" href="${PHOTOS}" data-count>See all the photos</a><a class="btn btn-line" href="/camps/">See the next camps</a></div></section></div>`;
+        <div><a class="btn btn-accent" href="${BACK}">Back to the ${CAMP}</a><a class="btn btn-line" href="${PHOTOS}" data-count>See all the photos</a><a class="btn btn-line" href="/camps/">See the next camps</a>${rep.pdf && window.BTSPdf ? BTSPdf.button("btn btn-line") : ""}</div></section></div>`;
     if (rep.bg) { const b = $(".sr-photo"); b.style.backgroundImage = `url("${rep.bg}")`; b.classList.add("is-own"); root.classList.add("sr-own"); }   // a sailor's own background, sealed inside the report (30 Dec)
     view.querySelector("h1").textContent = rep.name; view.querySelector("figcaption p").textContent = rep.sub;
     window.BTSTables?.(view);   // easy.js
-    const aa = $("[data-easy]"); if (aa) view.querySelector(".sr-links").append(aa);   // from the corner of the locked screen
+    const aa = $("[data-easy]"); if (aa) view.querySelector(".sr-links").append(aa);
+    if (rep.pdf && window.BTSPdf) {   // Save as PDF (30 Dec): sealed with this sailor's own key, which only their report holds
+      view.querySelector(".sr-links").insertAdjacentHTML("beforeend", BTSPdf.small());
+      BTSPdf.wire(view, { name: `${rep.name} ${CAMP} report`, ids: rep.pdf, load: async id => { const r = await fetch(`pdf/${id}.bin`); if (!r.ok) throw new Error(r.status); return unseal(b64(rep.pdf.key), new Uint8Array(await r.arrayBuffer())); } });
+    }   // from the corner of the locked screen
     const cards = [...view.querySelectorAll(".rc .card")];
     cards.forEach((c, i) => c.querySelector(".n")?.classList.add("b" + i % 3)); cards[cards.length - 1]?.classList.add("is-gift");
     scrollTo(0, 0); view.querySelector("h1").focus({ preventScroll: true });

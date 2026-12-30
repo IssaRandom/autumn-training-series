@@ -57,6 +57,8 @@ def main(slug):
     random.shuffle(blobs)
     json.dump({"salt": base64.b64encode(salt).decode(), "rounds": ROUNDS, "reports": blobs}, open(os.path.join(out, "data.json"), "w", encoding="utf-8"))
     print(f"{len(people)} reports sealed ({len(blobs)} passwords) -> {os.path.relpath(out, REPO)}")
+    from report_pdfs import attach   # the Save as PDF files (30 Dec)
+    attach(slug)
 
 
 if __name__ == "__main__":
