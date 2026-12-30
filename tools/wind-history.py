@@ -18,7 +18,7 @@ YEARS = range(2015, 2025)
 # venue pattern -> (station name shown, file id, time zone, note, venue position for the forecast link)
 STATIONS = [
     (r"^WPNSA", "Isle of Portland", "038570", "Europe/London", "The station is on high ground, so it reads windier than the harbour.", "50.572,-2.455"),
-    (r"^Poole Yacht Club|^Parkstone", "Bournemouth Airport", "038620", "Europe/London", "The airport is inland, so the harbour is often windier.", "50.713,-1.998"),
+    (r"^Poole Yacht Club|^Parkstone", "Bournemouth Airport", "038620", "Europe/London", "Worked out from Bournemouth Airport readings and a Met Office wind model. The windiest winter days can be stronger.", "50.713,-1.998"),
     (r"^Hayling", "Thorney Island", "038720", "Europe/London", "", "50.789,-0.94"),
     (r"^Warsash|Lymington", "Southampton Airport", "038650", "Europe/London", "The airport is inland, so the Solent is often windier.", "50.8,-1.32"),
     (r"^Largs", "Prestwick Airport", "031350", "Europe/London", "Prestwick is on the open coast. Largs sits behind the Cumbrae islands.", "55.78,-4.86"),
@@ -65,6 +65,20 @@ def readings(sid):
     return out
 
 
+# Poole Harbour has no public record of its own (30 Dec 2026), so the airport's readings are scaled to it: harbour / airport wind in the
+# Met Office 2 km model (Open-Meteo, Apr 2022 to Aug 2025, 10:00-17:00) for N, NE, E ... NW. Checked the same way against stations with
+# real readings: mean 14.0 kn worked out v 13.7 measured at Portland, 11.1 v 11.0 at Thorney Island. It under-counts days over 20 kn in
+# winter (21% v 30% at Portland), hence the note. A year of the club's own readings would replace this.
+SCALE = {"50.713,-1.998": ("Poole Harbour", [1.00, 1.02, 1.18, 1.14, 1.04, 1.10, 1.07, 1.03], 1.07)}
+
+
+def scaled(rows, ll):
+    if ll not in SCALE:
+        return rows
+    by, every = SCALE[ll][1:]
+    return [(t, d, k * (by[round(d / 45) % 8] if d is not None else every)) for t, d, k in rows]
+
+
 def summary(rows, start, end, tz):
     zone, use = ZoneInfo(tz), []
     s, e = dt.date.fromisoformat(start), dt.date.fromisoformat(end)
@@ -100,9 +114,9 @@ def main():
     out = {}
     for st, es in pick.items():
         for e in es:
-            r = summary(data[st], e["start"], e["end"], st[3])
+            r = summary(scaled(data[st], st[5]), e["start"], e["end"], st[3])
             if r:
-                n = r.pop("n"); r["at"] = st[1]; r["ll"] = st[5]
+                n = r.pop("n"); r["at"] = SCALE[st[5]][0] if st[5] in SCALE else st[1]; r["ll"] = st[5]
                 if st[4]:
                     r["note"] = st[4]
                 out[e["id"]] = r

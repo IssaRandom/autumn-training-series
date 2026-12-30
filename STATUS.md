@@ -1,3 +1,12 @@
+# 2026-12-30 (late) - Calendar round (LIVE, v=20261230p)
+- "Rigs vary, check the NoR" removed: every National Open runs ILCA 4, 6 and 7 (James). RYA Youth Nationals: Notice of Race 4.1 lists ILCA 6 and 7 only, now said plainly.
+- NEW on the calendar: Commonwealth Youth Games (29 Oct to 4 Nov 2027) and its application deadline, 09:00 Mon 4 Jan, with a link to our guide.
+- Usual wind at Poole: airport readings scaled to the harbour with the Met Office 2 km model (SCALE in tools/wind-history.py, checked at Portland and Thorney). "Over 20 kn" now always shown.
+- Weymouth events: a 265 KB silent loop of the 3D map (tools/venue3d/clip.py) on the venue card, 3 tiles instead of 6. Loads only when on screen; reduced motion, data saver and 3G keep the 16 KB picture.
+- Checked in Chromium at 375 and 1280, dark and light. Real iPhone not checked.
+
+---
+
 # 2026-12-30 (night) - Approved changes LIVE (v=20261230n)
 - Report cross, question forms by email (Volos guide, Volos coaching page, Contact), PR 24 search text, 29 Dec extras (RYA Youth Nationals, Good to know, Poole Bridge, phone text and tap sizes), guide notes + terms section 8. James's printed phone number removed.
 - NOT shipped: the rest of PR 36 (Volos page changes, waiting for James's answer) and the ILCA 4 to 6 guide (not now).

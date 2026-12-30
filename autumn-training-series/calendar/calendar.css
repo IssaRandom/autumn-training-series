@@ -428,6 +428,14 @@ html.cal-lock :is(.cal-source, .cal-dates) { display: none; }
 .vg-head b { display: block; font-size: 16px; }
 .vg-head em { display: block; font-style: normal; font-size: 12.5px; color: var(--ink); opacity: .85; }
 .vg-go { font-size: 13px; font-weight: 800; color: #fff; white-space: nowrap; background: rgba(255, 255, 255, .12); padding: 7px 12px; border-radius: var(--radius-sm); }
+/* with the 3D map loop (Weymouth): picture on top, words over a dark foot */
+.vg-head.has-clip { position: relative; overflow: hidden; align-items: flex-end; aspect-ratio: 16 / 9; padding: 14px; background: #0b2a55; }
+.vg-clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+video.vg-clip { opacity: 0; transition: opacity .5s; } video.vg-clip.is-on { opacity: 1; }
+.vg-head.has-clip::after { content: ""; position: absolute; inset: 28% 0 0; background: linear-gradient(transparent, rgba(3, 19, 46, .62) 45%, rgba(3, 19, 46, .92)); }
+.vg-head.has-clip > span { position: relative; z-index: 1; color: #fff; }
+.vg-head.has-clip b { font-size: 19px; } .sheet .vg-head.has-clip small { color: #fff; } .sheet .vg-head.has-clip em { color: #fff; opacity: .95; }
+.vg-head.has-clip > span:first-child { text-shadow: 0 1px 6px rgba(3, 19, 46, .7); } .sheet .vg-head.has-clip .vg-go { color: #fff; background: rgba(3, 19, 46, .72); }
 .vg-tiles { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .vg-tile { --c: var(--blue-300); display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 100px; padding: 10px; border-radius: 14px; text-decoration: none; color: #fff;
   background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%), var(--surface-2); border: 1px solid color-mix(in srgb, var(--c) 35%, var(--line)); transition: transform var(--dur) var(--ease), border-color var(--dur); }
