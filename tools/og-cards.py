@@ -33,9 +33,9 @@ PAGES = {
                 "ILCA advice", "Starting out, moving up, selection and venues. Written by coaches who still race.", "Photo: James Foster"),
     "advice/new-to-ilca/": ("new-to-ilca", "advice/new-to-ilca/bts-training-1400.webp", "Free guide · Sailors & parents",
                             "New to ILCAs", "Which rig, buying a boat, boatwork, towing, and UK training and racing.", "Photo: James Foster"),
-    "advice/commonwealth-youth-games/": ("commonwealth-youth-games", "advice/commonwealth-youth-games/mellieha-bay-1600.webp",
+    "advice/commonwealth-youth-games/": ("commonwealth-youth-games-malta", "advice/commonwealth-youth-games/mellieha-bay-1600.webp",
                                          "Free guide · Optimist & ILCA 4", "Commonwealth Youth Games: Malta 2027",
-                                         "Who can sail, which Home Country, and how to apply by 4 January 2027.", "Photo via World Sailing"),
+                                         "Who can sail, which Home Country, and how to apply by 4 January 2027.", "Photo via World Sailing", ""),  # no coaching line: this guide is information, not a camp (James, 31 Dec)
     "advice/volos-guide/": ("volos-guide", "advice/volos-guide/img/fleet-volos-800.webp", "Free guide · Parents & sailors",
                             "Guide to Volos", "The 2027 ILCA 6 Youth Worlds: entry, travel, accommodation, charter and measurement.",
                             "Photo: Nikos Zagas / ZAGAS Photography"),
@@ -77,7 +77,7 @@ h1{font-family:"Barlow Condensed",sans-serif;font-weight:800;text-transform:uppe
 p{font-weight:500;font-size:27px;line-height:1.3;color:#d5e0f5;max-width:700px;margin-top:18px;text-wrap:pretty}
 .foot{margin-top:34px;height:74px;display:flex;align-items:center;justify-content:space-between;
   border-top:3px solid #2463eb;font-size:20px;font-weight:700;color:#fff}
-.foot span{color:#8fb5ff}
+.foot span{color:#8fb5ff;margin-left:auto}
 .card:has(.rp) h1{max-width:690px}   /* the report cards sit on the right: keep the title clear of them */
 .rp{position:absolute;right:58px;top:118px;width:400px;height:400px;perspective:900px}
 .rp .d{position:absolute;width:196px;height:248px;padding:16px;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;
